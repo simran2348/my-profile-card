@@ -1,0 +1,612 @@
+.te {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #060a08;
+  background-image: radial-gradient(
+    rgba(57, 255, 136, 0.14) 1px,
+    rgba(0, 0, 0, 0) 1px
+  );
+  background-size: 22px 22px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  color: #c8f7d4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.te .k-app {
+  --t: #39ff88;
+}
+.te .k-game {
+  --t: #ffcc66;
+}
+.te .k-tool {
+  --t: #66d9ff;
+}
+.te .k-community {
+  --t: #ff8fab;
+}
+.te-bright {
+  color: #e8fff0;
+}
+.te-dim {
+  color: #7fa58b;
+}
+.te-green {
+  color: #39ff88;
+}
+.te-small {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.te-glyph {
+  position: absolute;
+  color: rgba(57, 255, 136, 0.4);
+  animation: te-rise linear infinite;
+}
+
+.te-window {
+  position: relative;
+  z-index: 2;
+  width: 440px;
+  border: 1px solid #1f3a2a;
+  border-radius: 10px;
+  background: #0c1410;
+  overflow: hidden;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(57, 255, 136, 0.1);
+}
+.is-mobile .te-window {
+  width: calc(100% - 32px);
+  max-width: 440px;
+}
+.te-scan {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 60px;
+  background: linear-gradient(
+    180deg,
+    rgba(57, 255, 136, 0),
+    rgba(57, 255, 136, 0.05),
+    rgba(57, 255, 136, 0)
+  );
+  pointer-events: none;
+  animation: te-scan 6s linear infinite;
+}
+.te-titlebar {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  background: #101c15;
+  border-bottom: 1px solid #1f3a2a;
+}
+.te-light {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+}
+.te-path {
+  margin-left: 8px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #7fa58b;
+}
+.te-typed {
+  display: inline-block;
+  flex: none;
+  width: 6ch;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  color: #e8fff0;
+  animation: te-type 1.6s steps(6) 0.4s both;
+}
+.te-caret {
+  width: 7px;
+  height: 14px;
+  flex: none;
+  background: #39ff88;
+  animation: kf-blink 1s steps(1) infinite;
+}
+.te-caret-blink {
+  animation: kf-blink 1s steps(1) infinite;
+}
+
+.te-body {
+  padding: 12px 14px;
+}
+/* The header, with the owner's banner behind it like an old CRT. */
+.te-head {
+  position: relative;
+  margin: -12px -14px 0;
+  padding: 12px 14px 0;
+  overflow: hidden;
+}
+.te-banner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.7) contrast(1.05);
+}
+.te-banner-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.28) 0 1px,
+      rgba(0, 0, 0, 0) 1px 3px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(12, 20, 16, 0.88) 0%,
+      rgba(12, 20, 16, 0.6) 60%,
+      rgba(12, 20, 16, 0.25) 100%
+    ),
+    linear-gradient(0deg, #0c1410 0%, rgba(12, 20, 16, 0) 35%),
+    rgba(57, 255, 136, 0.08);
+}
+.te-id {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 72px;
+}
+.te-frame {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border: 1px dashed #39ff88;
+  padding: 3px;
+}
+.te-avatar {
+  width: 56px;
+  height: 56px;
+  background: #13241a;
+  color: #7fa58b;
+  font:
+    700 20px 'JetBrains Mono',
+    monospace;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+}
+.te-id-text {
+  min-width: 0;
+  flex: 1;
+}
+.te-name {
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: 700;
+  color: #e8fff0;
+}
+.te-facts {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+  overflow: hidden;
+}
+.te-facts > span {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid #1f3a2a;
+  border-radius: 3px;
+  background: #101c15;
+  color: #9fe8b5;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.te-facts > span::before {
+  content: '--';
+  color: #39ff88;
+}
+.te-bio {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: #a8d5b5;
+}
+.te-comment {
+  color: #4f7a5f;
+}
+
+.te-song {
+  margin-top: 10px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  border: 1px solid #1f3a2a;
+  border-radius: 6px;
+  background: #0a110d;
+}
+.te-note {
+  color: #ffcc66;
+  font-size: 14px;
+}
+.te-song-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+.te-bar {
+  position: relative;
+  font-size: 11px;
+  line-height: 14px;
+  color: #2c4a37;
+  white-space: nowrap;
+}
+.te-bar-track {
+  position: relative;
+  display: inline-block;
+  width: 10ch;
+}
+.te-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4ch;
+  overflow: hidden;
+  color: #39ff88;
+}
+.te-bar-sim {
+  animation: te-fill 30s steps(10) infinite;
+}
+.te-play {
+  width: 44px;
+  height: 42px;
+  flex: none;
+  border: 0;
+  border-left: 1px solid #1f3a2a;
+  padding: 0;
+  background: none;
+  color: #39ff88;
+  font:
+    700 12px 'JetBrains Mono',
+    monospace;
+}
+
+.te-tabs {
+  margin-top: 8px;
+  display: grid;
+  gap: 6px;
+}
+.te-tab {
+  height: 44px;
+  border: 1px solid #1f3a2a;
+  border-radius: 4px;
+  background: transparent;
+  color: #a8d5b5;
+  font:
+    700 12px 'JetBrains Mono',
+    monospace;
+}
+.te-tab[aria-selected='true'] {
+  border-color: #39ff88;
+  background: #39ff88;
+  color: #0c1410;
+}
+.te-list {
+  margin-top: 8px;
+  height: 146px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.te-socials {
+  display: flex;
+  gap: 8px;
+}
+.te-social,
+.te-more {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.te-social {
+  border: 1px solid #1f3a2a;
+  background: none;
+  color: #39ff88;
+}
+.te-more {
+  border: 1px dashed #ffcc66;
+  background: none;
+  color: #ffcc66;
+  font:
+    700 12px 'JetBrains Mono',
+    monospace;
+}
+.te-social:hover,
+.te-row:hover {
+  background: #13241a;
+}
+.te-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  flex: none;
+  padding: 0 10px;
+  border: 1px solid #1a2e22;
+  border-radius: 4px;
+  background: transparent;
+  color: #c8f7d4;
+  text-align: left;
+}
+.te-prompt {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--t);
+}
+.te-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.te-row-name {
+  display: block;
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: 700;
+  color: #e8fff0;
+}
+.te-row-sub {
+  display: block;
+  font-size: 11px;
+  line-height: 15px;
+  color: #7fa58b;
+}
+.te-cmd {
+  flex: none;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--t);
+}
+.te-empty {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #4f7a5f;
+}
+.te-foot {
+  margin-top: 6px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.te-count {
+  font-size: 11px;
+  line-height: 14px;
+  color: #7fa58b;
+}
+.te-pager {
+  display: flex;
+  align-items: center;
+}
+.te-pg {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #39ff88;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.te-pg > span {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #39ff88;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font:
+    700 13px 'JetBrains Mono',
+    monospace;
+}
+.te-pg-label {
+  min-width: 36px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e8fff0;
+}
+
+.te-detail {
+  margin-top: 8px;
+  height: 248px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.te-dhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  flex: none;
+}
+.te-back {
+  height: 44px;
+  flex: none;
+  padding: 0 10px;
+  border: 1px solid #1f3a2a;
+  border-radius: 4px;
+  background: none;
+  color: #39ff88;
+  font:
+    700 12px 'JetBrains Mono',
+    monospace;
+}
+.te-dtitle {
+  min-width: 0;
+  flex: 1;
+}
+.te-dname {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  color: #e8fff0;
+}
+.te-dsub {
+  font-size: 11px;
+  line-height: 15px;
+  color: #7fa58b;
+}
+.te-live {
+  position: relative;
+  height: 92px;
+  flex: none;
+  border: 1px dashed var(--t);
+  border-radius: 4px;
+  background: #070d0a;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+}
+.te-live-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.te-live-badge {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  z-index: 1;
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 700;
+  color: #ff6b6b;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+.te-live-icon {
+  margin-top: 14px;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 2px solid var(--t);
+  color: var(--t);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: kf-bob 1.8s ease-in-out infinite;
+}
+.te-live-text {
+  margin-top: 14px;
+  flex: 1;
+  min-width: 0;
+}
+.te-live-name {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  color: #e8fff0;
+}
+.te-live-hint {
+  font-size: 11px;
+  line-height: 15px;
+  color: #7fa58b;
+}
+.te-loading {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--t);
+}
+.te-ddesc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: #c8f7d4;
+}
+.te-dfoot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  flex: none;
+}
+.te-tag {
+  font-size: 11px;
+  line-height: 14px;
+  color: #7fa58b;
+  white-space: nowrap;
+}
+.te-cta {
+  margin-left: auto;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--t);
+  color: #0c1410;
+  font:
+    700 13px 'JetBrains Mono',
+    monospace;
+}
+
+@keyframes te-type {
+  from {
+    width: 0;
+  }
+}
+@keyframes te-rise {
+  0% {
+    transform: translateY(120px);
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-120px);
+    opacity: 0;
+  }
+}
+@keyframes te-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 10ch;
+  }
+}
+@keyframes te-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(520px);
+  }
+}

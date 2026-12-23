@@ -1,0 +1,357 @@
+import '@fontsource/fraunces/latin-600.css';
+import '@fontsource/fraunces/latin-600-italic.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import './vinyl.css';
+import { Icon, PlayPause } from '../../card/icons';
+import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
+import { Avatar, BannerMedia, Facts } from '../../card/parts';
+import { progressClass, progressStyle } from '../../card/style';
+import {
+  handleLine,
+  profileFacts,
+  useCard,
+  type CardState,
+  type Entry,
+  type Tab,
+} from '../../card/useCard';
+import type { SongState } from '../../card/useSong';
+import type { ThemeProps } from '../types';
+
+const SIDE: Record<Tab, string> = {
+  apps: 'A',
+  games: 'B',
+  tools: 'C',
+  links: 'D',
+};
+const NOTE = 'M10 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3zM10 18V4l7 3';
+const NOTES =
+  'M9 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3zM21 16a3 3 0 1 1-3-3a3 3 0 0 1 3 3zM9 18V5l12-2v13';
+
+// [left %, top, size, duration, delay, double note]
+const FLOATING: ReadonlyArray<
+  readonly [number, number, number, number, number, boolean]
+> = [
+  [6, 380, 22, 9, 0, true],
+  [14, 240, 18, 11, -3, false],
+  [9, 100, 16, 8, -5, true],
+  [17, 440, 20, 10, -7, false],
+  [84, 400, 22, 9.5, -1, false],
+  [91, 250, 18, 12, -4, true],
+  [80, 120, 16, 8.5, -6, false],
+  [93, 60, 20, 11, -8, true],
+];
+const BARS = [
+  18, 30, 24, 40, 22, 34, 16, 28, 38, 20, 32, 26, 14, 36, 24, 30, 18, 40, 22,
+  28, 34, 16, 26, 38, 20, 30, 24, 36,
+];
+
+const Song = ({ song }: { song: SongState }) => (
+  <div className="vi-song">
+    <div className="vi-song-text">
+      <div className="ellipsis">
+        <span className="vi-song-title">{song.title}</span>
+        {song.artist && (
+          <span className="vi-song-artist"> · {song.artist}</span>
+        )}
+      </div>
+      <div className="vi-prog" aria-hidden>
+        <div className={progressClass(song, '')} style={progressStyle(song)} />
+      </div>
+    </div>
+    <span className="vi-onair" style={{ animationPlayState: song.run }}>
+      {song.playing ? 'ON AIR' : 'PAUSED'}
+    </span>
+    <button className="vi-play" aria-label={song.label} onClick={song.toggle}>
+      <span>
+        <PlayPause playing={song.playing} size={13} color="#17110d" />
+      </span>
+    </button>
+  </div>
+);
+
+const List = ({ card }: { card: CardState }) => {
+  const side = SIDE[card.tab];
+  const first = card.rows.page * (card.isLinks ? 2 : 3);
+  return (
+    <>
+      <div className="vi-tabs" role="tablist">
+        {card.tabs.map((tab) => (
+          <button
+            key={tab.id}
+            className="vi-tab"
+            role="tab"
+            aria-selected={tab.active}
+            onClick={tab.select}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      <div className="vi-list">
+        {card.isLinks && card.socials.all.length > 0 && (
+          <div className="vi-socials">
+            {card.socials.visible.map((social) => (
+              <button
+                key={social.id}
+                className="vi-social"
+                aria-label={social.aria}
+                title={social.aria}
+                onClick={social.open}
+              >
+                <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+              </button>
+            ))}
+            {card.socials.hasMore && (
+              <button
+                className="vi-more"
+                aria-label={card.socials.moreAria}
+                onClick={card.socials.cycle}
+              >
+                {card.socials.moreLabel}
+              </button>
+            )}
+          </div>
+        )}
+        {card.rows.items.map((entry, i) => (
+          <button
+            key={entry.id}
+            className={`vi-row k-${entry.kind}`}
+            onClick={() => card.openEntry(entry)}
+          >
+            <span className="vi-track">
+              {side}
+              {first + i + 1}
+            </span>
+            <span className="vi-row-text">
+              <span className="vi-row-name ellipsis">{entry.name}</span>
+              <span className="vi-row-sub ellipsis">{entry.sub}</span>
+            </span>
+            <span className="vi-row-cta">{entry.cta}</span>
+          </button>
+        ))}
+        {card.rows.items.length === 0 && !card.isLinks && (
+          <p className="vi-empty">This side is blank for now.</p>
+        )}
+      </div>
+      <div className="vi-foot">
+        <span className="vi-count">
+          Side {side} · {card.rows.countLabel}
+        </span>
+        {card.rows.hasPager && (
+          <div className="vi-pager">
+            <button
+              className="vi-pg"
+              aria-label="Previous page"
+              onClick={card.rows.prev}
+              disabled={card.rows.atStart}
+            >
+              <span>
+                <Icon d={PATHS.left} size={14} width={2.4} />
+              </span>
+            </button>
+            <span className="vi-pg-label">{card.rows.pageLabel}</span>
+            <button
+              className="vi-pg"
+              aria-label="Next page"
+              onClick={card.rows.next}
+              disabled={card.rows.atEnd}
+            >
+              <span>
+                <Icon d={PATHS.right} size={14} width={2.4} />
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+};
+
+const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
+  <div className={`vi-detail k-${entry.kind}`}>
+    <div className="vi-dhead">
+      <button
+        className="vi-pg vi-back"
+        aria-label="Back to list"
+        onClick={card.back}
+      >
+        <span>
+          <Icon d={PATHS.left} size={15} width={2.4} />
+        </span>
+      </button>
+      <div className="vi-dtitle">
+        <div className="vi-dname ellipsis">{entry.name}</div>
+        <div className="vi-dsub ellipsis">
+          {entry.kindLabel} · {entry.sub}
+        </div>
+      </div>
+    </div>
+    <div className="vi-live">
+      <div className="vi-sleeve" aria-hidden={!entry.preview}>
+        {entry.preview ? (
+          <img
+            className="vi-sleeve-img"
+            src={entry.preview}
+            alt={`Preview of ${entry.name}`}
+          />
+        ) : (
+          <Icon d={ENTRY_ICON[entry.kind]} size={28} className="vi-bob" />
+        )}
+      </div>
+      <div className="vi-live-text">
+        <div className="vi-live-badge">
+          <span />
+          LIVE PREVIEW
+        </div>
+        <div className="vi-live-name ellipsis">{entry.name}</div>
+        <div className="vi-live-hint ellipsis">{entry.hint}</div>
+        <div className="vi-live-bar" aria-hidden>
+          <div />
+        </div>
+      </div>
+    </div>
+    <p className="vi-ddesc clamp-2">{entry.desc}</p>
+    <div className="vi-dfoot">
+      {entry.tags.slice(0, 3).map((tag) => (
+        <span key={tag} className="vi-tag">
+          {tag}
+        </span>
+      ))}
+      <button
+        className="vi-cta"
+        onClick={() => card.activate(entry)}
+        disabled={!entry.url}
+      >
+        {entry.cta}
+      </button>
+    </div>
+  </div>
+);
+
+export const Vinyl = ({ profile, mobile }: ThemeProps) => {
+  const card = useCard(profile);
+  // The record only turns while a song is playing.
+  const spinning = card.song?.playing ?? false;
+  const run = spinning ? 'running' : 'paused';
+
+  return (
+    <div className={`card-board vi${mobile ? ' is-mobile' : ''}`}>
+      <div className="vi-glow" aria-hidden />
+      {card.effects && (
+        <div className="fx-layer" aria-hidden>
+          {FLOATING.filter(([x]) => !mobile || x < 6 || x > 90).map(
+            ([x, y, size, duration, delay, double], i) => (
+              <svg
+                key={i}
+                className="vi-note"
+                width={size}
+                height={size}
+                viewBox="0 0 24 24"
+                style={{
+                  left: `${x}%`,
+                  top: y,
+                  animationDuration: `${duration}s`,
+                  animationDelay: `${delay}s`,
+                }}
+              >
+                <path
+                  d={double ? NOTES : NOTE}
+                  fill="none"
+                  stroke={double ? '#f4a259' : '#e9c46a'}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )
+          )}
+          <div className="vi-eq">
+            {BARS.map((height, i) => (
+              <span
+                key={i}
+                style={{
+                  height,
+                  animationDuration: `${0.7 + (i % 5) * 0.15}s`,
+                  animationDelay: `${-(i % 7) * 0.13}s`,
+                  animationPlayState: run,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="vi-card">
+        <div className="vi-head">
+          {profile.banner && (
+            <>
+              <BannerMedia banner={profile.banner} className="vi-banner" />
+              <div className="vi-banner-shade" />
+            </>
+          )}
+          <div className="vi-id">
+            <div className="vi-deck">
+              <div className="vi-record" style={{ animationPlayState: run }}>
+                <Avatar
+                  className="vi-label"
+                  src={profile.avatar}
+                  name={profile.displayName}
+                />
+              </div>
+              <div className="vi-sheen" aria-hidden />
+              <svg
+                className="vi-arm"
+                width="60"
+                height="80"
+                viewBox="0 0 60 80"
+                style={{ transform: `rotate(${spinning ? 0 : -24}deg)` }}
+                aria-hidden
+              >
+                <circle
+                  cx="48"
+                  cy="10"
+                  r="8"
+                  fill="#3a2a1f"
+                  stroke="#c4ad97"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M48 10L40 46 22 66"
+                  fill="none"
+                  stroke="#c4ad97"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <rect
+                  x="14"
+                  y="62"
+                  width="14"
+                  height="9"
+                  rx="2"
+                  transform="rotate(-40 21 66)"
+                  fill="#f4a259"
+                />
+              </svg>
+            </div>
+            <div className="vi-id-text">
+              <div className="vi-name ellipsis">{profile.displayName}</div>
+              <div className="vi-handle ellipsis">{handleLine(profile)}</div>
+              <Facts facts={profileFacts(profile)} className="vi-facts" />
+              {profile.bio && <p className="vi-bio clamp-3">{profile.bio}</p>}
+            </div>
+          </div>
+        </div>
+
+        {card.song && <Song song={card.song} />}
+        {card.detail ? (
+          <Detail entry={card.detail} card={card} />
+        ) : (
+          <List card={card} />
+        )}
+      </div>
+    </div>
+  );
+};

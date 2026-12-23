@@ -1,1 +1,70 @@
 @import 'tailwindcss';
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d0e12;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.stage-board {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+}
+
+.app-message {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font:
+    500 14px/20px system-ui,
+    sans-serif;
+  color: #c9cbd6;
+}
+
+/* Only the card's owner sees this. It sits outside the scaled board so it
+   keeps the same size on every screen. */
+.owner-edit {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.72);
+  color: #ffffff;
+  font:
+    600 12px system-ui,
+    sans-serif;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+.owner-edit::before {
+  /* Larger touch target than the visible pill. */
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.owner-edit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

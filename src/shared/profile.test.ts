@@ -1,0 +1,312 @@
+/// <reference types="node" />
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  EditError,
+  applyEdit,
+  cleanSubreddit,
+  cleanUrl,
+  parseEdit,
+  parseProfile,
+  sampleProfile,
+  socialLink,
+  type ItemInput,
+  type Profile,
+} from './profile.ts';
+
+const counter = () => {
+  let next = 0;
+  return () => `id-${++next}`;
+};
+
+const blank = (): Profile =>
+  applyEdit(sampleProfile('tester', ''), { op: 'clearAll' }, counter());
+
+const input = (overrides: Partial<ItemInput> = {}): ItemInput => ({
+  kind: 'game',
+  name: 'Snoo Run',
+  sub: 'Runner · 1 player',
+  desc: 'Jump over things.',
+  tags: 'Arcade, Runner, Arcade',
+  url: 'reddit.com/r/games',
+  preview: '',
+  ...overrides,
+});
+
+void test('parseProfile fills in defaults for missing or broken data', () => {
+  const profile = parseProfile({
+    theme: 'nope',
+    items: [{ id: 'x' }],
+    username: 'u/sam',
+  });
+  assert.equal(profile.theme, 'nitro');
+  assert.equal(profile.username, 'sam');
+  assert.equal(profile.displayName, 'sam');
+  assert.deepEqual(profile.items, []);
+  assert.equal(profile.song, null);
+  assert.deepEqual(parseProfile(null).socials, []);
+});
+
+void test('parseProfile keeps a sample profile intact', () => {
+  const sample = sampleProfile('tester', 'https://i.redd.it/a.png');
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(sample))), sample);
+  assert.ok(sample.items.some((item) => item.kind === 'game'));
+});
+
+void test('cleanUrl only allows web links', () => {
+  assert.equal(cleanUrl('example.com/x'), 'https://example.com/x');
+  assert.equal(cleanUrl('javascript:alert(1)'), '');
+  assert.equal(cleanUrl('not a link'), '');
+  assert.equal(cleanUrl('http://example.com'), 'http://example.com/');
+});
+
+void test('cleanSubreddit accepts the common ways of writing a subreddit', () => {
+  assert.equal(cleanSubreddit('r/devvit'), 'devvit');
+  assert.equal(cleanSubreddit('/r/devvit/'), 'devvit');
+  assert.equal(cleanSubreddit('https://www.reddit.com/r/devvit'), 'devvit');
+  assert.equal(cleanSubreddit('devvit'), 'devvit');
+  assert.equal(cleanSubreddit('no spaces allowed'), '');
+});
+
+void test('socialLink builds profile links from handles', () => {
+  assert.deepEqual(socialLink('github', '@octocat'), {
+    handle: 'octocat',
+    url: 'https://github.com/octocat',
+  });
+  assert.deepEqual(socialLink('youtube', 'https://youtube.com/@chan'), {
+    handle: 'chan',
+    url: 'https://youtube.com/@chan',
+  });
+  assert.deepEqual(socialLink('discord', 'name'), { handle: 'name', url: '' });
+  assert.equal(socialLink('website', 'my.site').url, 'https://my.site/');
+  assert.equal(socialLink('website', 'my.site').handle, 'my.site');
+});
+
+void test('items can be added, updated, moved and removed', () => {
+  const newId = counter();
+  let profile = blank();
+  profile = applyEdit(
+    profile,
+    { op: 'addItem', item: input({ name: 'A' }) },
+    newId
+  );
+  profile = applyEdit(
+    profile,
+    { op: 'addItem', item: input({ name: 'B', kind: 'app' }) },
+    newId
+  );
+  profile = applyEdit(
+    profile,
+    { op: 'addItem', item: input({ name: 'C' }) },
+    newId
+  );
+  const games = () =>
+    profile.items.filter((item) => item.kind === 'game').map((i) => i.name);
+  assert.deepEqual(games(), ['A', 'C']);
+  assert.deepEqual(profile.items[0]?.tags, ['Arcade', 'Runner']);
+  assert.equal(profile.items[0]?.url, 'https://reddit.com/r/games');
+
+  const c = profile.items.find((item) => item.name === 'C');
+  assert.ok(c);
+  profile = applyEdit(profile, { op: 'moveItem', id: c.id, to: 'top' }, newId);
+  assert.deepEqual(games(), ['C', 'A']);
+  profile = applyEdit(profile, { op: 'moveItem', id: c.id, to: 'down' }, newId);
+  assert.deepEqual(games(), ['A', 'C']);
+
+  profile = applyEdit(
+    profile,
+    { op: 'updateItem', id: c.id, item: input({ name: 'C2' }) },
+    newId
+  );
+  assert.deepEqual(games(), ['A', 'C2']);
+  profile = applyEdit(profile, { op: 'removeItem', id: c.id }, newId);
+  assert.deepEqual(games(), ['A']);
+});
+
+void test('bad edits are refused with a readable message', () => {
+  const profile = blank();
+  assert.throws(
+    () =>
+      applyEdit(
+        profile,
+        { op: 'addItem', item: input({ name: '  ' }) },
+        counter()
+      ),
+    EditError
+  );
+  assert.throws(
+    () =>
+      applyEdit(
+        profile,
+        { op: 'addItem', item: input({ url: 'nope' }) },
+        counter()
+      ),
+    /web address/
+  );
+  assert.throws(
+    () => applyEdit(profile, { op: 'removeItem', id: 'missing' }, counter()),
+    EditError
+  );
+  assert.throws(
+    () =>
+      applyEdit(
+        profile,
+        { op: 'addCommunity', name: 'two words', desc: '' },
+        counter()
+      ),
+    /subreddit name/
+  );
+});
+
+void test('subreddits and socials are added once and removed by id', () => {
+  const newId = counter();
+  let profile = applyEdit(
+    blank(),
+    { op: 'addCommunity', name: 'r/Devvit', desc: 'Apps' },
+    newId
+  );
+  assert.equal(profile.communities[0]?.name, 'Devvit');
+  assert.throws(
+    () =>
+      applyEdit(
+        profile,
+        { op: 'addCommunity', name: 'devvit', desc: '' },
+        newId
+      ),
+    /already/
+  );
+  profile = applyEdit(
+    profile,
+    { op: 'addSocial', kind: 'twitch', handle: 'streamer' },
+    newId
+  );
+  const social = profile.socials[0];
+  assert.equal(social?.url, 'https://www.twitch.tv/streamer');
+  assert.ok(social);
+  profile = applyEdit(profile, { op: 'removeSocial', id: social.id }, newId);
+  assert.deepEqual(profile.socials, []);
+});
+
+void test('songs can be set to play a file or just be shown', () => {
+  const newId = counter();
+  const withFile = applyEdit(
+    blank(),
+    { op: 'song', song: { title: 'Song', artist: 'Me', src: 'track.mp3' } },
+    newId
+  );
+  assert.equal(withFile.song?.src, 'track.mp3');
+  assert.throws(
+    () =>
+      applyEdit(
+        blank(),
+        { op: 'song', song: { title: 'Song', artist: '', src: 'bad' } },
+        newId
+      ),
+    /audio/
+  );
+  assert.equal(
+    applyEdit(withFile, { op: 'song', song: null }, newId).song,
+    null
+  );
+});
+
+void test('parseEdit rejects unknown or incomplete requests', () => {
+  assert.equal(parseEdit({ op: 'dropTables' }), null);
+  assert.equal(parseEdit({ op: 'removeItem' }), null);
+  assert.equal(parseEdit({ op: 'look', theme: 'unknown' }), null);
+  assert.deepEqual(parseEdit({ op: 'look', theme: 'vinyl', effects: false }), {
+    op: 'look',
+    theme: 'vinyl',
+    effects: false,
+    nitroEffect: 'starfall',
+  });
+  assert.deepEqual(parseEdit({ op: 'removeItem', id: 'abc' }), {
+    op: 'removeItem',
+    id: 'abc',
+  });
+});
+
+void test('user details set pronouns, age and gender, and empty values hide them', () => {
+  const newId = counter();
+  const details = {
+    displayName: 'Sam',
+    status: 'Hi',
+    bio: 'Bio',
+    pronouns: 'they/them',
+    age: '21',
+    gender: 'Non-binary',
+  };
+  const profile = applyEdit(blank(), { op: 'details', ...details }, newId);
+  assert.equal(profile.pronouns, 'they/them');
+  assert.equal(profile.age, 21);
+  assert.equal(profile.gender, 'Non-binary');
+  const hidden = applyEdit(
+    profile,
+    { op: 'details', ...details, pronouns: ' ', age: '', gender: '' },
+    newId
+  );
+  assert.deepEqual(
+    [hidden.pronouns, hidden.age, hidden.gender],
+    ['', null, '']
+  );
+  assert.throws(
+    () => applyEdit(profile, { op: 'details', ...details, age: '9' }, newId),
+    /Age/
+  );
+  assert.throws(
+    () =>
+      applyEdit(profile, { op: 'details', ...details, age: 'twenty' }, newId),
+    /Age/
+  );
+  assert.equal(parseProfile({ age: 200 }).age, null);
+  assert.equal(parseProfile({ age: '30' }).age, 30);
+});
+
+void test('banners can be an uploaded image or a video, and can be removed', () => {
+  const newId = counter();
+  const image = applyEdit(
+    blank(),
+    { op: 'banner', banner: { kind: 'image', src: 'https://i.redd.it/b.gif' } },
+    newId
+  );
+  assert.deepEqual(image.banner, {
+    kind: 'image',
+    src: 'https://i.redd.it/b.gif',
+  });
+  const video = applyEdit(
+    image,
+    { op: 'banner', banner: { kind: 'video', src: 'intro.mp4' } },
+    newId
+  );
+  assert.deepEqual(video.banner, { kind: 'video', src: 'intro.mp4' });
+  assert.throws(
+    () =>
+      applyEdit(
+        image,
+        { op: 'banner', banner: { kind: 'video', src: 'clip.exe' } },
+        newId
+      ),
+    /video/
+  );
+  assert.throws(
+    () =>
+      applyEdit(
+        image,
+        { op: 'banner', banner: { kind: 'image', src: '' } },
+        newId
+      ),
+    /Upload/
+  );
+  assert.equal(
+    applyEdit(video, { op: 'banner', banner: null }, newId).banner,
+    null
+  );
+  assert.equal(
+    parseEdit({ op: 'banner', banner: { kind: 'gif', src: 'x' } }),
+    null
+  );
+  assert.equal(
+    parseProfile({ banner: { kind: 'image', src: 'javascript:1' } }).banner,
+    null
+  );
+});

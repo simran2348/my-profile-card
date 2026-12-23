@@ -1,0 +1,442 @@
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import '@fontsource/space-grotesk/latin-700.css';
+import './nitro.css';
+import type { NitroEffect } from '../../../shared/profile';
+import { Icon, PlayPause, Shape } from '../../card/icons';
+import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
+import { Avatar, BannerMedia, Eq, Facts } from '../../card/parts';
+import { progressClass, progressStyle } from '../../card/style';
+import {
+  handleLine,
+  profileFacts,
+  useCard,
+  type CardState,
+  type Entry,
+} from '../../card/useCard';
+import type { SongState } from '../../card/useSong';
+import type { ThemeProps } from '../types';
+
+const ACCENT = '#8b7bff';
+const ACCENT2 = '#ff6fa3';
+
+const EFFECTS: Record<NitroEffect, { shape: string; colors: string[] }> = {
+  starfall: { shape: SHAPES.sparkle, colors: ['#ffffff', ACCENT, ACCENT2] },
+  hearts: { shape: SHAPES.heart, colors: [ACCENT2, '#ffb3cf', '#ffffff'] },
+  snow: { shape: SHAPES.dot, colors: ['#ffffff', '#dfe6ff', '#ffffff'] },
+};
+
+// [left %, size, duration, delay]
+const FALL: ReadonlyArray<readonly [number, number, number, number]> = [
+  [6, 9, 8, 0],
+  [18, 7, 10, -3],
+  [30, 10, 7, -6],
+  [42, 6, 9, -1.5],
+  [54, 8, 11, -4.5],
+  [66, 7, 8, -7],
+  [78, 9, 10, -2.5],
+  [90, 6, 9, -5.5],
+  [12, 5, 12, -8],
+  [48, 5, 12, -9.5],
+  [72, 5, 13, -10.5],
+  [86, 8, 7, -0.5],
+];
+
+// [left %, top px, size, duration, delay]
+const RISE: ReadonlyArray<readonly [number, number, number, number, number]> = [
+  [5, 360, 14, 9, 0],
+  [13, 200, 10, 11, -3],
+  [9, 80, 8, 8, -5],
+  [16, 430, 12, 10, -7],
+  [3, 260, 6, 12, -2],
+  [83, 380, 14, 9.5, -1],
+  [91, 230, 10, 12, -4],
+  [80, 100, 8, 8.5, -6],
+  [93, 440, 12, 10, -2.5],
+  [87, 40, 6, 11, -8],
+];
+
+const STARS = [
+  { x: 8, y: 14, d: 2.2 },
+  { x: 28, y: 34, d: 3 },
+  { x: 46, y: 10, d: 2.6 },
+  { x: 64, y: 28, d: 3.4 },
+  { x: 52, y: 48, d: 2 },
+];
+
+const Song = ({ song }: { song: SongState }) => (
+  <div className="nt-song">
+    <svg
+      className="nt-disc"
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
+      style={{ animationPlayState: song.run }}
+      aria-hidden
+    >
+      <circle cx="16" cy="16" r="15" fill="#0d0e12" />
+      <circle
+        cx="16"
+        cy="16"
+        r="11"
+        fill="none"
+        stroke="#33353f"
+        strokeWidth="1"
+      />
+      <circle cx="16" cy="16" r="5" fill={ACCENT2} />
+      <circle cx="16" cy="16" r="1.5" fill="#0d0e12" />
+    </svg>
+    <div className="nt-song-text">
+      <div className="nt-song-line">
+        <span className="nt-song-title ellipsis">{song.title}</span>
+        {song.artist && (
+          <span className="nt-song-artist ellipsis">{song.artist}</span>
+        )}
+      </div>
+      <div className="nt-prog" aria-hidden>
+        <div className={progressClass(song, '')} style={progressStyle(song)} />
+      </div>
+    </div>
+    <Eq run={song.run} className="nt-eq" />
+    <button className="nt-play" aria-label={song.label} onClick={song.toggle}>
+      <span>
+        <PlayPause playing={song.playing} color="#17181d" />
+      </span>
+    </button>
+  </div>
+);
+
+const List = ({ card }: { card: CardState }) => (
+  <>
+    <div className="nt-tabs" role="tablist">
+      {card.tabs.map((tab) => (
+        <button
+          key={tab.id}
+          className="nt-tab"
+          role="tab"
+          aria-selected={tab.active}
+          onClick={tab.select}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+    <div className="nt-list">
+      {card.isLinks && card.socials.all.length > 0 && (
+        <div className="nt-socials">
+          {card.socials.visible.map((social) => (
+            <button
+              key={social.id}
+              className="nt-social"
+              aria-label={social.aria}
+              title={social.aria}
+              onClick={social.open}
+            >
+              <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+            </button>
+          ))}
+          {card.socials.hasMore && (
+            <button
+              className="nt-more"
+              aria-label={card.socials.moreAria}
+              onClick={card.socials.cycle}
+            >
+              {card.socials.moreLabel}
+            </button>
+          )}
+        </div>
+      )}
+      {card.rows.items.map((entry) => (
+        <button
+          key={entry.id}
+          className="nt-row"
+          onClick={() => card.openEntry(entry)}
+        >
+          <span className={`nt-row-icon tint-${entry.kind}`} aria-hidden>
+            <Icon d={ENTRY_ICON[entry.kind]} />
+          </span>
+          <span className="nt-row-text">
+            <span className="nt-row-name ellipsis">{entry.name}</span>
+            <span className="nt-row-sub ellipsis">{entry.sub}</span>
+          </span>
+          <span className={`nt-cta tint-${entry.kind}`}>{entry.cta}</span>
+        </button>
+      ))}
+      {card.rows.items.length === 0 && !card.isLinks && (
+        <p className="nt-empty">Nothing here yet.</p>
+      )}
+    </div>
+    <div className="nt-foot">
+      <span className="nt-count">{card.rows.countLabel}</span>
+      {card.rows.hasPager && (
+        <div className="nt-pager">
+          <button
+            className="nt-pg"
+            aria-label="Previous page"
+            onClick={card.rows.prev}
+            disabled={card.rows.atStart}
+          >
+            <span>
+              <Icon d={PATHS.left} size={14} width={2.4} />
+            </span>
+          </button>
+          <span className="nt-pg-label">{card.rows.pageLabel}</span>
+          <button
+            className="nt-pg"
+            aria-label="Next page"
+            onClick={card.rows.next}
+            disabled={card.rows.atEnd}
+          >
+            <span>
+              <Icon d={PATHS.right} size={14} width={2.4} />
+            </span>
+          </button>
+        </div>
+      )}
+    </div>
+  </>
+);
+
+const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
+  <div className="nt-detail">
+    <div className="nt-dhead">
+      <button className="nt-back" aria-label="Back to list" onClick={card.back}>
+        <span>
+          <Icon d={PATHS.left} size={16} width={2.4} />
+        </span>
+      </button>
+      <div className="nt-dtitle">
+        <div className="nt-dname ellipsis">{entry.name}</div>
+        <div className="nt-dsub ellipsis">
+          {entry.kindLabel} · {entry.sub}
+        </div>
+      </div>
+    </div>
+    <div className="nt-live">
+      {entry.preview && (
+        <img
+          className="nt-live-img"
+          src={entry.preview}
+          alt={`Preview of ${entry.name}`}
+        />
+      )}
+      <div className="nt-live-badge">
+        <span className="nt-rec">
+          <span />
+          <span />
+        </span>
+        LIVE PREVIEW
+      </div>
+      {!entry.preview && (
+        <>
+          <div className={`nt-live-icon tint-${entry.kind}`} aria-hidden>
+            <Icon d={ENTRY_ICON[entry.kind]} size={22} />
+          </div>
+          <div className="nt-live-text">
+            <div className="nt-live-name ellipsis">{entry.name}</div>
+            <div className="nt-live-hint ellipsis">{entry.hint}</div>
+            <div className="nt-live-bar" aria-hidden>
+              <div className={`tint-${entry.kind}`} />
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+    <p className="nt-ddesc clamp-2">{entry.desc}</p>
+    <div className="nt-dfoot">
+      {entry.tags.slice(0, 3).map((tag) => (
+        <span key={tag} className="nt-tag">
+          {tag}
+        </span>
+      ))}
+      <button
+        className={`nt-dcta tint-${entry.kind}`}
+        onClick={() => card.activate(entry)}
+        disabled={!entry.url}
+      >
+        {entry.cta}
+      </button>
+    </div>
+  </div>
+);
+
+export const Nitro = ({ profile, mobile }: ThemeProps) => {
+  const card = useCard(profile);
+  const fx = EFFECTS[profile.nitroEffect];
+  const kinds = new Set(profile.items.map((item) => item.kind));
+  const badges = [
+    kinds.has('app') && { label: 'Builds apps', d: PATHS.code },
+    kinds.has('game') && { label: 'Makes games', d: PATHS.game },
+    kinds.has('tool') && { label: 'Makes tools', d: PATHS.tool },
+  ].filter((badge) => badge !== false);
+  if (badges.length === 0) badges.push({ label: 'Redditor', d: PATHS.star });
+
+  return (
+    <div className={`card-board nt${mobile ? ' is-mobile' : ''}`}>
+      {card.effects && (
+        <div className="fx-layer" aria-hidden>
+          {RISE.filter(([x]) => !mobile || x < 6 || x > 90).map(
+            ([x, y, size, duration, delay], i) => (
+              <div
+                key={i}
+                className="nt-rise"
+                style={{
+                  left: `${x}%`,
+                  top: y,
+                  animationDuration: `${duration}s`,
+                  animationDelay: `${delay}s`,
+                }}
+              >
+                <Shape
+                  d={fx.shape}
+                  size={size}
+                  color={fx.colors[i % 3] ?? '#ffffff'}
+                />
+              </div>
+            )
+          )}
+        </div>
+      )}
+
+      <div className="nt-frame">
+        <div className="nt-ring" aria-hidden />
+        <div className="nt-card">
+          <div className="nt-banner">
+            {profile.banner ? (
+              <BannerMedia
+                banner={profile.banner}
+                className="nt-banner-media"
+              />
+            ) : (
+              <>
+                <svg
+                  className="nt-waves"
+                  width="850"
+                  height="64"
+                  viewBox="0 0 850 64"
+                  aria-hidden
+                >
+                  <path
+                    d="M0 40Q42.5 18 85 40T170 40T255 40T340 40T425 40T510 40T595 40T680 40T765 40T850 40"
+                    fill="none"
+                    stroke={ACCENT2}
+                    strokeWidth="4"
+                  />
+                  <path
+                    d="M0 54Q42.5 36 85 54T170 54T255 54T340 54T425 54T510 54T595 54T680 54T765 54T850 54"
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeOpacity=".4"
+                    strokeWidth="2"
+                  />
+                </svg>
+                {STARS.map((star, i) => (
+                  <div
+                    key={i}
+                    className="nt-star"
+                    style={{
+                      left: `${star.x}%`,
+                      top: star.y,
+                      animationDuration: `${star.d}s`,
+                    }}
+                    aria-hidden
+                  />
+                ))}
+              </>
+            )}
+            <div className="nt-badges">
+              {badges.map((badge) => (
+                <div key={badge.label} className="nt-badge" title={badge.label}>
+                  <Icon
+                    d={badge.d}
+                    size={15}
+                    color="#ffffff"
+                    label={badge.label}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="nt-av">
+            <svg
+              className="nt-av-ring"
+              width="92"
+              height="92"
+              viewBox="0 0 92 92"
+              aria-hidden
+            >
+              <circle
+                cx="46"
+                cy="46"
+                r="44"
+                fill="none"
+                stroke={ACCENT2}
+                strokeWidth="2.5"
+                strokeDasharray="2 7"
+                strokeLinecap="round"
+              />
+              <path
+                d="M46 -4L47.6 .4 52 2 47.6 3.6 46 8 44.4 3.6 40 2 44.4 .4Z"
+                fill="#ffffff"
+              />
+              <path
+                d="M15 73L16.2 75.8 19 77 16.2 78.2 15 81 13.8 78.2 11 77 13.8 75.8Z"
+                fill={ACCENT2}
+              />
+            </svg>
+            <Avatar
+              className="nt-av-img"
+              src={profile.avatar}
+              name={profile.displayName}
+            />
+            <div className="nt-online" role="img" aria-label="Online">
+              <div className="nt-online-ping" />
+              <div className="nt-online-dot" />
+            </div>
+          </div>
+
+          <div className="nt-body">
+            <div className="nt-id">
+              <div className="nt-name ellipsis">{profile.displayName}</div>
+              <div className="nt-handle ellipsis">{handleLine(profile)}</div>
+              <Facts facts={profileFacts(profile)} className="nt-facts" />
+            </div>
+            {profile.bio && <p className="nt-bio clamp-2">{profile.bio}</p>}
+            {card.song && <Song song={card.song} />}
+            {card.detail ? (
+              <Detail entry={card.detail} card={card} />
+            ) : (
+              <List card={card} />
+            )}
+          </div>
+
+          {card.effects && (
+            <div className="fx-layer nt-fx" aria-hidden>
+              {FALL.map(([x, size, duration, delay], i) => (
+                <div
+                  key={i}
+                  className="nt-fall"
+                  style={{
+                    left: `${x}%`,
+                    animationName: i % 2 ? 'nt-fallL' : 'nt-fallR',
+                    animationDuration: `${duration}s`,
+                    animationDelay: `${delay}s`,
+                  }}
+                >
+                  <Shape
+                    d={fx.shape}
+                    size={size}
+                    color={fx.colors[i % 3] ?? '#ffffff'}
+                  />
+                </div>
+              ))}
+              <div className="nt-shine" />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,352 @@
+import '@fontsource/cormorant-garamond/latin-700.css';
+import '@fontsource/cormorant-garamond/latin-600-italic.css';
+import '@fontsource/cormorant-garamond/latin-700-italic.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import './sakura.css';
+import { Icon, PlayPause } from '../../card/icons';
+import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
+import { Avatar, BannerMedia, Facts } from '../../card/parts';
+import { progressClass, progressStyle } from '../../card/style';
+import {
+  handleLine,
+  profileFacts,
+  useCard,
+  type CardState,
+  type Entry,
+} from '../../card/useCard';
+import type { SongState } from '../../card/useSong';
+import type { ThemeProps } from '../types';
+
+// [left %, size, duration, delay]
+const PETALS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [4, 12, 9, 0],
+  [12, 10, 11, -3],
+  [22, 14, 8, -6],
+  [31, 9, 12, -1.5],
+  [40, 12, 10, -4.5],
+  [49, 10, 9, -7],
+  [58, 13, 11, -2.5],
+  [67, 9, 8, -5.5],
+  [76, 12, 12, -8],
+  [85, 10, 10, -9.5],
+  [93, 13, 9, -10.5],
+  [17, 8, 13, -0.5],
+  [53, 8, 14, -11],
+  [88, 8, 13, -3.5],
+];
+
+const Song = ({ song }: { song: SongState }) => (
+  <div className="sk-song">
+    <span className="sk-note" aria-hidden>
+      ♪
+    </span>
+    <div className="sk-song-text">
+      <div className="ellipsis">
+        <span className="sk-song-title">{song.title}</span>
+        {song.artist && (
+          <span className="sk-song-artist"> · {song.artist}</span>
+        )}
+      </div>
+      <div className="sk-prog" aria-hidden>
+        <div className={progressClass(song, '')} style={progressStyle(song)} />
+      </div>
+    </div>
+    <button className="sk-play" aria-label={song.label} onClick={song.toggle}>
+      <span>
+        <PlayPause playing={song.playing} size={12} color="#c8323f" />
+      </span>
+    </button>
+  </div>
+);
+
+const List = ({ card }: { card: CardState }) => (
+  <>
+    <div className="sk-tabs" role="tablist">
+      {card.tabs.map((tab) => (
+        <button
+          key={tab.id}
+          className="sk-tab"
+          role="tab"
+          aria-selected={tab.active}
+          onClick={tab.select}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+    <div className="sk-list">
+      {card.isLinks && card.socials.all.length > 0 && (
+        <div className="sk-socials">
+          {card.socials.visible.map((social) => (
+            <button
+              key={social.id}
+              className="sk-social"
+              aria-label={social.aria}
+              title={social.aria}
+              onClick={social.open}
+            >
+              <Icon d={SOCIAL_ICON[social.kind]} size={18} width={1.8} />
+            </button>
+          ))}
+          {card.socials.hasMore && (
+            <button
+              className="sk-more"
+              aria-label={card.socials.moreAria}
+              onClick={card.socials.cycle}
+            >
+              {card.socials.moreLabel}
+            </button>
+          )}
+        </div>
+      )}
+      {card.rows.items.map((entry) => (
+        <button
+          key={entry.id}
+          className={`sk-row k-${entry.kind}`}
+          onClick={() => card.openEntry(entry)}
+        >
+          <span className="sk-row-icon" aria-hidden>
+            <Icon d={ENTRY_ICON[entry.kind]} size={14} />
+          </span>
+          <span className="sk-row-text">
+            <span className="sk-row-name ellipsis">{entry.name}</span>
+            <span className="sk-row-sub ellipsis">{entry.sub}</span>
+          </span>
+          <span className="sk-row-cta">{entry.cta} →</span>
+        </button>
+      ))}
+      {card.rows.items.length === 0 && !card.isLinks && (
+        <p className="sk-empty">Nothing here yet.</p>
+      )}
+    </div>
+    <div className="sk-foot">
+      <span className="sk-count">{card.rows.countLabel}</span>
+      {card.rows.hasPager && (
+        <div className="sk-pager">
+          <button
+            className="sk-pg"
+            aria-label="Previous page"
+            onClick={card.rows.prev}
+            disabled={card.rows.atStart}
+          >
+            <span>
+              <Icon d={PATHS.left} size={14} />
+            </span>
+          </button>
+          <span className="sk-pg-label">{card.rows.pageLabel}</span>
+          <button
+            className="sk-pg"
+            aria-label="Next page"
+            onClick={card.rows.next}
+            disabled={card.rows.atEnd}
+          >
+            <span>
+              <Icon d={PATHS.right} size={14} />
+            </span>
+          </button>
+        </div>
+      )}
+    </div>
+  </>
+);
+
+const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
+  <div className={`sk-detail k-${entry.kind}`}>
+    <div className="sk-dhead">
+      <button
+        className="sk-pg sk-back"
+        aria-label="Back to list"
+        onClick={card.back}
+      >
+        <span>
+          <Icon d={PATHS.left} size={15} />
+        </span>
+      </button>
+      <div className="sk-dtitle">
+        <div className="sk-dname ellipsis">{entry.name}</div>
+        <div className="sk-dsub ellipsis">
+          {entry.kindLabel} · {entry.sub}
+        </div>
+      </div>
+    </div>
+    <div className="sk-frame">
+      <div className="sk-frame-inner">
+        {entry.preview && (
+          <img
+            className="sk-live-img"
+            src={entry.preview}
+            alt={`Preview of ${entry.name}`}
+          />
+        )}
+        <div className="sk-live-badge">
+          <span />
+          LIVE PREVIEW
+        </div>
+        {!entry.preview && (
+          <>
+            <div className="sk-live-icon" aria-hidden>
+              <Icon d={ENTRY_ICON[entry.kind]} size={20} />
+            </div>
+            <div className="sk-live-text">
+              <div className="sk-live-name ellipsis">{entry.name}</div>
+              <div className="sk-live-hint ellipsis">{entry.hint}</div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+    <p className="sk-ddesc clamp-2">{entry.desc}</p>
+    <div className="sk-dfoot">
+      {entry.tags.slice(0, 3).map((tag) => (
+        <span key={tag} className="sk-tag">
+          {tag}
+        </span>
+      ))}
+      <button
+        className="sk-cta"
+        onClick={() => card.activate(entry)}
+        disabled={!entry.url}
+      >
+        {entry.cta}
+      </button>
+    </div>
+  </div>
+);
+
+export const Sakura = ({ profile, mobile }: ThemeProps) => {
+  const card = useCard(profile);
+  const seal = profile.displayName.slice(0, 1).toUpperCase();
+
+  return (
+    <div className={`card-board sk${mobile ? ' is-mobile' : ''}`}>
+      <div className="sk-sun" aria-hidden />
+      <svg
+        className="sk-hills"
+        width="100%"
+        height="170"
+        viewBox="0 0 640 170"
+        preserveAspectRatio="none"
+        aria-hidden
+      >
+        <path
+          d="M0 170L0 90 70 50 130 84 200 30 270 78 330 54 400 96 470 40 540 82 600 60 640 74 640 170Z"
+          fill="#e6e8ef"
+        />
+        <path
+          d="M0 170L0 124 90 92 160 120 240 86 320 126 400 100 480 132 560 98 640 118 640 170Z"
+          fill="#d3d8e3"
+        />
+      </svg>
+      <div className="sk-mist" aria-hidden>
+        <div />
+      </div>
+      {!mobile && (
+        <svg
+          className="sk-branch"
+          width="230"
+          height="150"
+          viewBox="0 0 230 150"
+          aria-hidden
+        >
+          <path
+            d="M-6 18C40 30 80 26 120 50S180 100 214 108"
+            fill="none"
+            stroke="#5b4636"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M70 30C80 50 82 66 78 84M140 66C150 50 170 44 186 46"
+            fill="none"
+            stroke="#5b4636"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+          <g fill="#f3a6b6">
+            <circle cx="36" cy="24" r="7" />
+            <circle cx="78" cy="84" r="7" />
+            <circle cx="120" cy="50" r="8" />
+            <circle cx="186" cy="46" r="7" />
+            <circle cx="214" cy="108" r="8" />
+            <circle cx="160" cy="84" r="6" />
+          </g>
+          <g fill="#f8cdd6">
+            <circle cx="46" cy="30" r="5" />
+            <circle cx="130" cy="58" r="5" />
+            <circle cx="204" cy="100" r="5" />
+            <circle cx="88" cy="40" r="5" />
+          </g>
+          <g fill="#c8323f">
+            <circle cx="36" cy="24" r="2" />
+            <circle cx="120" cy="50" r="2" />
+            <circle cx="214" cy="108" r="2" />
+            <circle cx="78" cy="84" r="2" />
+          </g>
+        </svg>
+      )}
+
+      <div className="sk-card">
+        <div className="sk-seal" aria-hidden>
+          {seal}
+        </div>
+        <div className="sk-head">
+          {profile.banner && (
+            <>
+              <BannerMedia banner={profile.banner} className="sk-banner" />
+              <div className="sk-banner-shade" />
+            </>
+          )}
+          <div className="sk-id">
+            <div className="sk-ring">
+              <Avatar
+                className="sk-avatar"
+                src={profile.avatar}
+                name={profile.displayName}
+              />
+            </div>
+            <div className="sk-id-text">
+              <div className="sk-name ellipsis">{profile.displayName}</div>
+              <div className="sk-handle ellipsis">{handleLine(profile)}</div>
+              <Facts facts={profileFacts(profile)} className="sk-facts" />
+            </div>
+          </div>
+        </div>
+        {profile.bio && <p className="sk-bio clamp-2">{profile.bio}</p>}
+        {card.song && <Song song={card.song} />}
+        {card.detail ? (
+          <Detail entry={card.detail} card={card} />
+        ) : (
+          <List card={card} />
+        )}
+      </div>
+
+      {card.effects && (
+        <div className="fx-layer sk-petals" aria-hidden>
+          {PETALS.map(([x, size, duration, delay], i) => (
+            <svg
+              key={i}
+              width={size}
+              height={size}
+              viewBox="0 0 24 24"
+              className="sk-petal"
+              style={{
+                left: `${x}%`,
+                animationName: i % 2 ? 'sk-fallL' : 'sk-fallR',
+                animationDuration: `${duration}s`,
+                animationDelay: `${delay}s`,
+              }}
+            >
+              <path
+                d="M12 2C17 6 18 13 12 22C6 13 7 6 12 2z"
+                fill={i % 3 ? '#f3a6b6' : '#f8cdd6'}
+              />
+              <path d="M12 6v12" stroke="#e98ca0" strokeWidth="1" />
+            </svg>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

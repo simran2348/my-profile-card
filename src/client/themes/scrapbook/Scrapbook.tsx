@@ -5,7 +5,7 @@ import '@fontsource/nunito/latin-800.css';
 import './scrapbook.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts } from '../../card/parts';
+import { Avatar, BannerMedia, Facts, Tags } from '../../card/parts';
 import {
   handleLine,
   profileFacts,
@@ -246,11 +246,11 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
     </div>
     <p className="sb-ddesc clamp-2">{entry.desc}</p>
     <div className="sb-dfoot">
-      {entry.tags.slice(0, 3).map((tag) => (
-        <span key={tag} className="sb-tag">
-          {tag}
-        </span>
-      ))}
+      <Tags
+        tags={entry.tags.slice(0, 3)}
+        className="sb-dtags"
+        tagClassName="sb-tag"
+      />
       <button
         className="sb-cta"
         onClick={() => card.activate(entry)}
@@ -315,15 +315,10 @@ export const Scrapbook = ({ profile, mobile }: ThemeProps) => {
       {!mobile && (
         <div className="sb-doodle" aria-hidden>
           <div className="sb-doodle-text">that&apos;s me!</div>
-          <svg
-            width="120"
-            height="44"
-            viewBox="0 0 120 44"
-            style={{ marginLeft: 20 }}
-          >
+          <svg width="104" height="46" viewBox="0 0 104 46">
             <path
               className="sb-dash"
-              d="M4 6C30 40 70 40 112 26"
+              d="M10 4C22 36 58 42 96 27"
               fill="none"
               stroke="#2b2a33"
               strokeWidth="2"
@@ -331,10 +326,10 @@ export const Scrapbook = ({ profile, mobile }: ThemeProps) => {
               strokeLinecap="round"
             />
             <path
-              d="M102 18l11 8-12 5"
+              d="M86 23L97 26.5L89.5 35"
               fill="none"
               stroke="#2b2a33"
-              strokeWidth="2"
+              strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -348,10 +343,10 @@ export const Scrapbook = ({ profile, mobile }: ThemeProps) => {
 
         <div className="sb-head">
           {profile.banner && (
-            <>
+            <div className="head-clip" aria-hidden>
               <BannerMedia banner={profile.banner} className="sb-banner" />
               <div className="sb-banner-shade" />
-            </>
+            </div>
           )}
           <div className="sb-id">
             <div className="sb-polaroid">

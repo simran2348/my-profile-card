@@ -126,7 +126,6 @@
   margin: -16px -16px 0;
   padding: 16px 16px 4px;
   border-radius: 14px 14px 0 0;
-  overflow: hidden;
 }
 .sw-banner {
   position: absolute;
@@ -192,6 +191,22 @@
   justify-content: center;
   object-fit: cover;
 }
+.sw-snoo {
+  /* The ring's pulsing glow, kept around the figure itself. */
+  width: 64px;
+  height: 88px;
+  margin: -4px 0;
+  animation: sw-snoo-glow 2.4s ease-in-out infinite;
+}
+@keyframes sw-snoo-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.55));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.95));
+  }
+}
 .sw-id-text {
   min-width: 0;
   flex: 1;
@@ -218,14 +233,30 @@
   color: #c9b6ff;
   text-shadow: 0 1px 6px #120624;
 }
+/* The badge row: the GAME DEV badge, then neon tubes for pronouns, age and gender. */
 .sw-tags {
   display: flex;
-  gap: 4px;
-  margin-top: 4px;
+  gap: 5px;
+  /* One row of badges. The box reaches a few px past them on every side
+     (the negative margins keep the layout), so borders, glows and shadows
+     are never trimmed, even when Reddit scales the card. A badge that does
+     not fit wraps to a row far below, out of sight. */
+  margin: -4px -8px -8px;
+  padding: 8px;
+  row-gap: 40px;
+  flex-wrap: wrap;
+  height: 34px;
   overflow: hidden;
 }
-.sw-tags > span,
 .sw-facts > span {
+  max-width: 100%;
+}
+.sw-facts > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sw-tags > span {
   flex: none;
   white-space: nowrap;
 }
@@ -233,15 +264,45 @@
   display: contents;
 }
 .sw-facts > span {
+  --n: #ff2fd0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--n);
+  background: rgba(18, 6, 36, 0.75);
+  color: var(--n);
   font-size: 10px;
   line-height: 14px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 47, 208, 0.7);
-  background: rgba(18, 6, 36, 0.7);
-  color: #ffc8f3;
+  text-shadow: 0 0 6px var(--n);
+  box-shadow:
+    0 0 5px -1px var(--n),
+    inset 0 0 5px -2px var(--n);
+  animation: sw-tube 3s ease-in-out infinite;
+}
+.sw-facts > .fact-age {
+  --n: #00e5ff;
+  animation-delay: -1s;
+}
+.sw-facts > .fact-gender {
+  --n: #ffd166;
+  animation-delay: -2s;
+}
+@keyframes sw-tube {
+  0%,
+  100% {
+    box-shadow:
+      0 0 4px -1px var(--n),
+      inset 0 0 5px -2px var(--n);
+  }
+  50% {
+    box-shadow:
+      0 0 8px 0 var(--n),
+      inset 0 0 6px -1px var(--n);
+  }
 }
 .sw-badge {
   display: inline-block;
@@ -252,6 +313,7 @@
   padding: 1px 8px;
   border-radius: 999px;
   border: 1px solid #00e5ff;
+  background: rgba(18, 6, 36, 0.75);
   color: #00e5ff;
 }
 .sw-bio {
@@ -651,6 +713,9 @@
   height: 44px;
   flex: none;
 }
+.sw-dtags {
+  height: 22px;
+}
 .sw-tag {
   font-size: 11px;
   line-height: 14px;
@@ -661,6 +726,7 @@
   white-space: nowrap;
 }
 .sw-cta {
+  flex: none;
   margin-left: auto;
   height: 44px;
   padding: 0 18px;

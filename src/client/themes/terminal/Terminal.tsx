@@ -3,7 +3,8 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import './terminal.css';
 import { Icon } from '../../card/icons';
 import { ENTRY_ICON, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts } from '../../card/parts';
+import { Avatar, BannerMedia, Facts, Snoo, Tags } from '../../card/parts';
+import { isRedditAvatar } from '../../../shared/profile';
 import {
   profileFacts,
   useCard,
@@ -221,11 +222,11 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
     </div>
     <p className="te-ddesc clamp-2">{entry.desc}</p>
     <div className="te-dfoot">
-      {entry.tags.slice(0, 3).map((tag) => (
-        <span key={tag} className="te-tag">
-          #{slug(tag)}
-        </span>
-      ))}
+      <Tags
+        tags={entry.tags.slice(0, 3).map((tag) => `#${slug(tag)}`)}
+        className="te-dtags"
+        tagClassName="te-tag"
+      />
       <button
         className="te-cta"
         onClick={() => card.activate(entry)}
@@ -299,19 +300,23 @@ export const Terminal = ({ profile, mobile }: ThemeProps) => {
         <div className="te-body">
           <div className="te-head">
             {profile.banner && (
-              <>
+              <div className="head-clip" aria-hidden>
                 <BannerMedia banner={profile.banner} className="te-banner" />
                 <div className="te-banner-shade" />
-              </>
+              </div>
             )}
             <div className="te-id">
-              <div className="te-frame">
-                <Avatar
-                  className="te-avatar"
-                  src={profile.avatar}
-                  name={profile.displayName}
-                />
-              </div>
+              {isRedditAvatar(profile.avatar) ? (
+                <Snoo className="te-snoo" src={profile.avatar} />
+              ) : (
+                <div className="te-frame">
+                  <Avatar
+                    className="te-avatar"
+                    src={profile.avatar}
+                    name={profile.displayName}
+                  />
+                </div>
+              )}
               <div className="te-id-text">
                 <div className="te-name ellipsis">{profile.displayName}</div>
                 {profile.username && (
@@ -323,7 +328,11 @@ export const Terminal = ({ profile, mobile }: ThemeProps) => {
                   <span className="te-green">● online</span>
                   <span className="te-dim"> · {role}</span>
                 </div>
-                <Facts facts={profileFacts(profile)} className="te-facts" />
+                <Facts
+                  facts={profileFacts(profile)}
+                  className="te-facts"
+                  icon={() => null}
+                />
               </div>
             </div>
           </div>

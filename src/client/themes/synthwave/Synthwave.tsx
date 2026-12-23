@@ -5,7 +5,8 @@ import '@fontsource/inter/latin-700.css';
 import './synthwave.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Eq, Facts } from '../../card/parts';
+import { Avatar, BannerMedia, Eq, Facts, Snoo, Tags } from '../../card/parts';
+import { isRedditAvatar } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   handleLine,
@@ -209,11 +210,11 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
     </div>
     <p className="sw-ddesc clamp-2">{entry.desc}</p>
     <div className="sw-dfoot">
-      {entry.tags.slice(0, 3).map((tag) => (
-        <span key={tag} className="sw-tag">
-          {tag}
-        </span>
-      ))}
+      <Tags
+        tags={entry.tags.slice(0, 3)}
+        className="sw-dtags"
+        tagClassName="sw-tag"
+      />
       <button
         className="sw-cta"
         onClick={() => card.activate(entry)}
@@ -303,19 +304,23 @@ export const Synthwave = ({ profile, mobile }: ThemeProps) => {
         <div className="sw-neon" aria-hidden />
         <div className="sw-head">
           {profile.banner && (
-            <>
+            <div className="head-clip" aria-hidden>
               <BannerMedia banner={profile.banner} className="sw-banner" />
               <div className="sw-banner-shade" />
-            </>
+            </div>
           )}
           <div className="sw-id">
-            <div className="sw-ring">
-              <Avatar
-                className="sw-avatar"
-                src={profile.avatar}
-                name={profile.displayName}
-              />
-            </div>
+            {isRedditAvatar(profile.avatar) ? (
+              <Snoo className="sw-snoo" src={profile.avatar} />
+            ) : (
+              <div className="sw-ring">
+                <Avatar
+                  className="sw-avatar"
+                  src={profile.avatar}
+                  name={profile.displayName}
+                />
+              </div>
+            )}
             <div className="sw-id-text">
               <div className="sw-name ellipsis">
                 {profile.displayName.toUpperCase()}

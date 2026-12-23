@@ -36,7 +36,7 @@ const GUIDE = {
   preview:
     'Best size: 1200 × 400 px (3:1). PNG, JPG or GIF. The card shows it as a wide strip, so keep the important part in the middle 900 × 200 px.',
   video:
-    'MP4 or WebM, 1500 × 500 px (3:1), 3–10 seconds; it plays muted on a loop. Use a file name from the app’s public/banners folder (like intro.mp4) or a full https:// link to the file. Links to other sites may be blocked by Reddit, so a GIF upload is the safest way to animate a banner.',
+    'MP4 or WebM, 1500 × 500 px (3:1), 3–10 seconds; it plays muted on a loop. Use a file name from the app’s public/banners folder, like intro.mp4. Reddit blocks videos from other websites inside posts, so a GIF upload is the easiest way to animate a banner.',
 };
 const NITRO_LABELS: Record<NitroEffect, string> = {
   starfall: 'Starfall',
@@ -420,7 +420,7 @@ const collectEdit = async (profile: Profile): Promise<unknown> => {
           name: 'src',
           label: 'Audio file (optional)',
           helpText:
-            'A link to an .mp3, or a file name from the app’s public/audio folder. Leave empty to show the song without sound.',
+            'A file name from the app’s public/audio folder, like my-song.mp3. Reddit blocks audio from other websites inside posts, so links to them won’t play. Leave empty to show the song without sound.',
           defaultValue: song?.src ?? '',
         },
         {

@@ -327,13 +327,44 @@ export const useCard = (
   };
 };
 
+export type FactKind = 'pronouns' | 'age' | 'gender';
+
+/** One of the owner's optional details, shown as a badge. */
+export type Fact = {
+  kind: FactKind;
+  /** "Pronouns", "Age" or "Gender". */
+  title: string;
+  /** The bare value, like "24". */
+  value: string;
+  /** What the badge shows, like "24 y/o". */
+  label: string;
+};
+
 /** Pronouns, age and gender, in that order, skipping the empty ones. */
-export const profileFacts = (profile: Profile): string[] =>
-  [
-    profile.pronouns,
-    profile.age === null ? '' : `${profile.age} y/o`,
-    profile.gender,
-  ].filter(Boolean);
+export const profileFacts = (profile: Profile): Fact[] => {
+  const facts: Fact[] = [];
+  if (profile.pronouns) {
+    facts.push({
+      kind: 'pronouns',
+      title: 'Pronouns',
+      value: profile.pronouns,
+      label: profile.pronouns,
+    });
+  }
+  if (profile.age !== null) {
+    const value = String(profile.age);
+    facts.push({ kind: 'age', title: 'Age', value, label: `${value} y/o` });
+  }
+  if (profile.gender) {
+    facts.push({
+      kind: 'gender',
+      title: 'Gender',
+      value: profile.gender,
+      label: profile.gender,
+    });
+  }
+  return facts;
+};
 
 /** "u/name · status", skipping whichever part is empty. */
 export const handleLine = (profile: Profile): string =>

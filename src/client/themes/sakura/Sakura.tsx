@@ -7,7 +7,8 @@ import '@fontsource/inter/latin-700.css';
 import './sakura.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts } from '../../card/parts';
+import { Avatar, BannerMedia, Facts, Snoo, Tags } from '../../card/parts';
+import { isRedditAvatar } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   handleLine,
@@ -199,11 +200,11 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
     </div>
     <p className="sk-ddesc clamp-2">{entry.desc}</p>
     <div className="sk-dfoot">
-      {entry.tags.slice(0, 3).map((tag) => (
-        <span key={tag} className="sk-tag">
-          {tag}
-        </span>
-      ))}
+      <Tags
+        tags={entry.tags.slice(0, 3)}
+        className="sk-dtags"
+        tagClassName="sk-tag"
+      />
       <button
         className="sk-cta"
         onClick={() => card.activate(entry)}
@@ -293,19 +294,23 @@ export const Sakura = ({ profile, mobile }: ThemeProps) => {
         </div>
         <div className="sk-head">
           {profile.banner && (
-            <>
+            <div className="head-clip" aria-hidden>
               <BannerMedia banner={profile.banner} className="sk-banner" />
               <div className="sk-banner-shade" />
-            </>
+            </div>
           )}
           <div className="sk-id">
-            <div className="sk-ring">
-              <Avatar
-                className="sk-avatar"
-                src={profile.avatar}
-                name={profile.displayName}
-              />
-            </div>
+            {isRedditAvatar(profile.avatar) ? (
+              <Snoo className="sk-snoo" src={profile.avatar} />
+            ) : (
+              <div className="sk-ring">
+                <Avatar
+                  className="sk-avatar"
+                  src={profile.avatar}
+                  name={profile.displayName}
+                />
+              </div>
+            )}
             <div className="sk-id-text">
               <div className="sk-name ellipsis">{profile.displayName}</div>
               <div className="sk-handle ellipsis">{handleLine(profile)}</div>

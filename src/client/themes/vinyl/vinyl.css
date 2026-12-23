@@ -82,7 +82,6 @@
   margin: -16px -16px 0;
   padding: 16px 16px 4px;
   border-radius: 18px 18px 0 0;
-  overflow: hidden;
 }
 .vi-banner {
   position: absolute;
@@ -186,23 +185,53 @@
   line-height: 18px;
   color: #c4ad97;
 }
+/* Vintage record-label badges. */
 .vi-facts {
   display: flex;
   gap: 5px;
-  margin-top: 4px;
+  /* One row of badges. The box reaches a few px past them on every side
+     (the negative margins keep the layout), so borders, glows and shadows
+     are never trimmed, even when Reddit scales the card. A badge that does
+     not fit wraps to a row far below, out of sight. */
+  margin: -2px -6px -6px;
+  padding: 6px;
+  row-gap: 40px;
+  flex-wrap: wrap;
+  height: 31px;
   overflow: hidden;
 }
 .vi-facts > span {
+  max-width: 100%;
+}
+.vi-facts > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vi-facts > span {
   flex: none;
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid #5a4231;
-  background: rgba(23, 17, 13, 0.6);
-  color: #f4c79b;
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 19px;
+  padding: 0 8px 0 6px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #f8e2bf 0%, #e9c590 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(58, 36, 20, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  color: #3a2414;
+  font:
+    italic 600 12px/14px Fraunces,
+    Georgia,
+    serif;
   white-space: nowrap;
+}
+.vi-facts > .fact-age {
+  background: linear-gradient(180deg, #f7b27a 0%, #e07f3a 100%);
+}
+.vi-facts > .fact-gender {
+  background: linear-gradient(180deg, #f1d48a 0%, #d6a53c 100%);
 }
 .vi-bio {
   margin: 4px 0 0;
@@ -564,6 +593,9 @@
   height: 44px;
   flex: none;
 }
+.vi-dtags {
+  height: 22px;
+}
 .vi-tag {
   font-size: 11px;
   line-height: 14px;
@@ -574,6 +606,7 @@
   white-space: nowrap;
 }
 .vi-cta {
+  flex: none;
   margin-left: auto;
   height: 44px;
   padding: 0 18px;

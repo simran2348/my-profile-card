@@ -130,7 +130,6 @@
   position: relative;
   margin: -12px -14px 0;
   padding: 12px 14px 0;
-  overflow: hidden;
 }
 .te-banner {
   position: absolute;
@@ -185,6 +184,12 @@
   justify-content: center;
   object-fit: cover;
 }
+.te-snoo {
+  width: 56px;
+  height: 80px;
+  margin: -4px 0;
+  filter: drop-shadow(0 0 5px rgba(57, 255, 136, 0.45));
+}
 .te-id-text {
   min-width: 0;
   flex: 1;
@@ -195,26 +200,63 @@
   font-weight: 700;
   color: #e8fff0;
 }
+/* [value] tags, coloured like syntax highlighting. */
 .te-facts {
   display: flex;
   gap: 6px;
-  margin-top: 2px;
+  /* One row of badges. The box reaches a few px past them on every side
+     (the negative margins keep the layout), so borders, glows and shadows
+     are never trimmed, even when Reddit scales the card. A badge that does
+     not fit wraps to a row far below, out of sight. */
+  margin: -3px -6px -6px;
+  padding: 6px;
+  row-gap: 40px;
+  flex-wrap: wrap;
+  height: 28px;
   overflow: hidden;
 }
 .te-facts > span {
+  max-width: 100%;
+}
+.te-facts > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.te-facts > span {
+  --c: #39ff88;
   flex: none;
-  padding: 0 5px;
-  border: 1px solid #1f3a2a;
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--c);
   border-radius: 3px;
-  background: #101c15;
-  color: #9fe8b5;
+  background: #0f1d16;
+  color: #e8fff0;
   font-size: 11px;
   line-height: 14px;
   white-space: nowrap;
+  box-shadow: 0 0 6px -2px var(--c);
+}
+.te-facts > span::before,
+.te-facts > span::after {
+  color: var(--c);
+  text-shadow: 0 0 6px var(--c);
 }
 .te-facts > span::before {
-  content: '--';
-  color: #39ff88;
+  content: '[';
+  margin-right: 2px;
+}
+.te-facts > span::after {
+  content: ']';
+  margin-left: 2px;
+}
+.te-facts > .fact-age {
+  --c: #ffcc66;
+}
+.te-facts > .fact-gender {
+  --c: #66d9ff;
 }
 .te-bio {
   margin: 8px 0 0;
@@ -317,9 +359,11 @@
 }
 .te-social,
 .te-more {
+  /* On the narrowest phones the row of six gives a little, never past the edge. */
   width: 44px;
+  min-width: 36px;
   height: 44px;
-  flex: none;
+  flex: 0 1 44px;
   border-radius: 4px;
   display: flex;
   align-items: center;
@@ -397,11 +441,17 @@
   justify-content: space-between;
 }
 .te-count {
+  /* One line: on narrow phones it ends in "…" rather than wrapping. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 11px;
   line-height: 14px;
   color: #7fa58b;
 }
 .te-pager {
+  flex: none;
   display: flex;
   align-items: center;
 }
@@ -556,6 +606,10 @@
   height: 44px;
   flex: none;
 }
+.te-dtags.tag-row {
+  height: 14px;
+  column-gap: 8px;
+}
 .te-tag {
   font-size: 11px;
   line-height: 14px;
@@ -563,6 +617,7 @@
   white-space: nowrap;
 }
 .te-cta {
+  flex: none;
   margin-left: auto;
   height: 44px;
   padding: 0 16px;

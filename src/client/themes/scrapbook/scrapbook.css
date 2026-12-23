@@ -62,13 +62,15 @@
 }
 .sb-doodle {
   position: absolute;
-  /* Its arrow ends just inside the card's left edge. */
-  left: calc(50% - 350px);
-  top: 56px;
-  width: 130px;
+  /* Its arrowhead stops just short of the card's left edge (the card is
+     440px wide and centred), so all of it shows. */
+  right: calc(50% + 228px);
+  top: 54px;
+  width: 104px;
 }
-/* On narrower posts the doodle and the desktop stickers would cover the card. */
-@container (max-width: 699px) {
+/* On narrower posts the doodle would touch the post's edge, and the desktop
+   stickers would cover the card. */
+@container (max-width: 719px) {
   .sb-doodle,
   .sb-inner {
     display: none;
@@ -76,9 +78,13 @@
 }
 .sb-doodle-text {
   font:
-    700 24px/26px Caveat,
+    700 24px/30px Caveat,
     cursive;
+  white-space: nowrap;
   transform: rotate(-6deg);
+}
+.sb-doodle svg {
+  display: block;
 }
 .sb-dash {
   animation: sb-dash 1.2s linear infinite;
@@ -106,7 +112,6 @@
   margin: -18px -18px 0;
   padding: 18px 18px 4px;
   border-radius: 6px 6px 0 0;
-  overflow: hidden;
 }
 .sb-banner {
   position: absolute;
@@ -199,8 +204,11 @@
   flex: 1;
 }
 .sb-name {
+  /* Caveat's tall letters and long tails need more room than its 36px line:
+     the taller box stops the clip, and the margins keep the layout. */
+  margin: -9px 0;
   font:
-    700 36px/36px Caveat,
+    700 36px/54px Caveat,
     cursive;
 }
 .sb-handle {
@@ -209,28 +217,54 @@
   font-weight: 600;
   color: #5f5a52;
 }
+/* Die-cut stickers, each stuck on at a slightly different angle. */
 .sb-facts {
   display: flex;
-  gap: 5px;
-  margin-top: 4px;
+  gap: 6px;
+  /* One row of badges. The box reaches a few px past them on every side
+     (the negative margins keep the layout), so borders, glows and shadows
+     are never trimmed, even when Reddit scales the card. A badge that does
+     not fit wraps to a row far below, out of sight. */
+  margin: -2px -6px -6px;
+  padding: 6px;
+  row-gap: 40px;
+  flex-wrap: wrap;
+  height: 31px;
   overflow: hidden;
 }
 .sb-facts > span {
+  max-width: 100%;
+}
+.sb-facts > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-facts > span {
   flex: none;
-  padding: 0 7px;
-  border: 1.5px solid #2b2a33;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 19px;
+  padding: 0 7px 0 5px;
+  border: 2px solid #ffffff;
   border-radius: 999px;
-  background: #fff3c4;
+  background: #ffe066;
+  box-shadow: 0 1px 3px rgba(60, 40, 10, 0.35);
+  color: #2b2a33;
   font-size: 11px;
-  line-height: 15px;
+  line-height: 14px;
   font-weight: 800;
   white-space: nowrap;
+  transform: rotate(-2deg);
 }
-.sb-facts > span:nth-child(2) {
-  background: #d8f3ff;
+.sb-facts > .fact-age {
+  background: #9bf6ff;
+  transform: rotate(1.5deg);
 }
-.sb-facts > span:nth-child(3) {
-  background: #ffe0ec;
+.sb-facts > .fact-gender {
+  background: #ffadc7;
+  transform: rotate(-1deg);
 }
 .sb-bio {
   margin: 4px 0 0;
@@ -600,6 +634,9 @@
   height: 44px;
   flex: none;
 }
+.sb-dtags {
+  height: 25px;
+}
 .sb-tag {
   font-size: 11px;
   line-height: 14px;
@@ -611,6 +648,7 @@
   white-space: nowrap;
 }
 .sb-cta {
+  flex: none;
   margin-left: auto;
   height: 44px;
   padding: 0 18px;

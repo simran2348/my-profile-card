@@ -191,7 +191,8 @@ export const cleanAudioSrc = (value: unknown): string => {
   const text = cleanText(value, LIMITS.url);
   if (!text) return '';
   if (/^[\w-][\w .-]*\.(mp3|ogg|m4a|wav|aac)$/i.test(text)) return text;
-  return cleanUrl(text);
+  // Anything else must be a full link, so a stray file name isn't read as a site.
+  return /^https?:\/\//i.test(text) ? cleanUrl(text) : '';
 };
 
 /** Video banners: a bare file name from public/banners, or a link. */
@@ -202,6 +203,13 @@ export const cleanVideoSrc = (value: unknown): string => {
   // Anything else must be a full link, so a stray file name isn't read as a site.
   return /^https?:\/\//i.test(text) ? cleanUrl(text) : '';
 };
+
+/**
+ * A Reddit avatar (snoovatar): a full-body figure on a see-through
+ * background, so themes show it whole instead of cropping it into a frame.
+ */
+export const isRedditAvatar = (src: string): boolean =>
+  /^https:\/\/(i|preview)\.redd\.it\/snoovatar\//.test(src);
 
 /** A whole number from 13 to 120, or null. Accepts numbers and digit strings. */
 export const cleanAge = (value: unknown): number | null => {
@@ -608,7 +616,7 @@ export const applyEdit = (
       if (!song) throw new EditError('Give the song a title.');
       if (cleanText(edit.song.src, LIMITS.url) && !song.src) {
         throw new EditError(
-          'The audio must be a web address or a file name like song.mp3.'
+          'The audio must be a file name like song.mp3 from the app’s public/audio folder.'
         );
       }
       return { ...profile, song };

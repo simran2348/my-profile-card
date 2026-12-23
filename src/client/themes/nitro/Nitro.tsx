@@ -6,7 +6,7 @@ import './nitro.css';
 import type { NitroEffect } from '../../../shared/profile';
 import { Icon, PlayPause, Shape } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Eq, Facts } from '../../card/parts';
+import { Avatar, BannerMedia, Eq, Facts, Tags } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   handleLine,
@@ -245,11 +245,11 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
     </div>
     <p className="nt-ddesc clamp-2">{entry.desc}</p>
     <div className="nt-dfoot">
-      {entry.tags.slice(0, 3).map((tag) => (
-        <span key={tag} className="nt-tag">
-          {tag}
-        </span>
-      ))}
+      <Tags
+        tags={entry.tags.slice(0, 3)}
+        className="nt-dtags"
+        tagClassName="nt-tag"
+      />
       <button
         className={`nt-dcta tint-${entry.kind}`}
         onClick={() => card.activate(entry)}
@@ -264,13 +264,6 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
 export const Nitro = ({ profile, mobile }: ThemeProps) => {
   const card = useCard(profile);
   const fx = EFFECTS[profile.nitroEffect];
-  const kinds = new Set(profile.items.map((item) => item.kind));
-  const badges = [
-    kinds.has('app') && { label: 'Builds apps', d: PATHS.code },
-    kinds.has('game') && { label: 'Makes games', d: PATHS.game },
-    kinds.has('tool') && { label: 'Makes tools', d: PATHS.tool },
-  ].filter((badge) => badge !== false);
-  if (badges.length === 0) badges.push({ label: 'Redditor', d: PATHS.star });
 
   return (
     <div className={`card-board nt${mobile ? ' is-mobile' : ''}`}>
@@ -345,18 +338,6 @@ export const Nitro = ({ profile, mobile }: ThemeProps) => {
                 ))}
               </>
             )}
-            <div className="nt-badges">
-              {badges.map((badge) => (
-                <div key={badge.label} className="nt-badge" title={badge.label}>
-                  <Icon
-                    d={badge.d}
-                    size={15}
-                    color="#ffffff"
-                    label={badge.label}
-                  />
-                </div>
-              ))}
-            </div>
           </div>
 
           <div className="nt-av">

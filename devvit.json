@@ -19,9 +19,7 @@
     "media": true,
     "reddit": {
       "enable": true,
-      "asUser": [
-        "SUBMIT_POST"
-      ]
+      "asUser": ["SUBMIT_POST"]
     }
   },
   "menu": {
@@ -30,7 +28,7 @@
         "label": "Create a profile card",
         "description": "Post an animated profile card from your account",
         "location": "subreddit",
-        "forUserType": "moderator",
+        "forUserType": "user",
         "endpoint": "/internal/menu/post-create"
       }
     ]

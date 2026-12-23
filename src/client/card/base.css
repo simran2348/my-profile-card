@@ -25,6 +25,41 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* A word longer than the line breaks instead of running past the edge. */
+  overflow-wrap: anywhere;
+}
+/* Tags next to an item's button: one row, extra tags wrap out of sight. */
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  column-gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.tag-row > * {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Holds a header's banner and its shade. Only the banner is clipped to the
+   header's corners, so the avatar's shadow and the badges are never cut. */
+.head-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* A Reddit avatar: the whole figure, standing on the bottom of its box. */
+.snoo {
+  flex: none;
+  object-fit: contain;
+  object-position: center bottom;
 }
 .ellipsis {
   white-space: nowrap;

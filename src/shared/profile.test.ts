@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  cleanAudioSrc,
+  isRedditAvatar,
   EditError,
   applyEdit,
   cleanSubreddit,
@@ -309,4 +311,34 @@ void test('banners can be an uploaded image or a video, and can be removed', () 
     parseProfile({ banner: { kind: 'image', src: 'javascript:1' } }).banner,
     null
   );
+});
+
+void test('isRedditAvatar spots snoovatars, not uploads', () => {
+  assert.equal(
+    isRedditAvatar('https://i.redd.it/snoovatar/avatars/abc-123.png'),
+    true
+  );
+  assert.equal(
+    isRedditAvatar(
+      'https://preview.redd.it/snoovatar/avatars/abc-headshot.png'
+    ),
+    true
+  );
+  assert.equal(isRedditAvatar('https://i.redd.it/abc123.png'), false);
+  assert.equal(
+    isRedditAvatar('https://example.com/i.redd.it/snoovatar/x.png'),
+    false
+  );
+  assert.equal(isRedditAvatar(''), false);
+});
+
+void test('cleanAudioSrc takes a file name or a full link only', () => {
+  assert.equal(cleanAudioSrc('my song.mp3'), 'my song.mp3');
+  assert.equal(
+    cleanAudioSrc('https://example.com/a.mp3'),
+    'https://example.com/a.mp3'
+  );
+  assert.equal(cleanAudioSrc('song.flac'), '');
+  assert.equal(cleanAudioSrc('example.com/a.mp3'), '');
+  assert.equal(cleanAudioSrc('javascript:alert(1)'), '');
 });

@@ -4,7 +4,8 @@ import '@fontsource/sora/latin-700.css';
 import './deepsea.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Eq, Facts } from '../../card/parts';
+import { Avatar, BannerMedia, Eq, Facts, Snoo, Tags } from '../../card/parts';
+import { isRedditAvatar } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   profileFacts,
@@ -297,11 +298,11 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
     </div>
     <p className="ds-ddesc clamp-2">{entry.desc}</p>
     <div className="ds-dfoot">
-      {entry.tags.slice(0, 3).map((tag) => (
-        <span key={tag} className="ds-tag">
-          {tag}
-        </span>
-      ))}
+      <Tags
+        tags={entry.tags.slice(0, 3)}
+        className="ds-dtags"
+        tagClassName="ds-tag"
+      />
       <button
         className="ds-cta"
         onClick={() => card.activate(entry)}
@@ -427,28 +428,32 @@ export const DeepSea = ({ profile, mobile }: ThemeProps) => {
       <div className="ds-card">
         <div className="ds-head">
           {profile.banner && (
-            <>
+            <div className="head-clip" aria-hidden>
               <BannerMedia banner={profile.banner} className="ds-banner" />
               <div className="ds-banner-shade" />
-            </>
+            </div>
           )}
           <div className="ds-id">
-            <div className="ds-porthole">
-              <div className="ds-brass" />
-              {BOLTS.map((bolt, i) => (
-                <span
-                  key={i}
-                  className="ds-bolt"
-                  style={{ left: bolt.x, top: bolt.y }}
-                  aria-hidden
+            {isRedditAvatar(profile.avatar) ? (
+              <Snoo className="ds-snoo" src={profile.avatar} />
+            ) : (
+              <div className="ds-porthole">
+                <div className="ds-brass" />
+                {BOLTS.map((bolt, i) => (
+                  <span
+                    key={i}
+                    className="ds-bolt"
+                    style={{ left: bolt.x, top: bolt.y }}
+                    aria-hidden
+                  />
+                ))}
+                <Avatar
+                  className="ds-avatar"
+                  src={profile.avatar}
+                  name={profile.displayName}
                 />
-              ))}
-              <Avatar
-                className="ds-avatar"
-                src={profile.avatar}
-                name={profile.displayName}
-              />
-            </div>
+              </div>
+            )}
             <div className="ds-id-text">
               <div className="ds-name ellipsis">{profile.displayName}</div>
               {profile.username && (

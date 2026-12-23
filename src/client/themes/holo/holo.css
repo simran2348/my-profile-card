@@ -145,6 +145,15 @@
   height: 100%;
   object-fit: cover;
 }
+.ho-snoo {
+  position: relative;
+  /* Stands near the bottom of the art window, with room for its shadow. */
+  align-self: flex-end;
+  width: 72px;
+  height: 82px;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 2px 4px rgba(20, 16, 40, 0.45));
+}
 .ho-avatar {
   position: relative;
   width: 76px;
@@ -191,25 +200,97 @@
   text-align: center;
   color: #4a4335;
 }
+/* Holographic foil stickers. */
 .ho-facts {
   display: flex;
   justify-content: center;
-  gap: 4px;
-  height: 18px;
+  gap: 5px;
   flex: none;
+  /* One row of badges. The box reaches a few px past them on every side
+     (the negative margins keep the layout), so borders, glows and shadows
+     are never trimmed, even when Reddit scales the card. A badge that does
+     not fit wraps to a row far below, out of sight. */
+  margin: -6px;
+  padding: 6px;
+  row-gap: 40px;
+  flex-wrap: wrap;
+  height: 30px;
   overflow: hidden;
 }
 .ho-facts > span {
+  max-width: 100%;
+}
+.ho-facts > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The shine passes behind the words. */
+.ho-facts > span > * {
+  position: relative;
+  z-index: 1;
+}
+.ho-facts > span {
+  position: relative;
   flex: none;
-  padding: 0 8px;
-  border: 1px solid #c9b98f;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 8px 0 6px;
+  border: 1px solid #c9a227;
   border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(
+    115deg,
+    #fbe7b0 0%,
+    #f6cde2 25%,
+    #cdeee6 50%,
+    #dcd3ff 75%,
+    #fbe7b0 100%
+  );
+  background-size: 200% 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: #3f3210;
   font-size: 10px;
   line-height: 16px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: #4a4335;
   white-space: nowrap;
+  animation: ho-foil 5s linear infinite;
+}
+.ho-facts > span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 35%,
+    rgba(255, 255, 255, 0.8) 50%,
+    rgba(255, 255, 255, 0) 65%
+  );
+  transform: translateX(-130%);
+  animation: ho-foil-glint 4s ease-in-out infinite;
+}
+.ho-facts > span:nth-child(2)::after {
+  animation-delay: 0.3s;
+}
+.ho-facts > span:nth-child(3)::after {
+  animation-delay: 0.6s;
+}
+@keyframes ho-foil {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes ho-foil-glint {
+  0% {
+    transform: translateX(-130%);
+  }
+  30%,
+  100% {
+    transform: translateX(130%);
+  }
 }
 .ho-tabs {
   display: grid;
@@ -458,10 +539,9 @@
   line-height: 18px;
   color: #2e2920;
 }
-.ho-tags {
-  display: flex;
-  gap: 6px;
+.ho-tags.tag-row {
   flex: none;
+  height: 22px;
 }
 .ho-tag {
   font-size: 11px;

@@ -6,7 +6,7 @@ import '@fontsource/inter/latin-700.css';
 import './vinyl.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts } from '../../card/parts';
+import { Avatar, BannerMedia, Facts, Tags } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   handleLine,
@@ -214,11 +214,11 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
     </div>
     <p className="vi-ddesc clamp-2">{entry.desc}</p>
     <div className="vi-dfoot">
-      {entry.tags.slice(0, 3).map((tag) => (
-        <span key={tag} className="vi-tag">
-          {tag}
-        </span>
-      ))}
+      <Tags
+        tags={entry.tags.slice(0, 3)}
+        className="vi-dtags"
+        tagClassName="vi-tag"
+      />
       <button
         className="vi-cta"
         onClick={() => card.activate(entry)}
@@ -286,10 +286,10 @@ export const Vinyl = ({ profile, mobile }: ThemeProps) => {
       <div className="vi-card">
         <div className="vi-head">
           {profile.banner && (
-            <>
+            <div className="head-clip" aria-hidden>
               <BannerMedia banner={profile.banner} className="vi-banner" />
               <div className="vi-banner-shade" />
-            </>
+            </div>
           )}
           <div className="vi-id">
             <div className="vi-deck">

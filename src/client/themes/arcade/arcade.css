@@ -52,7 +52,6 @@
   position: relative;
   margin: -14px -14px 0;
   padding: 14px 14px 10px;
-  overflow: hidden;
 }
 .ar-banner {
   position: absolute;
@@ -113,6 +112,14 @@
   object-fit: cover;
   image-rendering: pixelated;
 }
+.ar-snoo {
+  /* A Reddit avatar, frameless: a bit taller than the frame it replaces,
+     the margins keep the row the same height. */
+  width: 60px;
+  height: 84px;
+  margin: -6px 0;
+  filter: drop-shadow(3px 3px 0 rgba(255, 61, 129, 0.6));
+}
 .ar-id-text {
   min-width: 0;
   flex: 1;
@@ -130,22 +137,85 @@
 .ar-class {
   color: #ff3d81;
 }
+/* Pixel power-up badges with a stepped glint. */
 .ar-facts {
   display: flex;
   gap: 6px;
-  margin-top: 4px;
+  /* One row of badges. The box reaches a few px past them on every side
+     (the negative margins keep the layout), so borders, glows and shadows
+     are never trimmed, even when Reddit scales the card. A badge that does
+     not fit wraps to a row far below, out of sight. */
+  margin: -2px -6px -6px;
+  padding: 6px;
+  row-gap: 40px;
+  flex-wrap: wrap;
+  height: 28px;
   overflow: hidden;
 }
 .ar-facts > span {
+  max-width: 100%;
+}
+.ar-facts > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The shine passes behind the words. */
+.ar-facts > span > * {
+  position: relative;
+  z-index: 1;
+}
+.ar-facts > span {
+  position: relative;
   flex: none;
-  padding: 0 5px;
-  border: 2px solid #2de2e6;
-  background: #0b0b1a;
-  color: #2de2e6;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+  padding: 0 5px 0 4px;
+  overflow: hidden;
+  background: #2de2e6;
+  color: #0b0b1a;
+  box-shadow:
+    inset -2px -2px 0 rgba(0, 0, 0, 0.28),
+    inset 2px 2px 0 rgba(255, 255, 255, 0.5);
   font:
     8px/12px 'Press Start 2P',
     monospace;
   white-space: nowrap;
+}
+.ar-facts > .fact-age {
+  background: #ffd23f;
+}
+.ar-facts > .fact-gender {
+  background: #ff3d81;
+  color: #ffffff;
+}
+.ar-facts > span::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+  background: rgba(255, 255, 255, 0.75);
+  transform: translateX(-10px);
+  animation: ar-glint 2.6s steps(10) infinite;
+}
+.ar-facts > span:nth-child(2)::after {
+  animation-delay: 0.4s;
+}
+.ar-facts > span:nth-child(3)::after {
+  animation-delay: 0.8s;
+}
+@keyframes ar-glint {
+  0% {
+    transform: translateX(-10px);
+  }
+  40%,
+  100% {
+    transform: translateX(140px);
+  }
 }
 .ar-bio {
   margin: 6px 0 0;
@@ -465,6 +535,9 @@
   height: 44px;
   flex: none;
 }
+.ar-dtags {
+  height: 26px;
+}
 .ar-tag {
   font-size: 18px;
   line-height: 18px;
@@ -474,6 +547,7 @@
   white-space: nowrap;
 }
 .ar-cta {
+  flex: none;
   margin-left: auto;
   height: 44px;
   padding: 0 14px;

@@ -1,5 +1,5 @@
 import type { SocialKind } from '../../shared/profile';
-import type { EntryKind } from './useCard';
+import type { EntryKind, FactKind } from './useCard';
 
 // 24×24 stroke icons shared by every theme.
 export const PATHS = {
@@ -54,4 +54,12 @@ export const SOCIAL_ICON: Record<SocialKind, string> = {
   linkedin: PATHS.li,
   bluesky: PATHS.bs,
   website: PATHS.web,
+};
+
+/** Badge icons: a speech bubble, a birthday cake and a person. */
+export const FACT_ICON: Record<FactKind, string> = {
+  pronouns: 'M4 5h16v11H10l-5 4v-4H4zM8 10h8M8 13h5',
+  age: 'M12 3v4M6 11h12a2 2 0 0 1 2 2v7H4v-7a2 2 0 0 1 2-2zM4 16c2.7 1.3 5.3-1.3 8 0s5.3 1.3 8 0',
+  gender:
+    'M12 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-4.3 4-6.5 8-6.5s7 2.2 8 6.5',
 };

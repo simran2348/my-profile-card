@@ -87,7 +87,6 @@
   margin: -16px -16px 0;
   padding: 16px 16px 4px;
   border-radius: 20px 20px 0 0;
-  overflow: hidden;
 }
 .ds-banner {
   position: absolute;
@@ -156,6 +155,23 @@
   justify-content: center;
   object-fit: cover;
 }
+.ds-snoo {
+  /* Floats gently, as if under water. */
+  width: 60px;
+  height: 84px;
+  margin: -4px 8px -4px 0;
+  filter: drop-shadow(0 0 6px rgba(95, 211, 243, 0.45));
+  animation: ds-snoo-float 4s ease-in-out infinite;
+}
+@keyframes ds-snoo-float {
+  0%,
+  100% {
+    transform: translateY(1px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
 .ds-id-text {
   min-width: 0;
   flex: 1;
@@ -184,23 +200,71 @@
   border-radius: 50%;
   background: #64d6a0;
 }
+/* Glassy pearl badges that bob gently. */
 .ds-facts {
   display: flex;
   gap: 5px;
-  margin-top: 5px;
+  /* One row of badges. The box reaches a few px past them on every side
+     (the negative margins keep the layout), so borders, glows and shadows
+     are never trimmed, even when Reddit scales the card. A badge that does
+     not fit wraps to a row far below, out of sight. */
+  margin: -1px -6px -4px;
+  padding: 6px;
+  row-gap: 40px;
+  flex-wrap: wrap;
+  height: 30px;
   overflow: hidden;
 }
 .ds-facts > span {
+  max-width: 100%;
+}
+.ds-facts > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ds-facts > span {
+  --t: #5fd3f3;
   flex: none;
-  padding: 1px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 8px 0 6px;
+  border: 1px solid rgba(190, 240, 255, 0.55);
   border-radius: 999px;
-  background: rgba(95, 211, 243, 0.14);
-  border: 1px solid rgba(95, 211, 243, 0.4);
-  color: #bfeeff;
+  background:
+    radial-gradient(
+      circle at 25% 20%,
+      rgba(255, 255, 255, 0.55),
+      rgba(255, 255, 255, 0) 40%
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(4, 26, 51, 0.25)),
+    color-mix(in srgb, var(--t) 45%, transparent);
+  color: #f2fbff;
   font-size: 11px;
   line-height: 14px;
   font-weight: 600;
+  text-shadow: 0 1px 2px rgba(4, 26, 51, 0.6);
   white-space: nowrap;
+  animation: ds-pearl 3.2s ease-in-out infinite;
+}
+.ds-facts > .fact-age {
+  --t: #ff8a6b;
+  animation-delay: -1s;
+}
+.ds-facts > .fact-gender {
+  --t: #64d6a0;
+  animation-delay: -2s;
+}
+@keyframes ds-pearl {
+  0%,
+  100% {
+    transform: translateY(0.5px);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
 }
 .ds-bio {
   margin: 10px 0 0;
@@ -604,6 +668,9 @@
   height: 44px;
   flex: none;
 }
+.ds-dtags {
+  height: 22px;
+}
 .ds-tag {
   font-size: 11px;
   line-height: 14px;
@@ -614,6 +681,7 @@
   white-space: nowrap;
 }
 .ds-cta {
+  flex: none;
   margin-left: auto;
   height: 44px;
   padding: 0 18px;
@@ -653,20 +721,21 @@
   }
 }
 /* cqw is the board's width, so fish cross the whole post at any size. */
+/* The fish is drawn facing left, so the one swimming right is mirrored. */
 @keyframes ds-swimR {
   from {
-    transform: translateX(-120px);
+    transform: translateX(-120px) scaleX(-1);
   }
   to {
-    transform: translateX(calc(100cqw + 40px));
+    transform: translateX(calc(100cqw + 40px)) scaleX(-1);
   }
 }
 @keyframes ds-swimL {
   from {
-    transform: translateX(calc(100cqw + 40px)) scaleX(-1);
+    transform: translateX(calc(100cqw + 40px));
   }
   to {
-    transform: translateX(-120px) scaleX(-1);
+    transform: translateX(-120px);
   }
 }
 @keyframes ds-jelly {

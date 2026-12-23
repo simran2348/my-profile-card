@@ -4,7 +4,8 @@ import './arcade.css';
 import type { CSSProperties } from 'react';
 import { Icon } from '../../card/icons';
 import { SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts } from '../../card/parts';
+import { Avatar, BannerMedia, Facts, Snoo, Tags } from '../../card/parts';
+import { isRedditAvatar } from '../../../shared/profile';
 import { pickFor } from '../../card/style';
 import {
   profileFacts,
@@ -12,6 +13,7 @@ import {
   type CardState,
   type Entry,
   type EntryKind,
+  type FactKind,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
 import type { ThemeProps } from '../types';
@@ -36,6 +38,11 @@ const PIX_PLAY = 'M1 0h2v1h1v1h1v1h1v2H5v1H4v1H3v1H1z';
 const PIX_PAUSE = 'M1 0h2v8H1zM5 0h2v8H5z';
 const PIX_LEFT = 'M5 0h1v8H5V7H4V6H3V5H2V3h1V2h1V1h1z';
 const PIX_RIGHT = 'M2 0h1v1h1v1h1v1h1v2H5v1H4v1H3v1H2z';
+const PIX_FACT: Record<FactKind, string> = {
+  pronouns: 'M0 0h8v5H3v1H2v1H1V5H0z',
+  age: 'M3 0h1v2H3zM1 3h6v1H1zM0 4h8v4H0z',
+  gender: 'M3 0h2v1h1v2H5v1H3V3H2V1h1zM1 5h6v1h1v2H0V6h1z',
+};
 const PIX_NOTE = 'M3 0h5v5H7V2H4v5H1V5h2z';
 const PIX_HEART =
   'M1 0h2v1h1V0h2v1h1v3h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1H0V1h1z';
@@ -298,11 +305,11 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => {
       </div>
       <p className="ar-ddesc clamp-2">{entry.desc}</p>
       <div className="ar-dfoot">
-        {entry.tags.slice(0, 2).map((tag) => (
-          <span key={tag} className="ar-tag">
-            {tag}
-          </span>
-        ))}
+        <Tags
+          tags={entry.tags.slice(0, 2)}
+          className="ar-dtags"
+          tagClassName="ar-tag"
+        />
         <button
           className="ar-cta"
           onClick={() => card.activate(entry)}
@@ -404,10 +411,10 @@ export const Arcade = ({ profile, mobile }: ThemeProps) => {
       <div className="ar-card">
         <div className="ar-head">
           {profile.banner && (
-            <>
+            <div className="head-clip" aria-hidden>
               <BannerMedia banner={profile.banner} className="ar-banner" />
               <div className="ar-banner-shade" />
-            </>
+            </div>
           )}
           <div className="ar-top">
             <span className="ar-blink" style={{ color: '#2de2e6' }}>
@@ -417,11 +424,15 @@ export const Arcade = ({ profile, mobile }: ThemeProps) => {
           </div>
 
           <div className="ar-id">
-            <Avatar
-              className="ar-avatar"
-              src={profile.avatar}
-              name={profile.displayName}
-            />
+            {isRedditAvatar(profile.avatar) ? (
+              <Snoo className="ar-snoo" src={profile.avatar} />
+            ) : (
+              <Avatar
+                className="ar-avatar"
+                src={profile.avatar}
+                name={profile.displayName}
+              />
+            )}
             <div className="ar-id-text">
               <div className="ar-name ellipsis">{profile.displayName}</div>
               {profile.username && (
@@ -430,7 +441,13 @@ export const Arcade = ({ profile, mobile }: ThemeProps) => {
                 </div>
               )}
               <div className="ar-line ar-class ellipsis">{classLine}</div>
-              <Facts facts={profileFacts(profile)} className="ar-facts" />
+              <Facts
+                facts={profileFacts(profile)}
+                className="ar-facts"
+                icon={(kind) => (
+                  <Pix d={PIX_FACT[kind]} size={8} color="currentColor" />
+                )}
+              />
             </div>
           </div>
         </div>

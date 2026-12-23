@@ -7,8 +7,8 @@ import './holo.css';
 import { useState } from 'react';
 import { Icon, PlayPause, Shape } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
-import type { Banner } from '../../../shared/profile';
-import { Avatar, BannerMedia, Facts } from '../../card/parts';
+import { isRedditAvatar, type Banner } from '../../../shared/profile';
+import { Avatar, BannerMedia, Facts, Snoo, Tags } from '../../card/parts';
 import {
   COMMUNITY_NOUN,
   profileFacts,
@@ -16,6 +16,7 @@ import {
   usePager,
   type CardState,
   type Entry,
+  type Fact,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
 import type { ThemeProps } from '../types';
@@ -46,14 +47,18 @@ type FrontProps = {
   name: string;
   avatar: string;
   banner: Banner | null;
-  facts: string[];
+  facts: Fact[];
 };
 
 const Front = ({ card, roles, name, avatar, banner, facts }: FrontProps) => (
   <>
     <div className={`ho-art${banner ? ' has-banner' : ''}`}>
       {banner && <BannerMedia banner={banner} className="ho-banner" />}
-      <Avatar className="ho-avatar" src={avatar} name={name} />
+      {isRedditAvatar(avatar) ? (
+        <Snoo className="ho-snoo" src={avatar} />
+      ) : (
+        <Avatar className="ho-avatar" src={avatar} name={name} />
+      )}
       <div
         className="ho-holo"
         style={{ opacity: banner ? 0.22 : 0.4 }}
@@ -190,13 +195,13 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
       <div className="ho-holo" style={{ opacity: 0.3 }} aria-hidden />
     </div>
     <p className="ho-ddesc clamp-2">{entry.desc}</p>
-    <div className="ho-tags">
-      {entry.tags.slice(0, 3).map((tag) => (
-        <span key={tag} className="ho-tag">
-          {tag}
-        </span>
-      ))}
-    </div>
+    {entry.tags.length > 0 && (
+      <Tags
+        tags={entry.tags.slice(0, 3)}
+        className="ho-tags"
+        tagClassName="ho-tag"
+      />
+    )}
     <button
       className="ho-cta"
       onClick={() => card.activate(entry)}

@@ -92,23 +92,6 @@
   background: #ffffff;
   animation: kf-twinkle ease-in-out infinite;
 }
-.nt-badges {
-  position: absolute;
-  right: 10px;
-  top: 10px;
-  display: flex;
-  gap: 6px;
-}
-.nt-badge {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: rgba(13, 14, 18, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .nt-av {
   position: absolute;
   left: 12px;
@@ -176,22 +159,88 @@
   margin-left: 98px;
   min-height: 44px;
 }
+/* Shiny Discord-style badges for pronouns, age and gender. */
 .nt-facts {
   display: flex;
-  gap: 4px;
-  margin-top: 4px;
+  gap: 6px;
+  /* One row of badges. The box reaches a few px past them on every side
+     (the negative margins keep the layout), so borders, glows and shadows
+     are never trimmed, even when Reddit scales the card. A badge that does
+     not fit wraps to a row far below, out of sight. */
+  margin: -2px -6px -6px;
+  padding: 6px;
+  row-gap: 40px;
+  flex-wrap: wrap;
+  height: 32px;
   overflow: hidden;
 }
 .nt-facts > span {
+  max-width: 100%;
+}
+.nt-facts > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The shine passes behind the words. */
+.nt-facts > span > * {
+  position: relative;
+  z-index: 1;
+}
+.nt-facts > span {
+  position: relative;
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px 0 6px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #8b7bff 0%, #c06cff 55%, #ff6fa3 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #ffffff;
   font-size: 11px;
   line-height: 14px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #262833;
-  color: #dcdde3;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(23, 24, 29, 0.4);
   white-space: nowrap;
+}
+.nt-facts > .fact-age {
+  background: linear-gradient(135deg, #38bdf8 0%, #6d7bff 100%);
+}
+.nt-facts > .fact-gender {
+  background: linear-gradient(135deg, #ffb547 0%, #ff6fa3 100%);
+}
+.nt-facts > span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.7) 50%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  transform: translateX(-130%);
+  animation: nt-badge-shine 3.6s ease-in-out infinite;
+}
+.nt-facts > span:nth-child(2)::after {
+  animation-delay: 0.3s;
+}
+.nt-facts > span:nth-child(3)::after {
+  animation-delay: 0.6s;
+}
+@keyframes nt-badge-shine {
+  0% {
+    transform: translateX(-130%);
+  }
+  35%,
+  100% {
+    transform: translateX(130%);
+  }
 }
 .nt-name {
   font:
@@ -335,9 +384,11 @@
 }
 .nt-social,
 .nt-more {
+  /* On the narrowest phones the row of six gives a little, never past the edge. */
   width: 44px;
+  min-width: 36px;
   height: 44px;
-  flex: none;
+  flex: 0 1 44px;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -588,6 +639,9 @@
   height: 44px;
   flex: none;
 }
+.nt-dtags {
+  height: 22px;
+}
 .nt-tag {
   font-size: 11px;
   line-height: 14px;
@@ -598,6 +652,7 @@
   white-space: nowrap;
 }
 .nt-dcta {
+  flex: none;
   margin-left: auto;
   height: 44px;
   padding: 0 18px;

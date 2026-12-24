@@ -4,7 +4,15 @@ import '@fontsource/sora/latin-700.css';
 import './deepsea.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Eq, Facts, Snoo, Tags } from '../../card/parts';
+import {
+  Avatar,
+  BannerMedia,
+  Eq,
+  Facts,
+  MuteButton,
+  Snoo,
+  Tags,
+} from '../../card/parts';
 import { isRedditAvatar } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -126,7 +134,13 @@ const Song = ({ song }: { song: SongState }) => (
       </div>
     </div>
     <Eq run={song.run} className="ds-eq" />
-    <button className="ds-play" aria-label={song.label} onClick={song.toggle}>
+    <MuteButton song={song} className="ds-mute" />
+    <button
+      className="ds-play"
+      aria-label={song.label}
+      onClick={song.toggle}
+      data-skip-autoplay
+    >
       <span>
         <PlayPause playing={song.playing} size={13} color="#04223f" />
       </span>
@@ -316,14 +330,6 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
 
 export const DeepSea = ({ profile, mobile }: ThemeProps) => {
   const card = useCard(profile);
-  const kinds = new Set(profile.items.map((item) => item.kind));
-  const role =
-    profile.status ||
-    (kinds.has('game')
-      ? 'Game dev'
-      : kinds.has('app')
-        ? 'App dev'
-        : 'Redditor');
   const bubbles = BUBBLES.filter(
     ([x, , , , front]) => !mobile || x < 8 || x > 92 || front
   );
@@ -461,7 +467,7 @@ export const DeepSea = ({ profile, mobile }: ThemeProps) => {
               )}
               <div className="ds-status ellipsis">
                 <span />
-                online · {role}
+                {profile.status ? `online · ${profile.status}` : 'online'}
               </div>
               <Facts facts={profileFacts(profile)} className="ds-facts" />
             </div>

@@ -6,7 +6,14 @@ import './nitro.css';
 import type { NitroEffect } from '../../../shared/profile';
 import { Icon, PlayPause, Shape } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Eq, Facts, Tags } from '../../card/parts';
+import {
+  Avatar,
+  BannerMedia,
+  Eq,
+  Facts,
+  MuteButton,
+  Tags,
+} from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   handleLine,
@@ -99,7 +106,13 @@ const Song = ({ song }: { song: SongState }) => (
       </div>
     </div>
     <Eq run={song.run} className="nt-eq" />
-    <button className="nt-play" aria-label={song.label} onClick={song.toggle}>
+    <MuteButton song={song} className="nt-mute" />
+    <button
+      className="nt-play"
+      aria-label={song.label}
+      onClick={song.toggle}
+      data-skip-autoplay
+    >
       <span>
         <PlayPause playing={song.playing} color="#17181d" />
       </span>

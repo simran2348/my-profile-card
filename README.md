@@ -6,8 +6,7 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
 
 ## Using it
 
-1. In the subreddit, open the subreddit menu and choose **Create a profile card**. Any member can do this. The card is posted from your own account and starts with sample content.
-   - Reddit needs a title on every post, so the title is a single blank character (U+2800) that shows as empty space. If Reddit refuses it, the card is posted with your username as the title instead. Screen readers announce the blank title as "blank" or skip it.
+1. In the subreddit, open the subreddit menu and choose **Create a profile card**. Any member can do this. A form asks for a **Title for your profile card** (required, up to 300 characters); tap **Create**. The card is posted from your own account with that title and starts with sample content.
 2. On the post, tap **Edit** (top right). Only the person who created the card sees it.
 3. Pick what to change: user details (name, status, bio, pronouns, age, gender), avatar, banner, theme, song, apps/games/tools, socials or subreddits. Pronouns, age and gender show as badges under your name, styled to match the theme. Leave any of them empty to hide its badge.
 
@@ -23,23 +22,38 @@ Long lists page with previous/next buttons rather than scrolling, because the ca
 | Banner                  | 1500 × 500 px (3:1)               | the middle 1200 × 240 px           |
 | Live preview screenshot | 1200 × 400 px (3:1)               | the middle 900 × 200 px            |
 
-PNG, JPG and GIF all work, and GIFs stay animated. In most themes the name sits over the left side of the banner, so pictures with the subject in the centre or on the right look best.
-
-### Video banners
-
-Reddit's forms only upload pictures. For a video banner, put an MP4 or WebM file in `public/banners/` (for example `public/banners/intro.mp4`) and enter `intro.mp4` as the banner video. Videos play muted on a loop. Reddit doesn't let posts load media from other websites, so a link to a video elsewhere won't play; a GIF upload is the easiest way to animate a banner.
+Banners are pictures only: PNG, JPG or GIF, and GIFs stay animated. In most themes the name sits over the left side of the banner, so pictures with the subject in the centre or on the right look best.
 
 ### Music
 
-A song can be shown or played. Leave its file empty to show the song without sound.
+Songs come with the app. In **Edit → Song**, the owner picks one from a list, or **No song** to hide the song bar. The list starts on the song chosen for the card's theme, and new cards start with the Nitro song.
 
-Reddit's edit forms can only upload pictures, so a song can't be picked from your phone or computer in the editor. To use an audio file from your device:
+The song starts by itself when the card is on screen, and pauses when it scrolls away or the app goes to the background. Most browsers block sound until someone has tapped the page, so on a first visit the music usually starts with the first tap anywhere on the card. After someone taps pause, it stays paused until they tap play.
 
-1. Copy it into the project's `public/audio/` folder, for example `public/audio/my-song.mp3`. MP3, M4A, OGG, WAV and AAC work; MP3 or M4A under a few MB loads fastest.
-2. Restart `npm run dev` the first time you create the folder. For the live app, run `npm run deploy` so the file ships with it.
-3. On the card, tap **Edit → Song** and enter `my-song.mp3` as the file.
+Songs loop without a gap: about 3 seconds before the end, the song fades out while it starts again from the beginning and fades in. The song bar also has a mute button.
 
-The file becomes part of the app, so changing it means deploying again, and any card made with this app can use it. Links to audio on other websites won't play: Reddit only lets a post load files from the app itself or from Reddit.
+To add a song:
+
+1. Copy it into `public/audio/`. MP3 or M4A at 128 kbps plays everywhere and keeps the app small. On a Mac, convert other formats with `afconvert -f m4af -d aac -b 128000 song.ogg song.m4a`.
+2. Add it to `SONGS` in `src/shared/library.ts`, with its title, artist, file, theme, licence and source page.
+3. Restart `npm run dev` the first time you create `public/`. For the live app, run `npm run deploy` so the file ships with it.
+
+Only add music you're allowed to share. Every card made with the app can play it. A unit test checks that each listed file exists.
+
+#### Song credits
+
+| Song                | Artist                                                | Theme     | Licence                                                   | Source                                                                       |
+| ------------------- | ----------------------------------------------------- | --------- | --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Menu Music          | wipics                                                | Nitro     | CC0                                                       | [OpenGameArt](https://opengameart.org/content/menu-music-1)                  |
+| Happy Adventure     | TinyWorlds                                            | Arcade    | CC0                                                       | [OpenGameArt](https://opengameart.org/content/happy-adventure-loop)          |
+| Jump                | ThePixel                                              | Arcade    | CC0                                                       | [OpenGameArt](https://opengameart.org/content/jump)                          |
+| The Magic Box       | Eric Matyas, [soundimage.org](https://soundimage.org) | Holo      | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [OpenGameArt](https://opengameart.org/content/the-magic-box-looping)         |
+| Corrupt Data Stream | Tsorthan Grove                                        | Terminal  | CC0                                                       | [OpenGameArt](https://opengameart.org/content/corrupt-data-stream)           |
+| Cozy Puzzle         | MintoDog                                              | Scrapbook | CC0                                                       | [OpenGameArt](https://opengameart.org/content/cozy-puzzle-in-game-3)         |
+| Chill Lofi Inspired | omfgdude                                              | Vinyl     | CC0                                                       | [OpenGameArt](https://opengameart.org/content/chill-lofi-inspired-loop-edit) |
+| Midnight Cruiser    | Zane Little Music                                     | Vinyl     | CC0                                                       | [OpenGameArt](https://opengameart.org/content/midnight-cruiser)              |
+
+"The Magic Box" by Eric Matyas, soundimage.org, is licensed under CC-BY 3.0. The card shows this credit as the song's artist.
 
 ### Avatars
 

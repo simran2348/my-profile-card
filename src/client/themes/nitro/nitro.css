@@ -284,17 +284,25 @@
   align-items: baseline;
   overflow: hidden;
 }
+/* The title keeps its full width (up to the whole line); the artist gets what's left. */
 .nt-song-title {
+  flex: none;
+  max-width: 100%;
   font-size: 13px;
   line-height: 16px;
   font-weight: 600;
   min-width: 0;
 }
 .nt-song-artist {
+  flex: 0 1 auto;
   font-size: 11px;
   line-height: 14px;
   color: #a3a6b1;
   min-width: 0;
+}
+/* Phones: the equalizer makes room for the mute button. */
+.is-mobile .nt-eq {
+  display: none;
 }
 .nt-prog {
   margin-top: 6px;
@@ -743,4 +751,8 @@
   to {
     transform: translateX(-340px);
   }
+}
+
+.nt-mute {
+  color: #b5bac1;
 }

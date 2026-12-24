@@ -5,7 +5,15 @@ import '@fontsource/inter/latin-700.css';
 import './synthwave.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Eq, Facts, Snoo, Tags } from '../../card/parts';
+import {
+  Avatar,
+  BannerMedia,
+  Eq,
+  Facts,
+  MuteButton,
+  Snoo,
+  Tags,
+} from '../../card/parts';
 import { isRedditAvatar } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -63,7 +71,13 @@ const Song = ({ song }: { song: SongState }) => (
       </div>
     </div>
     <Eq run={song.run} className="sw-eq" />
-    <button className="sw-play" aria-label={song.label} onClick={song.toggle}>
+    <MuteButton song={song} className="sw-mute" />
+    <button
+      className="sw-play"
+      aria-label={song.label}
+      onClick={song.toggle}
+      data-skip-autoplay
+    >
       <span>
         <PlayPause playing={song.playing} size={13} color="#120624" />
       </span>
@@ -228,12 +242,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
 
 export const Synthwave = ({ profile, mobile }: ThemeProps) => {
   const card = useCard(profile);
-  const kinds = new Set(profile.items.map((item) => item.kind));
-  const badge = kinds.has('game')
-    ? 'GAME DEV'
-    : kinds.has('app')
-      ? 'APP DEV'
-      : 'REDDITOR';
+  const facts = profileFacts(profile);
 
   return (
     <div className={`card-board sw${mobile ? ' is-mobile' : ''}`}>
@@ -326,10 +335,11 @@ export const Synthwave = ({ profile, mobile }: ThemeProps) => {
                 {profile.displayName.toUpperCase()}
               </div>
               <div className="sw-handle ellipsis">{handleLine(profile)}</div>
-              <div className="sw-tags">
-                <span className="sw-badge">{badge}</span>
-                <Facts facts={profileFacts(profile)} className="sw-facts" />
-              </div>
+              {facts.length > 0 && (
+                <div className="sw-tags">
+                  <Facts facts={facts} className="sw-facts" />
+                </div>
+              )}
             </div>
           </div>
         </div>

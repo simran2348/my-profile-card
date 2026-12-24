@@ -5,7 +5,7 @@ import '@fontsource/nunito/latin-800.css';
 import './scrapbook.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts, Tags } from '../../card/parts';
+import { Avatar, BannerMedia, Facts, MuteButton, Tags } from '../../card/parts';
 import {
   handleLine,
   profileFacts,
@@ -106,7 +106,13 @@ const Song = ({ song }: { song: SongState }) => (
         </span>
       </div>
     </div>
-    <button className="sb-play" aria-label={song.label} onClick={song.toggle}>
+    <MuteButton song={song} className="sb-mute" />
+    <button
+      className="sb-play"
+      aria-label={song.label}
+      onClick={song.toggle}
+      data-skip-autoplay
+    >
       <span>
         <PlayPause playing={song.playing} size={13} color="#2b2a33" />
       </span>

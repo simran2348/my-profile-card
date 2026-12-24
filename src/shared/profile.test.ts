@@ -1,7 +1,9 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import {
+  cleanPostTitle,
   cleanAudioSrc,
   isRedditAvatar,
   EditError,
@@ -15,6 +17,7 @@ import {
   type ItemInput,
   type Profile,
 } from './profile.ts';
+import { SONGS } from './library.ts';
 
 const counter = () => {
   let next = 0;
@@ -189,27 +192,43 @@ void test('subreddits and socials are added once and removed by id', () => {
   assert.deepEqual(profile.socials, []);
 });
 
-void test('songs can be set to play a file or just be shown', () => {
+void test('songs come from the app’s library', () => {
   const newId = counter();
-  const withFile = applyEdit(
-    blank(),
-    { op: 'song', song: { title: 'Song', artist: 'Me', src: 'track.mp3' } },
-    newId
-  );
-  assert.equal(withFile.song?.src, 'track.mp3');
+  const pick = SONGS[0];
+  assert.ok(pick);
+  const withSong = applyEdit(blank(), { op: 'song', songId: pick.id }, newId);
+  assert.deepEqual(withSong.song, {
+    title: pick.title,
+    artist: pick.artist,
+    src: pick.file,
+  });
   assert.throws(
-    () =>
-      applyEdit(
-        blank(),
-        { op: 'song', song: { title: 'Song', artist: '', src: 'bad' } },
-        newId
-      ),
-    /audio/
+    () => applyEdit(blank(), { op: 'song', songId: 'not-a-song' }, newId),
+    /Pick a song/
   );
   assert.equal(
-    applyEdit(withFile, { op: 'song', song: null }, newId).song,
+    applyEdit(withSong, { op: 'song', songId: null }, newId).song,
     null
   );
+  assert.equal(parseEdit({ op: 'song', songId: 3 }), null);
+});
+
+void test('every library song is in public/audio, and new cards get one', () => {
+  const ids = new Set(SONGS.map((song) => song.id));
+  assert.equal(ids.size, SONGS.length);
+  for (const song of SONGS) {
+    assert.ok(
+      existsSync(`public/audio/${song.file}`),
+      `missing public/audio/${song.file}`
+    );
+  }
+  assert.ok(sampleProfile('someone', '').song?.src);
+});
+
+void test('cleanPostTitle trims and keeps one line', () => {
+  assert.equal(cleanPostTitle('  My   card \n here '), 'My card here');
+  assert.equal(cleanPostTitle('   '), '');
+  assert.equal(cleanPostTitle(42), '');
 });
 
 void test('parseEdit rejects unknown or incomplete requests', () => {
@@ -264,51 +283,32 @@ void test('user details set pronouns, age and gender, and empty values hide them
   assert.equal(parseProfile({ age: '30' }).age, 30);
 });
 
-void test('banners can be an uploaded image or a video, and can be removed', () => {
+void test('banners are an uploaded image or GIF, and can be removed', () => {
   const newId = counter();
   const image = applyEdit(
     blank(),
-    { op: 'banner', banner: { kind: 'image', src: 'https://i.redd.it/b.gif' } },
+    { op: 'banner', banner: 'https://i.redd.it/b.gif' },
     newId
   );
-  assert.deepEqual(image.banner, {
-    kind: 'image',
-    src: 'https://i.redd.it/b.gif',
-  });
-  const video = applyEdit(
-    image,
-    { op: 'banner', banner: { kind: 'video', src: 'intro.mp4' } },
-    newId
-  );
-  assert.deepEqual(video.banner, { kind: 'video', src: 'intro.mp4' });
+  assert.deepEqual(image.banner, { src: 'https://i.redd.it/b.gif' });
   assert.throws(
-    () =>
-      applyEdit(
-        image,
-        { op: 'banner', banner: { kind: 'video', src: 'clip.exe' } },
-        newId
-      ),
-    /video/
-  );
-  assert.throws(
-    () =>
-      applyEdit(
-        image,
-        { op: 'banner', banner: { kind: 'image', src: '' } },
-        newId
-      ),
+    () => applyEdit(image, { op: 'banner', banner: '' }, newId),
     /Upload/
   );
   assert.equal(
-    applyEdit(video, { op: 'banner', banner: null }, newId).banner,
+    applyEdit(image, { op: 'banner', banner: null }, newId).banner,
     null
   );
-  assert.equal(
-    parseEdit({ op: 'banner', banner: { kind: 'gif', src: 'x' } }),
-    null
+  assert.equal(parseEdit({ op: 'banner', banner: { src: 'x' } }), null);
+  assert.equal(parseProfile({ banner: { src: 'javascript:1' } }).banner, null);
+  // Cards saved before: image banners stay, video banners are dropped.
+  assert.deepEqual(
+    parseProfile({ banner: { kind: 'image', src: 'https://i.redd.it/b.gif' } })
+      .banner,
+    { src: 'https://i.redd.it/b.gif' }
   );
   assert.equal(
-    parseProfile({ banner: { kind: 'image', src: 'javascript:1' } }).banner,
+    parseProfile({ banner: { kind: 'video', src: 'intro.mp4' } }).banner,
     null
   );
 });

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import type { Banner } from '../../shared/profile';
 import { Icon } from './icons';
-import { FACT_ICON } from './paths';
+import { FACT_ICON, PATHS } from './paths';
 import type { Fact, FactKind } from './useCard';
+import type { SongState } from './useSong';
 
 /** A Reddit avatar, shown whole with no frame. Its size comes from `className`. */
 export const Snoo = ({
@@ -76,40 +77,46 @@ export const Eq = ({
   </span>
 );
 
-/** Bare file names refer to files in public/banners. */
-const videoSrc = (src: string): string =>
-  /^https?:\/\//i.test(src)
-    ? src
-    : new URL(`banners/${src}`, document.baseURI).toString();
-
-const stillMotion = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /**
- * The owner's banner, covering its box. Videos play muted on a loop (and stay
- * still for people who ask for reduced motion).
+ * The song bar's mute button, next to play / pause. Hidden for songs with no
+ * file. Themes colour it through `className`; Arcade passes pixel icons.
  */
+export const MuteButton = ({
+  song,
+  className,
+  size = 18,
+  icon,
+}: {
+  song: SongState;
+  className: string;
+  size?: number;
+  icon?: (muted: boolean) => ReactNode;
+}) =>
+  song.canMute ? (
+    <button
+      type="button"
+      className={`mute ${className}`}
+      aria-label="Mute music"
+      aria-pressed={song.muted}
+      onClick={song.toggleMute}
+      data-skip-autoplay
+    >
+      {icon ? (
+        icon(song.muted)
+      ) : (
+        <Icon d={song.muted ? PATHS.muted : PATHS.sound} size={size} />
+      )}
+    </button>
+  ) : null;
+
+/** The owner's banner (an image or animated GIF), covering its box. */
 export const BannerMedia = ({
   banner,
   className,
 }: {
   banner: Banner;
   className: string;
-}) =>
-  banner.kind === 'video' ? (
-    <video
-      className={className}
-      src={videoSrc(banner.src)}
-      autoPlay={!stillMotion()}
-      muted
-      loop
-      playsInline
-      preload="metadata"
-      aria-hidden
-    />
-  ) : (
-    <img className={className} src={banner.src} alt="" draggable={false} />
-  );
+}) => <img className={className} src={banner.src} alt="" draggable={false} />;
 
 /**
  * Pronouns, age and gender as badges; nothing when none are set. Each badge

@@ -233,7 +233,7 @@
   color: #c9b6ff;
   text-shadow: 0 1px 6px #120624;
 }
-/* The badge row: the GAME DEV badge, then neon tubes for pronouns, age and gender. */
+/* The badge row: neon tubes for pronouns, age and gender. */
 .sw-tags {
   display: flex;
   gap: 5px;
@@ -303,18 +303,6 @@
       0 0 8px 0 var(--n),
       inset 0 0 6px -1px var(--n);
   }
-}
-.sw-badge {
-  display: inline-block;
-  font-size: 10px;
-  line-height: 14px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid #00e5ff;
-  background: rgba(18, 6, 36, 0.75);
-  color: #00e5ff;
 }
 .sw-bio {
   margin: 8px 0 0;
@@ -804,4 +792,8 @@
     transform: scale(1.5);
     opacity: 0;
   }
+}
+
+.sw-mute {
+  color: #00e5ff;
 }

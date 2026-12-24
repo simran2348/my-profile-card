@@ -4,7 +4,14 @@ import './arcade.css';
 import type { CSSProperties } from 'react';
 import { Icon } from '../../card/icons';
 import { SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts, Snoo, Tags } from '../../card/parts';
+import {
+  Avatar,
+  BannerMedia,
+  Facts,
+  MuteButton,
+  Snoo,
+  Tags,
+} from '../../card/parts';
 import { isRedditAvatar } from '../../../shared/profile';
 import { pickFor } from '../../card/style';
 import {
@@ -36,6 +43,9 @@ const PIX: Record<EntryKind, string> = {
 };
 const PIX_PLAY = 'M1 0h2v1h1v1h1v1h1v2H5v1H4v1H3v1H1z';
 const PIX_PAUSE = 'M1 0h2v8H1zM5 0h2v8H5z';
+const PIX_SOUND = 'M0 2h2V1h1V0h1v8H3V7H2V6H0zM5 3h1v2H5zM7 1h1v6H7z';
+const PIX_MUTED =
+  'M0 2h2V1h1V0h1v8H3V7H2V6H0zM5 2h1v1H5zM7 2h1v1H7zM6 3h1v1H6zM5 4h1v1H5zM7 4h1v1H7z';
 const PIX_LEFT = 'M5 0h1v8H5V7H4V6H3V5H2V3h1V2h1V1h1z';
 const PIX_RIGHT = 'M2 0h1v1h1v1h1v1h1v2H5v1H4v1H3v1H2z';
 const PIX_FACT: Record<FactKind, string> = {
@@ -128,7 +138,19 @@ const Song = ({ song }: { song: SongState }) => (
         />
       ))}
     </span>
-    <button className="ar-play" aria-label={song.label} onClick={song.toggle}>
+    <MuteButton
+      song={song}
+      className="ar-mute"
+      icon={(muted) => (
+        <Pix d={muted ? PIX_MUTED : PIX_SOUND} size={16} color="#ffd23f" />
+      )}
+    />
+    <button
+      className="ar-play"
+      aria-label={song.label}
+      onClick={song.toggle}
+      data-skip-autoplay
+    >
       <Pix d={song.playing ? PIX_PAUSE : PIX_PLAY} size={14} color="#ffd23f" />
     </button>
   </div>
@@ -326,9 +348,6 @@ export const Arcade = ({ profile, mobile }: ThemeProps) => {
   const card = useCard(profile);
   const keep = <T extends { m: boolean }>(list: readonly T[]) =>
     list.filter((entry) => !mobile || entry.m);
-  const kinds = new Set(profile.items.map((item) => item.kind));
-  const classLine =
-    profile.status || `CLASS · ${kinds.has('game') ? 'GAME DEV' : 'DEVELOPER'}`;
 
   return (
     <div className={`card-board ar${mobile ? ' is-mobile' : ''}`}>
@@ -440,7 +459,11 @@ export const Arcade = ({ profile, mobile }: ThemeProps) => {
                   u/{profile.username}
                 </div>
               )}
-              <div className="ar-line ar-class ellipsis">{classLine}</div>
+              {profile.status && (
+                <div className="ar-line ar-class ellipsis">
+                  {profile.status}
+                </div>
+              )}
               <Facts
                 facts={profileFacts(profile)}
                 className="ar-facts"

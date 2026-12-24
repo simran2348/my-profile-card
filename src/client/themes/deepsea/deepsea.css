@@ -766,3 +766,7 @@
     opacity: 0;
   }
 }
+
+.ds-mute {
+  color: #5fd3f3;
+}

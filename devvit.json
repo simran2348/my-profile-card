@@ -39,5 +39,8 @@
   },
   "dev": {
     "subreddit": "my_profile_card_dev"
+  },
+  "forms": {
+    "createCard": "/internal/form/create-card"
   }
 }

@@ -14,11 +14,15 @@ import {
   type NitroEffect,
   type Profile,
 } from '../shared/profile';
+import { SONGS, themeSong } from '../shared/library';
 import { sendEdit } from './api';
 
 // The owner edits the card through a chain of Reddit forms: a menu of
 // changes, then one form for the chosen change. Form values come back
 // untyped, so each edit is rebuilt as plain data and checked by `parseEdit`.
+
+/** The "none" choice in the song picker. */
+const NONE = 'none';
 
 const KIND_LABELS: Record<ItemKind, string> = {
   app: 'App',
@@ -35,8 +39,6 @@ const GUIDE = {
     'Best size: 1500 × 500 px (3:1). PNG, JPG or GIF, ideally under 5 MB. Every theme crops it, so keep faces and text inside the middle 1200 × 240 px. In most themes your name sits over the left side, so pictures with the subject in the centre or on the right work best.',
   preview:
     'Best size: 1200 × 400 px (3:1). PNG, JPG or GIF. The card shows it as a wide strip, so keep the important part in the middle 900 × 200 px.',
-  video:
-    'MP4 or WebM, 1500 × 500 px (3:1), 3–10 seconds; it plays muted on a loop. Use a file name from the app’s public/banners folder, like intro.mp4. Reddit blocks videos from other websites inside posts, so a GIF upload is the easiest way to animate a banner.',
 };
 const NITRO_LABELS: Record<NitroEffect, string> = {
   starfall: 'Starfall',
@@ -332,13 +334,6 @@ const collectEdit = async (profile: Profile): Promise<unknown> => {
           label: 'Upload an image or GIF',
           helpText: GUIDE.banner,
         },
-        {
-          type: 'string',
-          name: 'video',
-          label: 'Or use a video instead',
-          helpText: GUIDE.video,
-          defaultValue: current?.kind === 'video' ? current.src : '',
-        },
       ];
       if (current) {
         fields.push({
@@ -349,15 +344,12 @@ const collectEdit = async (profile: Profile): Promise<unknown> => {
         });
       }
       const values = await ask('Banner', fields, {
-        description:
-          'The picture across the top of your card. An upload is used first; otherwise the video.',
+        description: 'The picture across the top of your card.',
       });
       if (!values) return null;
       if (values.remove === true) return { op: 'banner', banner: null };
       const image = text(values.image);
-      if (image) return { op: 'banner', banner: { kind: 'image', src: image } };
-      const video = text(values.video).trim();
-      if (video) return { op: 'banner', banner: { kind: 'video', src: video } };
+      if (image) return { op: 'banner', banner: image };
       showToast('No banner was chosen, so nothing changed.');
       return null;
     }
@@ -401,42 +393,35 @@ const collectEdit = async (profile: Profile): Promise<unknown> => {
       );
     }
     case 'song': {
-      const song = profile.song;
-      const values = await ask('Song', [
+      const current = SONGS.find((song) => song.file === profile.song?.src);
+      const suggested = themeSong(profile.theme);
+      const values = await ask(
+        'Song',
+        [
+          {
+            type: 'select',
+            name: 'songId',
+            label: 'Song',
+            required: true,
+            options: [
+              ...SONGS.map((song) => ({
+                label: `${song.title} · ${song.artist}`,
+                value: song.id,
+              })),
+              { label: 'No song (hide the song bar)', value: NONE },
+            ],
+            // The current song, else the one picked for this card's theme.
+            defaultValue: [current?.id ?? suggested?.id ?? NONE],
+          },
+        ],
         {
-          type: 'string',
-          name: 'title',
-          label: 'Song title',
-          defaultValue: song?.title ?? '',
-        },
-        {
-          type: 'string',
-          name: 'artist',
-          label: 'Artist',
-          defaultValue: song?.artist ?? '',
-        },
-        {
-          type: 'string',
-          name: 'src',
-          label: 'Audio file (optional)',
-          helpText:
-            'A file name from the app’s public/audio folder, like my-song.mp3. Reddit blocks audio from other websites inside posts, so links to them won’t play. Leave empty to show the song without sound.',
-          defaultValue: song?.src ?? '',
-        },
-        {
-          type: 'boolean',
-          name: 'remove',
-          label: 'Hide the song bar',
-          defaultValue: false,
-        },
-      ]);
+          description:
+            'Songs that come with the app. It plays on a loop when someone taps play, and the song bar has pause and mute buttons.',
+        }
+      );
       if (!values) return null;
-      if (values.remove === true || !text(values.title).trim())
-        return { op: 'song', song: null };
-      return {
-        op: 'song',
-        song: { title: values.title, artist: values.artist, src: values.src },
-      };
+      const songId = first(values.songId);
+      return { op: 'song', songId: songId === NONE ? null : songId };
     }
     case 'addItem': {
       const values = await ask(

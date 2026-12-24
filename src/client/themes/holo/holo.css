@@ -111,17 +111,6 @@
     Inter,
     sans-serif;
 }
-.ho-pill {
-  flex: none;
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #1d1a14;
-  color: #f6f1e4;
-}
 .ho-art {
   position: relative;
   height: 96px;
@@ -745,7 +734,7 @@
   gap: 8px;
 }
 .ho-song {
-  flex: 0 1 220px;
+  flex: 0 1 256px;
   min-width: 0;
   height: 44px;
   padding-left: 6px;
@@ -831,4 +820,15 @@
     transform: scale(1) rotate(45deg);
     opacity: 1;
   }
+}
+
+.ho-mute {
+  color: #e9c46a;
+}
+/* Phones: the song bar shares a row with Flip, so the disc makes room for mute. */
+.ho.is-mobile .ho-disc {
+  display: none;
+}
+.ho.is-mobile .ho-song {
+  padding-left: 14px;
 }

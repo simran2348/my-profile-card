@@ -140,3 +140,17 @@
     transition: none !important;
   }
 }
+
+/* The song bar's mute button. Each theme sets its colour. */
+.mute {
+  width: 32px;
+  height: 42px;
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

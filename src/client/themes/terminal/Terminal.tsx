@@ -3,7 +3,14 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import './terminal.css';
 import { Icon } from '../../card/icons';
 import { ENTRY_ICON, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts, Snoo, Tags } from '../../card/parts';
+import {
+  Avatar,
+  BannerMedia,
+  Facts,
+  MuteButton,
+  Snoo,
+  Tags,
+} from '../../card/parts';
 import { isRedditAvatar } from '../../../shared/profile';
 import {
   profileFacts,
@@ -75,7 +82,13 @@ const Song = ({ song }: { song: SongState }) => (
       </span>
       ]
     </div>
-    <button className="te-play" aria-label={song.label} onClick={song.toggle}>
+    <MuteButton song={song} className="te-mute" />
+    <button
+      className="te-play"
+      aria-label={song.label}
+      onClick={song.toggle}
+      data-skip-autoplay
+    >
       {song.playing ? '||' : '▶'}
     </button>
   </div>
@@ -241,14 +254,6 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
 export const Terminal = ({ profile, mobile }: ThemeProps) => {
   const card = useCard(profile);
   const user = slug(profile.username || profile.displayName);
-  const kinds = new Set(profile.items.map((item) => item.kind));
-  const role =
-    profile.status ||
-    (kinds.has('game')
-      ? 'game dev'
-      : kinds.has('app')
-        ? 'app dev'
-        : 'redditor');
 
   return (
     <div className={`card-board te${mobile ? ' is-mobile' : ''}`}>
@@ -326,7 +331,9 @@ export const Terminal = ({ profile, mobile }: ThemeProps) => {
                 )}
                 <div className="te-small ellipsis">
                   <span className="te-green">● online</span>
-                  <span className="te-dim"> · {role}</span>
+                  {profile.status && (
+                    <span className="te-dim"> · {profile.status}</span>
+                  )}
                 </div>
                 <Facts
                   facts={profileFacts(profile)}

@@ -8,7 +8,14 @@ import { useState } from 'react';
 import { Icon, PlayPause, Shape } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
 import { isRedditAvatar, type Banner } from '../../../shared/profile';
-import { Avatar, BannerMedia, Facts, Snoo, Tags } from '../../card/parts';
+import {
+  Avatar,
+  BannerMedia,
+  Facts,
+  MuteButton,
+  Snoo,
+  Tags,
+} from '../../card/parts';
 import {
   COMMUNITY_NOUN,
   profileFacts,
@@ -326,7 +333,13 @@ const Song = ({ song }: { song: SongState }) => (
       <span className="ho-song-title">{song.title}</span>
       {song.artist && <span className="ho-song-artist"> · {song.artist}</span>}
     </div>
-    <button className="ho-play" aria-label={song.label} onClick={song.toggle}>
+    <MuteButton song={song} className="ho-mute" />
+    <button
+      className="ho-play"
+      aria-label={song.label}
+      onClick={song.toggle}
+      data-skip-autoplay
+    >
       <span>
         <PlayPause playing={song.playing} size={12} color="#1d1a14" />
       </span>
@@ -337,18 +350,7 @@ const Song = ({ song }: { song: SongState }) => (
 export const Holo = ({ profile, mobile }: ThemeProps) => {
   const card = useCard(profile, { linksTab: false, socialPageSize: 4 });
   const [flipped, setFlipped] = useState(false);
-  const kinds = new Set(profile.items.map((item) => item.kind));
-  const roles = [
-    profile.status ||
-      [
-        kinds.has('app') && 'Developer',
-        kinds.has('game') && 'Game maker',
-        kinds.has('tool') && 'Toolsmith',
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    profile.username && `u/${profile.username}`,
-  ]
+  const roles = [profile.status, profile.username && `u/${profile.username}`]
     .filter(Boolean)
     .join(' · ');
 
@@ -385,7 +387,6 @@ export const Holo = ({ profile, mobile }: ThemeProps) => {
               <div className="ho-front">
                 <div className="ho-head">
                   <div className="ho-name ellipsis">{profile.displayName}</div>
-                  <span className="ho-pill">DEV</span>
                 </div>
                 {card.detail ? (
                   <Detail entry={card.detail} card={card} />

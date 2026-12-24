@@ -665,3 +665,7 @@
     transform: translateY(520px);
   }
 }
+
+.te-mute {
+  color: #39ff88;
+}

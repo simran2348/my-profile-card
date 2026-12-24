@@ -1,3 +1,5 @@
+import { songById, themeSong } from './library.ts';
+
 // The profile card's data model, shared by the server (which stores and edits
 // it) and the client (which renders it). Everything that arrives as JSON goes
 // through `parseProfile` / `parseEdit`, so neither side trusts raw input.
@@ -96,14 +98,9 @@ export type Song = {
   src: string;
 };
 
-export const BANNER_KINDS = ['image', 'video'] as const;
-export type BannerKind = (typeof BANNER_KINDS)[number];
-
 /** The picture across the top of the card. */
 export type Banner = {
-  /** `image` covers PNG, JPG and animated GIF uploads. */
-  kind: BannerKind;
-  /** An uploaded image URL, or for video a file in public/banners or a link to an .mp4/.webm. */
+  /** An uploaded PNG, JPG or animated GIF. */
   src: string;
 };
 
@@ -133,6 +130,8 @@ export type ProfileResponse = {
 };
 
 export const LIMITS = {
+  /** Reddit's longest post title. */
+  postTitle: 300,
   name: 40,
   sub: 40,
   desc: 220,
@@ -191,15 +190,6 @@ export const cleanAudioSrc = (value: unknown): string => {
   const text = cleanText(value, LIMITS.url);
   if (!text) return '';
   if (/^[\w-][\w .-]*\.(mp3|ogg|m4a|wav|aac)$/i.test(text)) return text;
-  // Anything else must be a full link, so a stray file name isn't read as a site.
-  return /^https?:\/\//i.test(text) ? cleanUrl(text) : '';
-};
-
-/** Video banners: a bare file name from public/banners, or a link. */
-export const cleanVideoSrc = (value: unknown): string => {
-  const text = cleanText(value, LIMITS.url);
-  if (!text) return '';
-  if (/^[\w-][\w .-]*\.(mp4|webm|m4v|mov)$/i.test(text)) return text;
   // Anything else must be a full link, so a stray file name isn't read as a site.
   return /^https?:\/\//i.test(text) ? cleanUrl(text) : '';
 };
@@ -335,10 +325,10 @@ const parseSong = (value: unknown): Song | null => {
 };
 
 const parseBanner = (value: unknown): Banner | null => {
-  if (!isRecord(value) || !isOneOf(BANNER_KINDS, value.kind)) return null;
-  const src =
-    value.kind === 'video' ? cleanVideoSrc(value.src) : cleanUrl(value.src);
-  return src ? { kind: value.kind, src } : null;
+  // Cards saved while video banners existed drop them.
+  if (!isRecord(value) || value.kind === 'video') return null;
+  const src = cleanUrl(value.src);
+  return src ? { src } : null;
 };
 
 const parseList = <T>(
@@ -411,9 +401,10 @@ export type ProfileEdit =
       gender: string;
     }
   | { op: 'avatar'; avatar: string }
-  | { op: 'banner'; banner: { kind: BannerKind; src: string } | null }
+  | { op: 'banner'; banner: string | null }
   | { op: 'look'; theme: ThemeId; effects: boolean; nitroEffect: NitroEffect }
-  | { op: 'song'; song: Song | null }
+  /** A song from the app's library (`SONGS`), or null to hide the song bar. */
+  | { op: 'song'; songId: string | null }
   | { op: 'addItem'; item: ItemInput }
   | { op: 'updateItem'; id: string; item: ItemInput }
   | { op: 'removeItem'; id: string }
@@ -460,15 +451,11 @@ export const parseEdit = (value: unknown): ProfileEdit | null => {
       };
     case 'avatar':
       return { op: 'avatar', avatar: str(value.avatar) };
-    case 'banner': {
+    case 'banner':
       if (value.banner === null) return { op: 'banner', banner: null };
-      if (!isRecord(value.banner) || !isOneOf(BANNER_KINDS, value.banner.kind))
-        return null;
-      return {
-        op: 'banner',
-        banner: { kind: value.banner.kind, src: str(value.banner.src) },
-      };
-    }
+      return typeof value.banner === 'string'
+        ? { op: 'banner', banner: value.banner }
+        : null;
     case 'look':
       if (!isOneOf(THEME_IDS, value.theme)) return null;
       return {
@@ -479,19 +466,11 @@ export const parseEdit = (value: unknown): ProfileEdit | null => {
           ? value.nitroEffect
           : 'starfall',
       };
-    case 'song': {
-      if (value.song === null) return { op: 'song', song: null };
-      if (!isRecord(value.song)) return null;
-      const song = value.song;
-      return {
-        op: 'song',
-        song: {
-          title: str(song.title),
-          artist: str(song.artist),
-          src: str(song.src),
-        },
-      };
-    }
+    case 'song':
+      if (value.songId === null) return { op: 'song', songId: null };
+      return typeof value.songId === 'string'
+        ? { op: 'song', songId: value.songId }
+        : null;
     case 'addItem': {
       const item = parseItemInput(value.item);
       return item ? { op: 'addItem', item } : null;
@@ -592,16 +571,10 @@ export const applyEdit = (
     case 'avatar':
       return { ...profile, avatar: cleanUrl(edit.avatar) };
     case 'banner': {
-      if (!edit.banner) return { ...profile, banner: null };
-      const banner = parseBanner(edit.banner);
-      if (!banner) {
-        throw new EditError(
-          edit.banner.kind === 'video'
-            ? 'The video must be a file name like banner.mp4, or a link to an .mp4 or .webm.'
-            : 'Upload an image or GIF for the banner.'
-        );
-      }
-      return { ...profile, banner };
+      if (edit.banner === null) return { ...profile, banner: null };
+      const src = cleanUrl(edit.banner);
+      if (!src) throw new EditError('Upload an image or GIF for the banner.');
+      return { ...profile, banner: { src } };
     }
     case 'look':
       return {
@@ -611,15 +584,13 @@ export const applyEdit = (
         nitroEffect: edit.nitroEffect,
       };
     case 'song': {
-      if (!edit.song) return { ...profile, song: null };
-      const song = parseSong(edit.song);
-      if (!song) throw new EditError('Give the song a title.');
-      if (cleanText(edit.song.src, LIMITS.url) && !song.src) {
-        throw new EditError(
-          'The audio must be a file name like song.mp3 from the app’s public/audio folder.'
-        );
-      }
-      return { ...profile, song };
+      if (edit.songId === null) return { ...profile, song: null };
+      const pick = songById(edit.songId);
+      if (!pick) throw new EditError('Pick a song from the list.');
+      return {
+        ...profile,
+        song: { title: pick.title, artist: pick.artist, src: pick.file },
+      };
     }
     case 'addItem': {
       if (profile.items.length >= LIMITS.items) {
@@ -735,6 +706,18 @@ export const applyEdit = (
 
 // ---------------------------------------------------------------- defaults
 
+/** A theme's suggested song from the library, as the card stores it. */
+export const songFor = (theme: ThemeId): Song | null => {
+  const pick = themeSong(theme);
+  return pick
+    ? { title: pick.title, artist: pick.artist, src: pick.file }
+    : null;
+};
+
+/** A new card's post title: one line, trimmed. Empty when nothing usable. */
+export const cleanPostTitle = (value: unknown): string =>
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+
 /** What a brand-new card shows, so every theme looks complete until edited. */
 export const sampleProfile = (username: string, avatar: string): Profile =>
   parseProfile({
@@ -744,7 +727,7 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
     avatar,
     status: 'Building my profile card',
     bio: 'I build apps and games on Reddit. Tap anything below to take a look.',
-    song: { title: 'Lo-fi coding beats', artist: 'Sample song', src: '' },
+    song: songFor('nitro'),
     items: [
       {
         id: 's-app-1',

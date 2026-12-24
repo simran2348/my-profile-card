@@ -6,7 +6,7 @@ import '@fontsource/inter/latin-700.css';
 import './vinyl.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts, Tags } from '../../card/parts';
+import { Avatar, BannerMedia, Facts, MuteButton, Tags } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   handleLine,
@@ -63,7 +63,13 @@ const Song = ({ song }: { song: SongState }) => (
     <span className="vi-onair" style={{ animationPlayState: song.run }}>
       {song.playing ? 'ON AIR' : 'PAUSED'}
     </span>
-    <button className="vi-play" aria-label={song.label} onClick={song.toggle}>
+    <MuteButton song={song} className="vi-mute" />
+    <button
+      className="vi-play"
+      aria-label={song.label}
+      onClick={song.toggle}
+      data-skip-autoplay
+    >
       <span>
         <PlayPause playing={song.playing} size={13} color="#17110d" />
       </span>

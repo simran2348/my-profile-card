@@ -7,7 +7,14 @@ import '@fontsource/inter/latin-700.css';
 import './sakura.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts, Snoo, Tags } from '../../card/parts';
+import {
+  Avatar,
+  BannerMedia,
+  Facts,
+  MuteButton,
+  Snoo,
+  Tags,
+} from '../../card/parts';
 import { isRedditAvatar } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -54,7 +61,13 @@ const Song = ({ song }: { song: SongState }) => (
         <div className={progressClass(song, '')} style={progressStyle(song)} />
       </div>
     </div>
-    <button className="sk-play" aria-label={song.label} onClick={song.toggle}>
+    <MuteButton song={song} className="sk-mute" />
+    <button
+      className="sk-play"
+      aria-label={song.label}
+      onClick={song.toggle}
+      data-skip-autoplay
+    >
       <span>
         <PlayPause playing={song.playing} size={12} color="#c8323f" />
       </span>

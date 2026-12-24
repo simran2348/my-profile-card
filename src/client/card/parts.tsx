@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Banner } from '../../shared/profile';
 import { Icon } from './icons';
 import { FACT_ICON, PATHS } from './paths';
-import type { Fact, FactKind } from './useCard';
+import type { CardState, Entry, Fact, FactKind, Pager } from './useCard';
 import type { SongState } from './useSong';
 
 /** A Reddit avatar, shown whole with no frame. Its size comes from `className`. */
@@ -148,5 +148,103 @@ export const Facts = ({
           <span>{fact.label}</span>
         </span>
       ))}
+    </span>
+  ) : null;
+
+/**
+ * The card's two sides, turning over around the vertical axis like a card
+ * in the hand. The theme's `className` gives the card its fixed size, and
+ * each side fills it. The side facing away can't be reached by keyboard or
+ * screen reader. With no back (no apps, games or tools) the front stands
+ * alone.
+ */
+export const FlipCard = ({
+  flipped,
+  front,
+  back,
+  className,
+}: {
+  flipped: boolean;
+  front: ReactNode;
+  back: ReactNode;
+  className: string;
+}) => (
+  <div className={`flip ${className}`}>
+    <div className={`flip-turn${flipped ? ' is-flipped' : ''}`}>
+      <div className="flip-face" aria-hidden={flipped} inert={flipped}>
+        {front}
+      </div>
+      {back !== null && (
+        <div
+          className="flip-face flip-back"
+          aria-hidden={!flipped}
+          inert={!flipped}
+        >
+          {back}
+        </div>
+      )}
+    </div>
+  </div>
+);
+
+/**
+ * The small button that turns the card over. On the front it names what's
+ * on the back ("Apps & games"); on the back it reads "Profile". Nothing when
+ * the card has no back.
+ */
+export const FlipButton = ({
+  card,
+  side,
+  className,
+}: {
+  card: CardState;
+  side: 'front' | 'back';
+  className: string;
+}) =>
+  card.canFlip ? (
+    <button
+      type="button"
+      className={`flip-btn ${className}`}
+      onClick={card.flip}
+      aria-label={
+        side === 'front'
+          ? `Turn the card over: ${card.backLabel.toLowerCase()}`
+          : 'Turn the card back over: profile'
+      }
+    >
+      <Icon d={PATHS.flip} size={13} width={2.2} />
+      <span>{side === 'front' ? card.backLabel : 'Profile'}</span>
+    </button>
+  ) : null;
+
+/** Small ‹ 1 / 2 › arrows for a list outside the tabs; nothing for one page. */
+export const MiniPager = ({
+  pager,
+  noun,
+  className,
+}: {
+  pager: Pager<Entry>;
+  noun: string;
+  className: string;
+}) =>
+  pager.hasPager ? (
+    <span className={`mini-pager ${className}`}>
+      <button
+        type="button"
+        aria-label={`Previous ${noun}`}
+        onClick={pager.prev}
+        disabled={pager.atStart}
+      >
+        <Icon d={PATHS.left} size={14} width={2.4} />
+      </button>
+      <span>{pager.pageLabel}</span>
+      <button
+        type="button"
+        aria-label={`Next ${noun}`}
+        onClick={pager.next}
+        disabled={pager.atEnd}
+      >
+        <Icon d={PATHS.right} size={14} width={2.4} />
+      </button>
     </span>
   ) : null;

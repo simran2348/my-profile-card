@@ -26,6 +26,8 @@ export const PATHS = {
   note: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
   sound: 'M3 9h4l5-4v14l-5-4H3zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10',
   muted: 'M3 9h4l5-4v14l-5-4H3zM16 9.5l5 5M21 9.5l-5 5',
+  /** Two arrows turning round: the flip button. */
+  flip: 'M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4',
 } satisfies Record<string, string>;
 
 // Filled shapes for particles and stickers.

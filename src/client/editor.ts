@@ -205,9 +205,13 @@ const collectEdit = async (profile: Profile): Promise<unknown> => {
       value: 'removeSocial',
       show: profile.socials.length > 0,
     },
-    { label: 'Add a subreddit', value: 'addCommunity', show: true },
     {
-      label: 'Remove a subreddit',
+      label: 'Add a community you moderate',
+      value: 'addCommunity',
+      show: true,
+    },
+    {
+      label: 'Remove a community',
       value: 'removeCommunity',
       show: profile.communities.length > 0,
     },
@@ -537,26 +541,24 @@ const collectEdit = async (profile: Profile): Promise<unknown> => {
     }
     case 'addCommunity': {
       const values = await ask(
-        'Add a subreddit',
+        'Add a community you moderate',
         [
           {
             type: 'string',
             name: 'name',
             label: 'Subreddit',
             required: true,
-            helpText: 'Like r/devvit',
+            helpText:
+              'Like r/devvit. It shows on the front of the card, under “Communities I moderate”.',
           },
-          { type: 'string', name: 'desc', label: 'What it’s about (optional)' },
         ],
         { acceptLabel: 'Add' }
       );
-      return (
-        values && { op: 'addCommunity', name: values.name, desc: values.desc }
-      );
+      return values && { op: 'addCommunity', name: values.name, desc: '' };
     }
     case 'removeCommunity': {
       const values = await ask(
-        'Remove a subreddit',
+        'Remove a community',
         [
           {
             type: 'select',

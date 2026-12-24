@@ -47,10 +47,6 @@
   --f: #9bf6ff;
   --fs: rgba(155, 246, 255, 0.4);
 }
-.sb .f-links {
-  --f: #bdb2ff;
-  --fs: rgba(189, 178, 255, 0.4);
-}
 
 .sb-fx {
   z-index: 3;
@@ -147,22 +143,46 @@
   animation: sb-draw 0.3s ease-out 1.3s backwards;
 }
 
-.sb-card {
-  position: relative;
+/* Both sides are the same fixed size, whatever the card holds. */
+.sb-flip {
   z-index: 2;
   width: 440px;
+  height: 476px;
+  transform: translateX(var(--sb-shift));
+}
+.is-mobile .sb-flip {
+  transform: none;
+  width: calc(100% - 32px);
+  max-width: 440px;
+}
+.sb-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   padding: 18px;
   border-radius: 6px;
   background: #fffdf7;
   box-shadow:
     0 2px 0 #e2d6c0,
     0 18px 40px rgba(80, 60, 30, 0.2);
-  transform: translateX(var(--sb-shift)) rotate(-0.6deg);
-}
-.is-mobile .sb-card {
   transform: rotate(-0.6deg);
-  width: calc(100% - 32px);
-  max-width: 440px;
+}
+.sb-card > * {
+  flex: none;
+}
+.sb-card > .sb-detail,
+.sb-card > .sb-folder {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* The doodle points at the photo, which is on the front. */
+.sb-doodle {
+  transition: opacity 0.3s;
+}
+.sb.is-flipped .sb-doodle {
+  opacity: 0;
 }
 /* The header, with the owner's banner behind it under a paper fade. */
 .sb-head {
@@ -270,6 +290,7 @@
     cursive;
 }
 .sb-handle {
+  margin-top: 2px;
   font-size: 13px;
   line-height: 18px;
   font-weight: 600;
@@ -324,15 +345,47 @@
   background: #ffadc7;
   transform: rotate(-1deg);
 }
-.sb-bio {
-  margin: 4px 0 0;
+.sb-id-text > .sb-facts {
+  margin-top: 4px;
+}
+/* About me on a scrap of ruled notebook paper, red margin and all. */
+.sb-note-paper {
+  position: relative;
+  margin-top: 12px;
+  padding: 5px 10px 6px 30px;
+  border-radius: 2px;
+  background-color: #fbfaf4;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0) 21px,
+      #ff9b9b 21px,
+      #ff9b9b 22.5px,
+      rgba(0, 0, 0, 0) 22.5px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0) 0 17px,
+      #bcd0ee 17px 18px
+    );
+  /* One ruled line under each 18px line of text. */
+  background-position:
+    0 0,
+    0 5px;
+  box-shadow:
+    0 1px 3px rgba(80, 60, 30, 0.22),
+    inset 0 0 0 1px #ece4d2;
+  transform: rotate(0.5deg);
+}
+.sb-note-paper > p {
+  margin: 0;
   font-size: 13px;
   line-height: 18px;
 }
 
 .sb-song {
   margin-top: 12px;
-  height: 48px;
+  height: 50px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -358,6 +411,20 @@
   font-size: 12px;
   line-height: 16px;
   color: #5f5a52;
+}
+/* Progress as a strip of washi tape filling a pencilled track. */
+.sb-prog {
+  margin-top: 3px;
+  height: 7px;
+  border: 1.5px solid #2b2a33;
+  border-radius: 4px;
+  background: #fffdf7;
+  overflow: hidden;
+}
+.sb-prog > div {
+  height: 100%;
+  width: 38%;
+  background: repeating-linear-gradient(45deg, #ff6b6b 0 4px, #ffd6a5 4px 8px);
 }
 .sb-note {
   font:
@@ -436,7 +503,7 @@
   height: 42px;
 }
 .sb-folder {
-  height: 166px;
+  min-height: 0;
   padding: 6px;
   border: 1.5px solid #2b2a33;
   border-radius: 0 0 10px 10px;
@@ -446,14 +513,16 @@
   gap: 5px;
 }
 .sb-socials {
+  margin-top: 12px;
   display: flex;
   gap: 6px;
 }
 .sb-social,
 .sb-more {
-  width: 44px;
-  height: 44px;
-  flex: none;
+  width: 40px;
+  min-width: 34px;
+  height: 40px;
+  flex: 0 1 40px;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -527,13 +596,6 @@
   text-decoration: underline wavy #ff6b6b;
   text-underline-offset: 3px;
 }
-.sb-empty {
-  margin: 12px 4px;
-  font:
-    700 20px Caveat,
-    cursive;
-  color: #5f5a52;
-}
 .sb-foot {
   margin-top: 6px;
   height: 44px;
@@ -572,7 +634,6 @@
 
 .sb-detail {
   margin-top: 10px;
-  height: 260px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -600,8 +661,8 @@
 }
 .sb-photo {
   position: relative;
-  height: 104px;
-  flex: none;
+  flex: 1 1 auto;
+  min-height: 104px;
   padding: 6px;
   background: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
@@ -620,7 +681,7 @@
 }
 .sb-photo-inner {
   position: relative;
-  height: 92px;
+  height: 100%;
   overflow: hidden;
   background: var(--soft);
   display: flex;
@@ -782,4 +843,80 @@
 
 .sb-mute {
   color: #2b2a33;
+}
+
+/* Communities I moderate, under a handwritten heading. */
+.sb-mods {
+  margin-top: 10px;
+}
+.sb-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  font:
+    700 20px/24px Caveat,
+    cursive;
+  color: #2b2a33;
+}
+.sb-mini {
+  color: #2b2a33;
+}
+.sb-mini > span {
+  font-family: Nunito, system-ui, sans-serif;
+}
+.sb-mod {
+  margin-top: 6px;
+  height: 36px;
+}
+.sb-mod .sb-row-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* The back: whose stuff it is, in handwriting. */
+.sb-back-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.sb-name-sm {
+  min-width: 0;
+  margin: -6px 0;
+  font-size: 30px;
+  line-height: 44px;
+}
+.sb-back-sub {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5f5a52;
+}
+
+/* The flip button: a paper tag pinned to the bottom-right of both sides. */
+.sb-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+.sb-foot + .sb-footer,
+.sb-detail + .sb-footer {
+  margin-top: 0;
+}
+.sb-flip-btn {
+  height: 28px;
+  border: 1.5px solid #2b2a33;
+  border-radius: 4px 14px 14px 4px;
+  background: #ffd23f;
+  color: #2b2a33;
+  font:
+    700 18px/20px Caveat,
+    cursive;
+  box-shadow: 2px 2px 0 #2b2a33;
+  transform: rotate(-1.5deg);
+}
+.sb-flip-btn:hover {
+  background: #ffe066;
 }

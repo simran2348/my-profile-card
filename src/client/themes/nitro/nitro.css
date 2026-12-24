@@ -28,18 +28,24 @@
   animation: nt-rise linear infinite;
 }
 
+/* Both sides are the same fixed size, whatever the card holds. */
+.nt-flip {
+  width: 440px;
+  height: 476px;
+  z-index: 2;
+}
+.is-mobile .nt-flip {
+  width: calc(100% - 24px);
+  max-width: 440px;
+}
 .nt-frame {
   position: relative;
-  width: 440px;
+  width: 100%;
+  height: 100%;
   padding: 2px;
   border-radius: 18px;
   overflow: hidden;
-  z-index: 2;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-}
-.is-mobile .nt-frame {
-  width: calc(100% - 24px);
-  max-width: 440px;
 }
 .nt-ring {
   position: absolute;
@@ -60,9 +66,30 @@
 }
 .nt-card {
   position: relative;
+  height: 100%;
   border-radius: 16px;
   background: #17181d;
   overflow: hidden;
+}
+.nt-back-card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The flip button sits on the banner's bottom-right corner, in the same
+   place on both sides. */
+.nt-flip-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  z-index: 2;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(13, 14, 18, 0.62);
+  color: #ffffff;
+  backdrop-filter: blur(6px);
+}
+.nt-flip-btn:hover {
+  background: rgba(13, 14, 18, 0.8);
 }
 
 .nt-banner {
@@ -153,11 +180,17 @@
 }
 
 .nt-body {
-  padding: 8px 14px 8px;
+  padding: 10px 14px 8px;
 }
 .nt-id {
   margin-left: 98px;
   min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.nt-id > .nt-facts {
+  margin-top: 0;
 }
 /* Shiny Discord-style badges for pronouns, age and gender. */
 .nt-facts {
@@ -242,26 +275,70 @@
     transform: translateX(130%);
   }
 }
+/* The display name in the border's colours, flowing at the ring's pace. */
 .nt-name {
   font:
     700 22px/26px 'Space Grotesk',
     Inter,
     sans-serif;
+  /* One purple-to-pink-to-purple cycle across twice the name's width, so
+     every name shows both colours; it slides one cycle and starts over. */
+  background: linear-gradient(
+    90deg,
+    #8b7bff 0%,
+    #c06cff 25%,
+    #ff6fa3 50%,
+    #c06cff 75%,
+    #8b7bff 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(139, 123, 255, 0.35));
+  animation: nt-name-flow 6s linear infinite;
+}
+@keyframes nt-name-flow {
+  to {
+    background-position: -200% 0;
+  }
+}
+.nt-name-sm {
+  font-size: 18px;
+  line-height: 22px;
 }
 .nt-handle {
   font-size: 13px;
   line-height: 18px;
   color: #a3a6b1;
 }
+/* Section headings, Discord style: small capitals. */
+.nt-label {
+  margin: 0;
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a3a6b1;
+}
+/* "About me": a quiet box with an accent edge. */
+.nt-about {
+  margin-top: 12px;
+  padding: 7px 12px 7px;
+  border-radius: 10px;
+  background: #1f2027;
+  box-shadow: inset 3px 0 0 #8b7bff;
+}
 .nt-bio {
-  margin: 8px 0 0;
+  margin: 3px 0 0;
   font-size: 13px;
   line-height: 18px;
   color: #dcdde3;
 }
 
 .nt-song {
-  margin-top: 8px;
+  margin-top: 10px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -356,7 +433,7 @@
 }
 
 .nt-tabs {
-  margin-top: 4px;
+  flex: none;
   display: flex;
   gap: 18px;
   border-bottom: 1px solid #2a2c35;
@@ -380,23 +457,23 @@
 }
 
 .nt-list {
-  margin-top: 6px;
-  height: 146px;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .nt-socials {
+  margin-top: 10px;
   display: flex;
   gap: 8px;
 }
 .nt-social,
 .nt-more {
   /* On the narrowest phones the row of six gives a little, never past the edge. */
-  width: 44px;
-  min-width: 36px;
-  height: 44px;
-  flex: 0 1 44px;
+  width: 40px;
+  min-width: 34px;
+  height: 40px;
+  flex: 0 1 40px;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -424,7 +501,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: 44px;
+  height: 48px;
   flex: none;
   padding: 0 8px 0 10px;
   border: 0;
@@ -467,14 +544,95 @@
   border-radius: 999px;
   color: #17181d;
 }
-.nt-empty {
-  margin: 12px 0 0;
+
+/* Communities I moderate: compact rows, two at a time. */
+.nt-mods {
+  margin-top: 10px;
+}
+.nt-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+}
+.nt-mini {
+  color: #dcdde3;
+}
+.nt-mini > button {
+  background: #262833;
+}
+.nt-mod-rows {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nt-mod {
+  height: 34px;
+  gap: 10px;
+  padding: 0 6px 0 6px;
+}
+.nt-mod .nt-row-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+}
+.nt-mod .nt-row-name {
   font-size: 13px;
-  color: #a3a6b1;
+}
+.nt-mod .nt-cta {
+  padding: 2px 9px;
+}
+
+/* The back: the banner again, then who it belongs to, then the lists. */
+.nt-strip {
+  flex: none;
+}
+.nt-mini-id {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  gap: 10px;
+  margin: -20px 14px 0;
+}
+.nt-mini-av {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 50%;
+  border: 4px solid #17181d;
+  background: #2c2e3a;
+  color: #c9cbd6;
+  font:
+    700 20px 'Space Grotesk',
+    Inter,
+    sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+}
+.nt-mini-text {
+  min-width: 0;
+  padding-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nt-back-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 14px 10px;
+}
+.nt-back-body > .nt-list {
+  flex: 1;
 }
 
 .nt-foot {
-  margin-top: 2px;
+  flex: none;
   height: 36px;
   display: flex;
   align-items: center;
@@ -512,7 +670,8 @@
 }
 
 .nt-detail {
-  height: 234px;
+  flex: 1;
+  min-height: 0;
   padding-top: 0;
   display: flex;
   flex-direction: column;
@@ -541,8 +700,8 @@
 }
 .nt-live {
   position: relative;
-  height: 84px;
-  flex: none;
+  flex: 1 1 auto;
+  min-height: 84px;
   border-radius: 12px;
   background: #0f1015;
   border: 1px solid #2a2c35;

@@ -19,8 +19,12 @@ import {
 import { copyHandle, openUrl } from './links';
 import { useSong, type SongState } from './useSong';
 
-export type ListTab = 'apps' | 'games' | 'tools';
-export type Tab = ListTab | 'links';
+// The card has two sides. The front shows who the owner is: their details,
+// song, socials and the communities they moderate. The back lists their
+// apps, games and tools, one tab per kind, and only exists when there are
+// some.
+
+export type Tab = 'apps' | 'games' | 'tools';
 export type EntryKind = ItemKind | 'community';
 
 /** One row in a list: an app, game, tool or subreddit, ready to render. */
@@ -72,9 +76,9 @@ export type TabInfo = {
 };
 
 export type CardState = {
+  /** The back's tabs: only kinds that have something in them. */
   tabs: TabInfo[];
   tab: Tab;
-  isLinks: boolean;
   rows: Pager<Entry>;
   socials: {
     all: SocialEntry[];
@@ -84,7 +88,8 @@ export type CardState = {
     moreAria: string;
     cycle: () => void;
   };
-  communities: Entry[];
+  /** The front's communities, a page at a time. */
+  communities: Pager<Entry>;
   detail: Entry | null;
   openEntry: (entry: Entry) => void;
   back: () => void;
@@ -92,32 +97,35 @@ export type CardState = {
   activate: (entry: Entry) => void;
   song: SongState | null;
   effects: boolean;
+  /** Whether there's a back to flip to (any apps, games or tools). */
+  canFlip: boolean;
+  flipped: boolean;
+  flip: () => void;
+  /** What the back holds, for the front's flip button: "Apps & games". */
+  backLabel: string;
 };
 
 export type CardOptions = {
   pageSize?: number;
-  linkPageSize?: number;
+  communityPageSize?: number;
   socialPageSize?: number;
-  /** Holo keeps its links on the back of the card instead of in a tab. */
-  linksTab?: boolean;
 };
 
 export const TAB_LABELS: Record<Tab, string> = {
   apps: 'Apps',
   games: 'Games',
   tools: 'Tools',
-  links: 'Links',
 };
 
 const NOUNS: Record<Tab, Noun> = {
   apps: { one: 'app', many: 'apps' },
   games: { one: 'game', many: 'games' },
   tools: { one: 'tool', many: 'tools' },
-  links: { one: 'community', many: 'communities' },
 };
+const COMMUNITY_NOUN: Noun = { one: 'community', many: 'communities' };
 
-const LIST_TABS: readonly ListTab[] = ['apps', 'games', 'tools'];
-const TAB_KIND: Record<ListTab, ItemKind> = {
+const TABS: readonly Tab[] = ['apps', 'games', 'tools'];
+const TAB_KIND: Record<Tab, ItemKind> = {
   apps: 'app',
   games: 'game',
   tools: 'tool',
@@ -186,7 +194,25 @@ const socialEntry = (social: Social): SocialEntry => {
   };
 };
 
-type View = { tab: Tab; page: number; socialPage: number; open: string | null };
+type View = {
+  tab: Tab;
+  page: number;
+  communityPage: number;
+  socialPage: number;
+  open: string | null;
+  flipped: boolean;
+};
+
+/** "Apps", "Apps & games", or "Apps & more" when all three kinds are there. */
+const backLabelFor = (tabs: readonly Tab[]): string => {
+  const [first, second] = tabs;
+  if (!first) return '';
+  if (!second) return TAB_LABELS[first];
+  if (tabs.length === 2) {
+    return `${TAB_LABELS[first]} & ${TAB_LABELS[second].toLowerCase()}`;
+  }
+  return `${TAB_LABELS[first]} & more`;
+};
 
 /** Builds a pager over `list`, with its page stored by the caller. */
 export const makePager = <T>(
@@ -212,33 +238,18 @@ export const makePager = <T>(
   };
 };
 
-/** A standalone pager, for lists outside the tabs (Holo's card back). */
-export const usePager = <T>(
-  list: readonly T[],
-  size: number,
-  noun: Noun
-): Pager<T> => {
-  const [page, setPage] = useState(0);
-  return makePager(list, size, page, noun, setPage);
-};
-
-export const COMMUNITY_NOUN = NOUNS.links;
-
 export const useCard = (
   profile: Profile,
   options: CardOptions = {}
 ): CardState => {
-  const {
-    pageSize = 3,
-    linkPageSize = 2,
-    socialPageSize = 5,
-    linksTab = true,
-  } = options;
+  const { pageSize = 3, communityPageSize = 2, socialPageSize = 5 } = options;
   const [view, setView] = useState<View>({
     tab: 'apps',
     page: 0,
+    communityPage: 0,
     socialPage: 0,
     open: null,
+    flipped: false,
   });
   const song = useSong(profile.song);
 
@@ -253,7 +264,7 @@ export const useCard = (
       tools: profile.items
         .filter((item) => item.kind === TAB_KIND.tools)
         .map(itemEntry),
-      links: profile.communities.map(communityEntry),
+      communities: profile.communities.map(communityEntry),
     }),
     [profile.items, profile.communities]
   );
@@ -262,32 +273,32 @@ export const useCard = (
     [profile.socials]
   );
 
-  // Only kinds with something in them get a tab.
-  const tabIds: Tab[] = LIST_TABS.filter((id) => entries[id].length > 0);
-  if (linksTab && (entries.links.length > 0 || socials.length > 0))
-    tabIds.push('links');
-  if (tabIds.length === 0) tabIds.push('apps');
+  // Only kinds with something in them get a tab; no tabs means no back.
+  const tabIds = TABS.filter((id) => entries[id].length > 0);
+  const canFlip = tabIds.length > 0;
   const tab = tabIds.includes(view.tab) ? view.tab : (tabIds[0] ?? 'apps');
+  const flipped = canFlip && view.flipped;
 
-  const list = entries[tab];
   const rows = makePager(
-    list,
-    tab === 'links' ? linkPageSize : pageSize,
+    entries[tab],
+    pageSize,
     view.page,
     NOUNS[tab],
     (page) => setView((current) => ({ ...current, page }))
+  );
+  const communities = makePager(
+    entries.communities,
+    communityPageSize,
+    view.communityPage,
+    COMMUNITY_NOUN,
+    (communityPage) => setView((current) => ({ ...current, communityPage }))
   );
 
   const socialPages = pageCount(socials.length, socialPageSize);
   const socialPage = clampPage(view.socialPage, socials.length, socialPageSize);
   const socialsLeft = socials.length - (socialPage + 1) * socialPageSize;
 
-  const all = [
-    ...entries.apps,
-    ...entries.games,
-    ...entries.tools,
-    ...entries.links,
-  ];
+  const all = [...entries.apps, ...entries.games, ...entries.tools];
   const detail = all.find((entry) => entry.id === view.open) ?? null;
 
   return {
@@ -299,7 +310,6 @@ export const useCard = (
         setView((current) => ({ ...current, tab: id, page: 0, open: null })),
     })),
     tab,
-    isLinks: tab === 'links',
     rows,
     socials: {
       all: socials,
@@ -316,7 +326,7 @@ export const useCard = (
           socialPage: (socialPage + 1) % socialPages,
         })),
     },
-    communities: entries.links,
+    communities,
     detail,
     openEntry: (entry) =>
       setView((current) => ({ ...current, open: entry.id })),
@@ -324,6 +334,16 @@ export const useCard = (
     activate: (entry) => openUrl(entry.url),
     song,
     effects: profile.effects,
+    canFlip,
+    flipped,
+    // Turning over closes any open item, so the back starts on its list.
+    flip: () =>
+      setView((current) => ({
+        ...current,
+        flipped: !current.flipped,
+        open: null,
+      })),
+    backLabel: backLabelFor(tabIds),
   };
 };
 

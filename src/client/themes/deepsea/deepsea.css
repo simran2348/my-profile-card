@@ -64,10 +64,22 @@
   z-index: 3;
 }
 
-.ds-card {
-  position: relative;
+/* Both sides are the same fixed size, whatever the card holds. */
+.ds-flip {
   z-index: 2;
   width: 440px;
+  height: 476px;
+}
+.is-mobile .ds-flip {
+  width: calc(100% - 32px);
+  max-width: 440px;
+}
+.ds-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   padding: 16px;
   border-radius: 20px;
   background: rgba(8, 40, 74, 0.78);
@@ -77,9 +89,12 @@
     0 20px 60px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
-.is-mobile .ds-card {
-  width: calc(100% - 32px);
-  max-width: 440px;
+.ds-card > * {
+  flex: none;
+}
+.ds-card > .ds-detail {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 /* The header, with the owner's banner behind it under deep water. */
 .ds-head {
@@ -176,12 +191,31 @@
   min-width: 0;
   flex: 1;
 }
+/* The display name glows like something bioluminescent, slowly
+   brightening and dimming. */
 .ds-name {
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 23px;
+  line-height: 30px;
   font-weight: 700;
+  color: #d9fbff;
+  text-shadow:
+    0 0 6px rgba(94, 234, 255, 0.75),
+    0 0 18px rgba(94, 234, 255, 0.35);
+  animation: ds-glow 4s ease-in-out infinite;
+}
+@keyframes ds-glow {
+  50% {
+    text-shadow:
+      0 0 9px rgba(94, 234, 255, 0.95),
+      0 0 26px rgba(94, 234, 255, 0.55);
+  }
+}
+.ds-name-sm {
+  font-size: 19px;
+  line-height: 26px;
 }
 .ds-handle {
+  margin-top: 2px;
   font-size: 13px;
   line-height: 18px;
   color: #9cc3dc;
@@ -266,8 +300,49 @@
     transform: translateY(-1.5px);
   }
 }
-.ds-bio {
-  margin: 10px 0 0;
+.ds-id-text > .ds-facts {
+  margin-top: 4px;
+}
+/* About me on a pane of frosted glass, with two bubbles caught on it. */
+.ds-glass {
+  position: relative;
+  margin-top: 12px;
+  padding: 8px 26px 8px 12px;
+  border-radius: 14px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.04)
+  );
+  border: 1px solid rgba(150, 230, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.ds-glass::before,
+.ds-glass::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid rgba(190, 240, 255, 0.6);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 255, 255, 0.55) 0 18%,
+    rgba(255, 255, 255, 0) 32%
+  );
+}
+.ds-glass::before {
+  right: 8px;
+  top: 7px;
+  width: 10px;
+  height: 10px;
+}
+.ds-glass::after {
+  right: 14px;
+  top: 20px;
+  width: 6px;
+  height: 6px;
+}
+.ds-glass > p {
+  margin: 0;
   font-size: 13px;
   line-height: 18px;
   color: #d4ecfa;
@@ -408,21 +483,22 @@
   color: #04223f;
 }
 .ds-list {
-  margin-top: 8px;
-  height: 156px;
+  margin-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 .ds-socials {
+  margin-top: 10px;
   display: flex;
   gap: 8px;
 }
 .ds-social,
 .ds-more {
-  width: 44px;
-  height: 44px;
-  flex: none;
+  width: 40px;
+  min-width: 34px;
+  height: 40px;
+  flex: 0 1 40px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -497,13 +573,8 @@
   background: var(--t);
   color: #04223f;
 }
-.ds-empty {
-  margin: 12px 0 0;
-  font-size: 13px;
-  color: #9cc3dc;
-}
 .ds-foot {
-  margin-top: 6px;
+  margin-top: auto;
   height: 44px;
   display: flex;
   align-items: center;
@@ -527,7 +598,6 @@
 
 .ds-detail {
   margin-top: 8px;
-  height: 258px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -555,8 +625,8 @@
 }
 .ds-live {
   position: relative;
-  height: 102px;
-  flex: none;
+  flex: 1 1 auto;
+  min-height: 102px;
   border-radius: 14px;
   background: #021428;
   border: 1px solid rgba(120, 220, 255, 0.25);
@@ -769,4 +839,57 @@
 
 .ds-mute {
   color: #5fd3f3;
+}
+
+/* Communities I moderate. */
+.ds-mods {
+  margin-top: 10px;
+}
+.ds-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7fe3ff;
+}
+.ds-mini {
+  color: #e6f6ff;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.ds-mini > button {
+  background: rgba(255, 255, 255, 0.08);
+}
+.ds-mod {
+  margin-top: 6px;
+  height: 36px;
+}
+.ds-mod .ds-row-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* The flip button: a glassy pill, centred at the bottom of both sides. */
+.ds-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  justify-content: center;
+}
+.ds-foot + .ds-footer,
+.ds-detail + .ds-footer {
+  margin-top: 0;
+}
+.ds-flip-btn {
+  border: 1px solid rgba(150, 230, 255, 0.45);
+  background: rgba(255, 255, 255, 0.1);
+  color: #e6f6ff;
+}
+.ds-flip-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
 }

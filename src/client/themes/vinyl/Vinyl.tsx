@@ -6,7 +6,17 @@ import '@fontsource/inter/latin-700.css';
 import './vinyl.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts, MuteButton, Tags } from '../../card/parts';
+import type { Profile } from '../../../shared/profile';
+import {
+  Avatar,
+  BannerMedia,
+  Facts,
+  FlipButton,
+  FlipCard,
+  MiniPager,
+  MuteButton,
+  Tags,
+} from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   handleLine,
@@ -23,8 +33,9 @@ const SIDE: Record<Tab, string> = {
   apps: 'A',
   games: 'B',
   tools: 'C',
-  links: 'D',
 };
+/** Tracks per page on the back. */
+const PAGE = 4;
 const NOTE = 'M10 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3zM10 18V4l7 3';
 const NOTES =
   'M9 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3zM21 16a3 3 0 1 1-3-3a3 3 0 0 1 3 3zM9 18V5l12-2v13';
@@ -79,7 +90,7 @@ const Song = ({ song }: { song: SongState }) => (
 
 const List = ({ card }: { card: CardState }) => {
   const side = SIDE[card.tab];
-  const first = card.rows.page * (card.isLinks ? 2 : 3);
+  const first = card.rows.page * PAGE;
   return (
     <>
       <div className="vi-tabs" role="tablist">
@@ -96,30 +107,6 @@ const List = ({ card }: { card: CardState }) => {
         ))}
       </div>
       <div className="vi-list">
-        {card.isLinks && card.socials.all.length > 0 && (
-          <div className="vi-socials">
-            {card.socials.visible.map((social) => (
-              <button
-                key={social.id}
-                className="vi-social"
-                aria-label={social.aria}
-                title={social.aria}
-                onClick={social.open}
-              >
-                <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
-              </button>
-            ))}
-            {card.socials.hasMore && (
-              <button
-                className="vi-more"
-                aria-label={card.socials.moreAria}
-                onClick={card.socials.cycle}
-              >
-                {card.socials.moreLabel}
-              </button>
-            )}
-          </div>
-        )}
         {card.rows.items.map((entry, i) => (
           <button
             key={entry.id}
@@ -137,9 +124,6 @@ const List = ({ card }: { card: CardState }) => {
             <span className="vi-row-cta">{entry.cta}</span>
           </button>
         ))}
-        {card.rows.items.length === 0 && !card.isLinks && (
-          <p className="vi-empty">This side is blank for now.</p>
-        )}
       </div>
       <div className="vi-foot">
         <span className="vi-count">
@@ -236,8 +220,175 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
   </div>
 );
 
+const Front = ({
+  profile,
+  card,
+  spinning,
+  run,
+}: {
+  profile: Profile;
+  card: CardState;
+  spinning: boolean;
+  run: 'running' | 'paused';
+}) => (
+  <div className="vi-card">
+    <div className="vi-head">
+      {profile.banner && (
+        <div className="head-clip" aria-hidden>
+          <BannerMedia banner={profile.banner} className="vi-banner" />
+          <div className="vi-banner-shade" />
+        </div>
+      )}
+      <div className="vi-id">
+        <div className="vi-deck">
+          <div className="vi-record" style={{ animationPlayState: run }}>
+            <Avatar
+              className="vi-label"
+              src={profile.avatar}
+              name={profile.displayName}
+            />
+          </div>
+          <div className="vi-sheen" aria-hidden />
+          <svg
+            className="vi-arm"
+            width="60"
+            height="80"
+            viewBox="0 0 60 80"
+            style={{ transform: `rotate(${spinning ? 0 : -24}deg)` }}
+            aria-hidden
+          >
+            <circle
+              cx="48"
+              cy="10"
+              r="8"
+              fill="#3a2a1f"
+              stroke="#c4ad97"
+              strokeWidth="2"
+            />
+            <path
+              d="M48 10L40 46 22 66"
+              fill="none"
+              stroke="#c4ad97"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <rect
+              x="14"
+              y="62"
+              width="14"
+              height="9"
+              rx="2"
+              transform="rotate(-40 21 66)"
+              fill="#f4a259"
+            />
+          </svg>
+        </div>
+        <div className="vi-id-text">
+          <div className="vi-name ellipsis">{profile.displayName}</div>
+          <div className="vi-handle ellipsis">{handleLine(profile)}</div>
+          <Facts facts={profileFacts(profile)} className="vi-facts" />
+        </div>
+      </div>
+    </div>
+    {profile.bio && (
+      <figure className="vi-liner" aria-label="About me">
+        <span className="vi-quote vi-quote-open" aria-hidden>
+          &ldquo;
+        </span>
+        <p className="clamp-2">{profile.bio}</p>
+        <span className="vi-quote vi-quote-close" aria-hidden>
+          &rdquo;
+        </span>
+      </figure>
+    )}
+
+    {card.song && <Song song={card.song} />}
+    {card.socials.all.length > 0 && (
+      <div className="vi-socials">
+        {card.socials.visible.map((social) => (
+          <button
+            key={social.id}
+            className="vi-social"
+            aria-label={social.aria}
+            title={social.aria}
+            onClick={social.open}
+          >
+            <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+          </button>
+        ))}
+        {card.socials.hasMore && (
+          <button
+            className="vi-more"
+            aria-label={card.socials.moreAria}
+            onClick={card.socials.cycle}
+          >
+            {card.socials.moreLabel}
+          </button>
+        )}
+      </div>
+    )}
+    {card.communities.items.length > 0 && (
+      <section className="vi-mods" aria-label="Communities I moderate">
+        <div className="vi-sec-head">
+          <span>Communities I moderate</span>
+          <MiniPager
+            pager={card.communities}
+            noun="communities"
+            className="vi-mini"
+          />
+        </div>
+        {card.communities.items.map((entry) => (
+          <button
+            key={entry.id}
+            className="vi-row vi-mod k-community"
+            onClick={() => card.activate(entry)}
+          >
+            <span className="vi-track" aria-hidden>
+              <Icon d={ENTRY_ICON.community} size={16} width={2} />
+            </span>
+            <span className="vi-row-text">
+              <span className="vi-row-name ellipsis">{entry.name}</span>
+            </span>
+            <span className="vi-row-cta">{entry.cta}</span>
+          </button>
+        ))}
+      </section>
+    )}
+    <div className="vi-footer">
+      <FlipButton card={card} side="front" className="vi-flip-btn" />
+    </div>
+  </div>
+);
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <div className="vi-card">
+    <div className="vi-back-head">
+      <span className="vi-mini-record" aria-hidden>
+        <Avatar
+          className="vi-mini-label"
+          src={profile.avatar}
+          name={profile.displayName}
+        />
+      </span>
+      <div className="vi-back-text">
+        <div className="vi-name vi-name-sm ellipsis">{profile.displayName}</div>
+        <div className="vi-handle ellipsis">{card.backLabel}</div>
+      </div>
+    </div>
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+    <div className="vi-footer">
+      <FlipButton card={card} side="back" className="vi-flip-btn" />
+    </div>
+  </div>
+);
+
 export const Vinyl = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile);
+  const card = useCard(profile, { pageSize: PAGE });
   // The record only turns while a song is playing.
   const spinning = card.song?.playing ?? false;
   const run = spinning ? 'running' : 'paused';
@@ -289,75 +440,14 @@ export const Vinyl = ({ profile, mobile }: ThemeProps) => {
         </div>
       )}
 
-      <div className="vi-card">
-        <div className="vi-head">
-          {profile.banner && (
-            <div className="head-clip" aria-hidden>
-              <BannerMedia banner={profile.banner} className="vi-banner" />
-              <div className="vi-banner-shade" />
-            </div>
-          )}
-          <div className="vi-id">
-            <div className="vi-deck">
-              <div className="vi-record" style={{ animationPlayState: run }}>
-                <Avatar
-                  className="vi-label"
-                  src={profile.avatar}
-                  name={profile.displayName}
-                />
-              </div>
-              <div className="vi-sheen" aria-hidden />
-              <svg
-                className="vi-arm"
-                width="60"
-                height="80"
-                viewBox="0 0 60 80"
-                style={{ transform: `rotate(${spinning ? 0 : -24}deg)` }}
-                aria-hidden
-              >
-                <circle
-                  cx="48"
-                  cy="10"
-                  r="8"
-                  fill="#3a2a1f"
-                  stroke="#c4ad97"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M48 10L40 46 22 66"
-                  fill="none"
-                  stroke="#c4ad97"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <rect
-                  x="14"
-                  y="62"
-                  width="14"
-                  height="9"
-                  rx="2"
-                  transform="rotate(-40 21 66)"
-                  fill="#f4a259"
-                />
-              </svg>
-            </div>
-            <div className="vi-id-text">
-              <div className="vi-name ellipsis">{profile.displayName}</div>
-              <div className="vi-handle ellipsis">{handleLine(profile)}</div>
-              <Facts facts={profileFacts(profile)} className="vi-facts" />
-              {profile.bio && <p className="vi-bio clamp-3">{profile.bio}</p>}
-            </div>
-          </div>
-        </div>
-
-        {card.song && <Song song={card.song} />}
-        {card.detail ? (
-          <Detail entry={card.detail} card={card} />
-        ) : (
-          <List card={card} />
-        )}
-      </div>
+      <FlipCard
+        className="vi-flip"
+        flipped={card.flipped}
+        front={
+          <Front profile={profile} card={card} spinning={spinning} run={run} />
+        }
+        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+      />
     </div>
   );
 };

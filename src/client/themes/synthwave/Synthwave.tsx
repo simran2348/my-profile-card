@@ -10,11 +10,14 @@ import {
   BannerMedia,
   Eq,
   Facts,
+  FlipButton,
+  FlipCard,
+  MiniPager,
   MuteButton,
   Snoo,
   Tags,
 } from '../../card/parts';
-import { isRedditAvatar } from '../../../shared/profile';
+import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   handleLine,
@@ -101,30 +104,6 @@ const List = ({ card }: { card: CardState }) => (
       ))}
     </div>
     <div className="sw-list">
-      {card.isLinks && card.socials.all.length > 0 && (
-        <div className="sw-socials">
-          {card.socials.visible.map((social) => (
-            <button
-              key={social.id}
-              className="sw-social"
-              aria-label={social.aria}
-              title={social.aria}
-              onClick={social.open}
-            >
-              <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
-            </button>
-          ))}
-          {card.socials.hasMore && (
-            <button
-              className="sw-more"
-              aria-label={card.socials.moreAria}
-              onClick={card.socials.cycle}
-            >
-              {card.socials.moreLabel}
-            </button>
-          )}
-        </div>
-      )}
       {card.rows.items.map((entry) => (
         <button
           key={entry.id}
@@ -141,9 +120,6 @@ const List = ({ card }: { card: CardState }) => (
           <span className="sw-row-cta">{entry.cta.toUpperCase()} ›</span>
         </button>
       ))}
-      {card.rows.items.length === 0 && !card.isLinks && (
-        <p className="sw-empty">Nothing here yet.</p>
-      )}
     </div>
     <div className="sw-foot">
       <span className="sw-count">{card.rows.countLabel}</span>
@@ -240,9 +216,129 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
   </div>
 );
 
-export const Synthwave = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile);
+const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
   const facts = profileFacts(profile);
+  return (
+    <div className="sw-card">
+      <div className="sw-neon" aria-hidden />
+      <div className="sw-head">
+        {profile.banner && (
+          <div className="head-clip" aria-hidden>
+            <BannerMedia banner={profile.banner} className="sw-banner" />
+            <div className="sw-banner-shade" />
+          </div>
+        )}
+        <div className="sw-id">
+          {isRedditAvatar(profile.avatar) ? (
+            <Snoo className="sw-snoo" src={profile.avatar} />
+          ) : (
+            <div className="sw-ring">
+              <Avatar
+                className="sw-avatar"
+                src={profile.avatar}
+                name={profile.displayName}
+              />
+            </div>
+          )}
+          <div className="sw-id-text">
+            <div className="sw-name ellipsis">
+              {profile.displayName.toUpperCase()}
+            </div>
+            <div className="sw-handle ellipsis">{handleLine(profile)}</div>
+            {facts.length > 0 && (
+              <div className="sw-tags">
+                <Facts facts={facts} className="sw-facts" />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      {profile.bio && (
+        <div className="sw-about" aria-label="About me">
+          <p className="clamp-2">{profile.bio}</p>
+        </div>
+      )}
+      {card.song && <Song song={card.song} />}
+      {card.socials.all.length > 0 && (
+        <div className="sw-socials">
+          {card.socials.visible.map((social) => (
+            <button
+              key={social.id}
+              className="sw-social"
+              aria-label={social.aria}
+              title={social.aria}
+              onClick={social.open}
+            >
+              <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+            </button>
+          ))}
+          {card.socials.hasMore && (
+            <button
+              className="sw-more"
+              aria-label={card.socials.moreAria}
+              onClick={card.socials.cycle}
+            >
+              {card.socials.moreLabel}
+            </button>
+          )}
+        </div>
+      )}
+      {card.communities.items.length > 0 && (
+        <section className="sw-mods" aria-label="Communities I moderate">
+          <div className="sw-sec-head">
+            <span>MODERATOR OF</span>
+            <MiniPager
+              pager={card.communities}
+              noun="communities"
+              className="sw-mini"
+            />
+          </div>
+          {card.communities.items.map((entry) => (
+            <button
+              key={entry.id}
+              className="sw-row sw-mod k-community"
+              onClick={() => card.activate(entry)}
+            >
+              <span className="sw-row-icon" aria-hidden>
+                <Icon d={ENTRY_ICON.community} size={16} width={2} />
+              </span>
+              <span className="sw-row-text">
+                <span className="sw-row-name ellipsis">{entry.name}</span>
+              </span>
+              <span className="sw-row-cta">VISIT ›</span>
+            </button>
+          ))}
+        </section>
+      )}
+      <div className="sw-footer">
+        <FlipButton card={card} side="front" className="sw-flip-btn" />
+      </div>
+    </div>
+  );
+};
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <div className="sw-card">
+    <div className="sw-neon" aria-hidden />
+    <div className="sw-back-head">
+      <div className="sw-name sw-name-sm ellipsis">
+        {profile.displayName.toUpperCase()}
+      </div>
+      <div className="sw-handle ellipsis">{card.backLabel}</div>
+    </div>
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+    <div className="sw-footer">
+      <FlipButton card={card} side="back" className="sw-flip-btn" />
+    </div>
+  </div>
+);
+
+export const Synthwave = ({ profile, mobile }: ThemeProps) => {
+  const card = useCard(profile, { pageSize: 4 });
 
   return (
     <div className={`card-board sw${mobile ? ' is-mobile' : ''}`}>
@@ -309,48 +405,12 @@ export const Synthwave = ({ profile, mobile }: ThemeProps) => {
           ))}
       </div>
 
-      <div className="sw-card">
-        <div className="sw-neon" aria-hidden />
-        <div className="sw-head">
-          {profile.banner && (
-            <div className="head-clip" aria-hidden>
-              <BannerMedia banner={profile.banner} className="sw-banner" />
-              <div className="sw-banner-shade" />
-            </div>
-          )}
-          <div className="sw-id">
-            {isRedditAvatar(profile.avatar) ? (
-              <Snoo className="sw-snoo" src={profile.avatar} />
-            ) : (
-              <div className="sw-ring">
-                <Avatar
-                  className="sw-avatar"
-                  src={profile.avatar}
-                  name={profile.displayName}
-                />
-              </div>
-            )}
-            <div className="sw-id-text">
-              <div className="sw-name ellipsis">
-                {profile.displayName.toUpperCase()}
-              </div>
-              <div className="sw-handle ellipsis">{handleLine(profile)}</div>
-              {facts.length > 0 && (
-                <div className="sw-tags">
-                  <Facts facts={facts} className="sw-facts" />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-        {profile.bio && <p className="sw-bio clamp-2">{profile.bio}</p>}
-        {card.song && <Song song={card.song} />}
-        {card.detail ? (
-          <Detail entry={card.detail} card={card} />
-        ) : (
-          <List card={card} />
-        )}
-      </div>
+      <FlipCard
+        className="sw-flip"
+        flipped={card.flipped}
+        front={<Front profile={profile} card={card} />}
+        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+      />
     </div>
   );
 };

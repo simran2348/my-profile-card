@@ -7,11 +7,14 @@ import {
   Avatar,
   BannerMedia,
   Facts,
+  FlipButton,
+  FlipCard,
+  MiniPager,
   MuteButton,
   Snoo,
   Tags,
 } from '../../card/parts';
-import { isRedditAvatar } from '../../../shared/profile';
+import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import {
   profileFacts,
   useCard,
@@ -116,30 +119,6 @@ const List = ({ card }: { card: CardState }) => (
       ))}
     </div>
     <div className="te-list">
-      {card.isLinks && card.socials.all.length > 0 && (
-        <div className="te-socials">
-          {card.socials.visible.map((social) => (
-            <button
-              key={social.id}
-              className="te-social"
-              aria-label={social.aria}
-              title={social.aria}
-              onClick={social.open}
-            >
-              <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
-            </button>
-          ))}
-          {card.socials.hasMore && (
-            <button
-              className="te-more"
-              aria-label={card.socials.moreAria}
-              onClick={card.socials.cycle}
-            >
-              {card.socials.moreLabel === '←' ? '<' : card.socials.moreLabel}
-            </button>
-          )}
-        </div>
-      )}
       {card.rows.items.map((entry) => (
         <button
           key={entry.id}
@@ -158,9 +137,6 @@ const List = ({ card }: { card: CardState }) => (
           </span>
         </button>
       ))}
-      {card.rows.items.length === 0 && !card.isLinks && (
-        <p className="te-empty"># nothing here yet</p>
-      )}
     </div>
     <div className="te-foot">
       <span className="te-count">-- {card.rows.countLabel} --</span>
@@ -251,8 +227,181 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
   </div>
 );
 
+type SideProps = { profile: Profile; card: CardState; user: string };
+
+/** The window's title bar, with a command typed out at the prompt. */
+const TitleBar = ({ user, command }: { user: string; command: string }) => (
+  <div className="te-titlebar">
+    <span className="te-light" style={{ background: '#ff5f56' }} aria-hidden />
+    <span className="te-light" style={{ background: '#ffbd2e' }} aria-hidden />
+    <span className="te-light" style={{ background: '#27c93f' }} aria-hidden />
+    <span className="te-path ellipsis">{user}@reddit:~$ </span>
+    <span className="te-typed">{command}</span>
+    <span className="te-caret" aria-hidden />
+  </div>
+);
+
+/** A tmux-style status line along the bottom, holding the flip button. */
+const StatusBar = ({
+  card,
+  side,
+  mode,
+  path,
+}: {
+  card: CardState;
+  side: 'front' | 'back';
+  mode: string;
+  path: string;
+}) => (
+  <div className="te-status">
+    <span className="te-mode">{mode}</span>
+    <span className="te-status-path ellipsis">{path}</span>
+    <FlipButton card={card} side={side} className="te-flip-btn" />
+  </div>
+);
+
+const Front = ({ profile, card, user }: SideProps) => (
+  <div className="te-window">
+    <div className="te-scan" aria-hidden />
+    <TitleBar user={user} command="whoami" />
+
+    <div className="te-body">
+      <div className="te-head">
+        {profile.banner && (
+          <div className="head-clip" aria-hidden>
+            <BannerMedia banner={profile.banner} className="te-banner" />
+            <div className="te-banner-shade" />
+          </div>
+        )}
+        <div className="te-id">
+          {isRedditAvatar(profile.avatar) ? (
+            <Snoo className="te-snoo" src={profile.avatar} />
+          ) : (
+            <div className="te-frame">
+              <Avatar
+                className="te-avatar"
+                src={profile.avatar}
+                name={profile.displayName}
+              />
+            </div>
+          )}
+          <div className="te-id-text">
+            <div className="te-name">
+              <span className="ellipsis">{profile.displayName}</span>
+              <span className="te-name-cursor" aria-hidden />
+            </div>
+            {profile.username && (
+              <div className="te-dim te-small ellipsis">
+                u/{profile.username}
+              </div>
+            )}
+            <div className="te-small ellipsis">
+              <span className="te-green">● online</span>
+              {profile.status && (
+                <span className="te-dim"> · {profile.status}</span>
+              )}
+            </div>
+            <Facts
+              facts={profileFacts(profile)}
+              className="te-facts"
+              icon={() => null}
+            />
+          </div>
+        </div>
+      </div>
+      {profile.bio && (
+        <div className="te-about" aria-label="About me">
+          <div className="te-about-cmd" aria-hidden>
+            <span className="te-green">$</span> cat about.txt
+          </div>
+          <p className="clamp-2">{profile.bio}</p>
+        </div>
+      )}
+      {card.song && <Song song={card.song} />}
+      {card.socials.all.length > 0 && (
+        <div className="te-socials">
+          {card.socials.visible.map((social) => (
+            <button
+              key={social.id}
+              className="te-social"
+              aria-label={social.aria}
+              title={social.aria}
+              onClick={social.open}
+            >
+              <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+            </button>
+          ))}
+          {card.socials.hasMore && (
+            <button
+              className="te-more"
+              aria-label={card.socials.moreAria}
+              onClick={card.socials.cycle}
+            >
+              {card.socials.moreLabel === '←' ? '<' : card.socials.moreLabel}
+            </button>
+          )}
+        </div>
+      )}
+      {card.communities.items.length > 0 && (
+        <section className="te-mods" aria-label="Communities I moderate">
+          <div className="te-sec-head">
+            <span>
+              <span className="te-green">$</span> ls /r --mod
+            </span>
+            <MiniPager
+              pager={card.communities}
+              noun="communities"
+              className="te-mini"
+            />
+          </div>
+          {card.communities.items.map((entry) => (
+            <button
+              key={entry.id}
+              className="te-row te-mod k-community"
+              onClick={() => card.activate(entry)}
+            >
+              <span className="te-prompt" aria-hidden>
+                &gt;
+              </span>
+              <span className="te-row-text">
+                <span className="te-row-name ellipsis">{entry.name}</span>
+              </span>
+              <span className="te-cmd">cd ↵</span>
+            </button>
+          ))}
+        </section>
+      )}
+    </div>
+    <StatusBar card={card} side="front" mode="PROFILE" path={`~/${user}`} />
+  </div>
+);
+
+const Back = ({ profile, card, user }: SideProps) => (
+  <div className="te-window">
+    <div className="te-scan" aria-hidden />
+    <TitleBar user={user} command="ls -la" />
+    <div className="te-body">
+      <div className="te-back-head ellipsis">
+        <span className="te-name-sm">{profile.displayName}</span>
+        <span className="te-dim"> · {card.backLabel.toLowerCase()}</span>
+      </div>
+      {card.detail ? (
+        <Detail entry={card.detail} card={card} />
+      ) : (
+        <List card={card} />
+      )}
+    </div>
+    <StatusBar
+      card={card}
+      side="back"
+      mode="LS"
+      path={`~/${user}/${card.tab}`}
+    />
+  </div>
+);
+
 export const Terminal = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile);
+  const card = useCard(profile, { pageSize: 4 });
   const user = slug(profile.username || profile.displayName);
 
   return (
@@ -279,84 +428,16 @@ export const Terminal = ({ profile, mobile }: ThemeProps) => {
         </div>
       )}
 
-      <div className="te-window">
-        <div className="te-scan" aria-hidden />
-        <div className="te-titlebar">
-          <span
-            className="te-light"
-            style={{ background: '#ff5f56' }}
-            aria-hidden
-          />
-          <span
-            className="te-light"
-            style={{ background: '#ffbd2e' }}
-            aria-hidden
-          />
-          <span
-            className="te-light"
-            style={{ background: '#27c93f' }}
-            aria-hidden
-          />
-          <span className="te-path ellipsis">{user}@reddit:~$ </span>
-          <span className="te-typed">whoami</span>
-          <span className="te-caret" aria-hidden />
-        </div>
-
-        <div className="te-body">
-          <div className="te-head">
-            {profile.banner && (
-              <div className="head-clip" aria-hidden>
-                <BannerMedia banner={profile.banner} className="te-banner" />
-                <div className="te-banner-shade" />
-              </div>
-            )}
-            <div className="te-id">
-              {isRedditAvatar(profile.avatar) ? (
-                <Snoo className="te-snoo" src={profile.avatar} />
-              ) : (
-                <div className="te-frame">
-                  <Avatar
-                    className="te-avatar"
-                    src={profile.avatar}
-                    name={profile.displayName}
-                  />
-                </div>
-              )}
-              <div className="te-id-text">
-                <div className="te-name ellipsis">{profile.displayName}</div>
-                {profile.username && (
-                  <div className="te-dim te-small ellipsis">
-                    u/{profile.username}
-                  </div>
-                )}
-                <div className="te-small ellipsis">
-                  <span className="te-green">● online</span>
-                  {profile.status && (
-                    <span className="te-dim"> · {profile.status}</span>
-                  )}
-                </div>
-                <Facts
-                  facts={profileFacts(profile)}
-                  className="te-facts"
-                  icon={() => null}
-                />
-              </div>
-            </div>
-          </div>
-          {profile.bio && (
-            <p className="te-bio clamp-2">
-              <span className="te-comment"># </span>
-              {profile.bio}
-            </p>
-          )}
-          {card.song && <Song song={card.song} />}
-          {card.detail ? (
-            <Detail entry={card.detail} card={card} />
-          ) : (
-            <List card={card} />
-          )}
-        </div>
-      </div>
+      <FlipCard
+        className="te-flip"
+        flipped={card.flipped}
+        front={<Front profile={profile} card={card} user={user} />}
+        back={
+          card.canFlip ? (
+            <Back profile={profile} card={card} user={user} />
+          ) : null
+        }
+      />
     </div>
   );
 };

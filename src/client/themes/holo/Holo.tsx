@@ -4,34 +4,32 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import '@fontsource/chakra-petch/latin-700.css';
 import './holo.css';
-import { useState } from 'react';
 import { Icon, PlayPause, Shape } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
-import { isRedditAvatar, type Banner } from '../../../shared/profile';
+import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import {
   Avatar,
   BannerMedia,
   Facts,
+  FlipButton,
+  FlipCard,
+  MiniPager,
   MuteButton,
   Snoo,
   Tags,
 } from '../../card/parts';
+import { progressClass, progressStyle } from '../../card/style';
 import {
-  COMMUNITY_NOUN,
   handleLine,
   profileFacts,
   useCard,
-  usePager,
   type CardState,
   type Entry,
-  type Fact,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
 import type { ThemeProps } from '../types';
 
 const FOIL = '#e9c46a';
-const FLIP_ICON =
-  'M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5';
 
 // [left %, top, size, duration, delay, colour]
 const SPARKS: ReadonlyArray<
@@ -49,47 +47,8 @@ const SPARKS: ReadonlyArray<
   [94, 470, 12, 2.6, -0.9, '#f2a7c3'],
 ];
 
-type FrontProps = {
-  card: CardState;
-  /** "u/name · status", like every other theme. */
-  handle: string;
-  name: string;
-  avatar: string;
-  banner: Banner | null;
-  facts: Fact[];
-};
-
-const Front = ({ card, handle, name, avatar, banner, facts }: FrontProps) => (
+const List = ({ card }: { card: CardState }) => (
   <>
-    <div className={`ho-art${banner ? ' has-banner' : ''}`}>
-      {banner && <BannerMedia banner={banner} className="ho-banner" />}
-      {isRedditAvatar(avatar) ? (
-        <Snoo className="ho-snoo" src={avatar} />
-      ) : (
-        <Avatar className="ho-avatar" src={avatar} name={name} />
-      )}
-      <div
-        className="ho-holo"
-        style={{ opacity: banner ? 0.22 : 0.4 }}
-        aria-hidden
-      />
-      <Shape
-        d={SHAPES.sparkle}
-        size={14}
-        color="#ffffff"
-        className="ho-spark"
-        style={{ left: 40, top: 18 }}
-      />
-      <Shape
-        d={SHAPES.sparkle}
-        size={10}
-        color="#ffd166"
-        className="ho-spark"
-        style={{ right: 44, top: 60, animationDelay: '-.8s' }}
-      />
-    </div>
-    <div className="ho-strip ellipsis">{handle || name}</div>
-    <Facts facts={facts} className="ho-facts" />
     <div
       className="ho-tabs"
       role="tablist"
@@ -126,9 +85,6 @@ const Front = ({ card, handle, name, avatar, banner, facts }: FrontProps) => (
           <span className="ho-move-kind">{entry.kindLabel.toUpperCase()}</span>
         </button>
       ))}
-      {card.rows.items.length === 0 && (
-        <p className="ho-empty">Nothing here yet. Flip the card for links.</p>
-      )}
     </div>
     <div className="ho-foot">
       <span className="ho-count">{card.rows.countLabel}</span>
@@ -221,94 +177,6 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
   </>
 );
 
-const Back = ({ card, bio }: { card: CardState; bio: string }) => {
-  const subs = usePager(card.communities, 2, COMMUNITY_NOUN);
-  return (
-    <div className="ho-back-face">
-      <div className="ho-holo" style={{ opacity: 0.18 }} aria-hidden />
-      <div className="ho-label">ABOUT</div>
-      <p className="ho-about">{bio || 'Flip me back to see what I make.'}</p>
-      {card.socials.all.length > 0 && (
-        <>
-          <div className="ho-rule" />
-          <div className="ho-label ho-label-sm">SOCIALS</div>
-          <div className="ho-socials">
-            {card.socials.visible.map((social) => (
-              <button
-                key={social.id}
-                className="ho-social"
-                aria-label={social.aria}
-                title={social.aria}
-                onClick={social.open}
-              >
-                <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
-              </button>
-            ))}
-            {card.socials.hasMore && (
-              <button
-                className="ho-more"
-                aria-label={card.socials.moreAria}
-                onClick={card.socials.cycle}
-              >
-                {card.socials.moreLabel}
-              </button>
-            )}
-          </div>
-        </>
-      )}
-      {card.communities.length > 0 && (
-        <>
-          <div className="ho-label ho-label-sm">COMMUNITIES</div>
-          <div className="ho-subs">
-            {subs.items.map((entry) => (
-              <button
-                key={entry.id}
-                className="ho-sub"
-                onClick={() => card.activate(entry)}
-              >
-                <Icon d={PATHS.sub} size={18} width={2} color={FOIL} />
-                <span className="ho-sub-text">
-                  <span className="ho-sub-name ellipsis">{entry.name}</span>
-                  <span className="ho-sub-desc ellipsis">{entry.sub}</span>
-                </span>
-                <span className="ho-visit">Visit</span>
-              </button>
-            ))}
-          </div>
-          <div className="ho-back-foot">
-            <span className="ho-sub-count">{subs.countLabel}</span>
-            {subs.hasPager && (
-              <div className="ho-pager">
-                <button
-                  className="ho-pg ho-pg-dark"
-                  aria-label="Previous communities"
-                  onClick={subs.prev}
-                  disabled={subs.atStart}
-                >
-                  <span>
-                    <Icon d={PATHS.left} size={12} width={2.8} />
-                  </span>
-                </button>
-                <button
-                  className="ho-pg ho-pg-dark"
-                  aria-label="Next communities"
-                  onClick={subs.next}
-                  disabled={subs.atEnd}
-                >
-                  <span>
-                    <Icon d={PATHS.right} size={12} width={2.8} />
-                  </span>
-                </button>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-      <div className="ho-glare ho-glare-soft" aria-hidden />
-    </div>
-  );
-};
-
 const Song = ({ song }: { song: SongState }) => (
   <div className="ho-song">
     <svg
@@ -331,9 +199,16 @@ const Song = ({ song }: { song: SongState }) => (
       <circle cx="16" cy="16" r="5" fill={FOIL} />
       <circle cx="16" cy="16" r="1.5" fill="#0c0b10" />
     </svg>
-    <div className="ho-song-text ellipsis">
-      <span className="ho-song-title">{song.title}</span>
-      {song.artist && <span className="ho-song-artist"> · {song.artist}</span>}
+    <div className="ho-song-text">
+      <div className="ellipsis">
+        <span className="ho-song-title">{song.title}</span>
+        {song.artist && (
+          <span className="ho-song-artist"> · {song.artist}</span>
+        )}
+      </div>
+      <div className="ho-prog" aria-hidden>
+        <div className={progressClass(song, '')} style={progressStyle(song)} />
+      </div>
     </div>
     <MuteButton song={song} className="ho-mute" />
     <button
@@ -349,9 +224,148 @@ const Song = ({ song }: { song: SongState }) => (
   </div>
 );
 
+const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <div className="ho-face">
+    <div className="ho-front">
+      <div className="ho-head">
+        <div className="ho-name ellipsis">{profile.displayName}</div>
+        <Shape
+          d={SHAPES.sparkle}
+          size={14}
+          color={FOIL}
+          className="ho-rarity"
+        />
+      </div>
+      <div className={`ho-art${profile.banner ? ' has-banner' : ''}`}>
+        {profile.banner && (
+          <BannerMedia banner={profile.banner} className="ho-banner" />
+        )}
+        {isRedditAvatar(profile.avatar) ? (
+          <Snoo className="ho-snoo" src={profile.avatar} />
+        ) : (
+          <Avatar
+            className="ho-avatar"
+            src={profile.avatar}
+            name={profile.displayName}
+          />
+        )}
+        <div
+          className="ho-holo"
+          style={{ opacity: profile.banner ? 0.22 : 0.4 }}
+          aria-hidden
+        />
+        <Shape
+          d={SHAPES.sparkle}
+          size={14}
+          color="#ffffff"
+          className="ho-spark"
+          style={{ left: 40, top: 18 }}
+        />
+        <Shape
+          d={SHAPES.sparkle}
+          size={10}
+          color="#ffd166"
+          className="ho-spark"
+          style={{ right: 44, top: 60, animationDelay: '-.8s' }}
+        />
+        <FlipButton card={card} side="front" className="ho-flip-btn" />
+      </div>
+      <div className="ho-strip ellipsis">
+        {handleLine(profile) || profile.displayName}
+      </div>
+      <Facts facts={profileFacts(profile)} className="ho-facts" />
+      {profile.bio && (
+        <p className="ho-flavor" aria-label="About me">
+          <span className="clamp-2">{profile.bio}</span>
+        </p>
+      )}
+      {card.song && <Song song={card.song} />}
+      {card.socials.all.length > 0 && (
+        <div className="ho-socials">
+          {card.socials.visible.map((social) => (
+            <button
+              key={social.id}
+              className="ho-social"
+              aria-label={social.aria}
+              title={social.aria}
+              onClick={social.open}
+            >
+              <Icon d={SOCIAL_ICON[social.kind]} size={17} width={2} />
+            </button>
+          ))}
+          {card.socials.hasMore && (
+            <button
+              className="ho-more"
+              aria-label={card.socials.moreAria}
+              onClick={card.socials.cycle}
+            >
+              {card.socials.moreLabel}
+            </button>
+          )}
+        </div>
+      )}
+      {card.communities.items.length > 0 && (
+        <section className="ho-mods" aria-label="Communities I moderate">
+          <div className="ho-sec-head">
+            <span className="ho-label">COMMUNITIES I MODERATE</span>
+            <MiniPager
+              pager={card.communities}
+              noun="communities"
+              className="ho-mini"
+            />
+          </div>
+          {card.communities.items.map((entry) => (
+            <button
+              key={entry.id}
+              className="ho-move ho-mod"
+              onClick={() => card.activate(entry)}
+            >
+              <span className="ho-move-icon tint-community" aria-hidden>
+                <Icon d={PATHS.sub} size={14} width={2.4} />
+              </span>
+              <span className="ho-move-text">
+                <span className="ho-move-name ellipsis">{entry.name}</span>
+              </span>
+              <span className="ho-move-kind">VISIT</span>
+            </button>
+          ))}
+        </section>
+      )}
+    </div>
+    <div className="ho-glare" aria-hidden />
+  </div>
+);
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <div className="ho-face">
+    <div className="ho-front">
+      <div className="ho-emblem">
+        <div className="ho-holo" style={{ opacity: 0.22 }} aria-hidden />
+        <Avatar
+          className="ho-emblem-av"
+          src={profile.avatar}
+          name={profile.displayName}
+        />
+        <div className="ho-emblem-text">
+          <div className="ho-name ho-name-back ellipsis">
+            {profile.displayName}
+          </div>
+          <div className="ho-emblem-sub ellipsis">{card.backLabel}</div>
+        </div>
+        <FlipButton card={card} side="back" className="ho-flip-btn" />
+      </div>
+      {card.detail ? (
+        <Detail entry={card.detail} card={card} />
+      ) : (
+        <List card={card} />
+      )}
+    </div>
+    <div className="ho-glare ho-glare-soft" aria-hidden />
+  </div>
+);
+
 export const Holo = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile, { linksTab: false, socialPageSize: 4 });
-  const [flipped, setFlipped] = useState(false);
+  const card = useCard(profile, { pageSize: 4, socialPageSize: 5 });
 
   return (
     <div className={`card-board ho${mobile ? ' is-mobile' : ''}`}>
@@ -376,53 +390,12 @@ export const Holo = ({ profile, mobile }: ThemeProps) => {
         </div>
       )}
 
-      <div className="ho-stage">
-        <div className="ho-3d">
-          <div
-            className="ho-flipper"
-            style={{ transform: `rotateY(${flipped ? 180 : 0}deg)` }}
-          >
-            <div className="ho-face" aria-hidden={flipped} inert={flipped}>
-              <div className="ho-front">
-                <div className="ho-head">
-                  <div className="ho-name ellipsis">{profile.displayName}</div>
-                </div>
-                {card.detail ? (
-                  <Detail entry={card.detail} card={card} />
-                ) : (
-                  <Front
-                    card={card}
-                    handle={handleLine(profile)}
-                    name={profile.displayName}
-                    avatar={profile.avatar}
-                    banner={profile.banner}
-                    facts={profileFacts(profile)}
-                  />
-                )}
-              </div>
-              <div className="ho-glare" aria-hidden />
-            </div>
-            <div
-              className="ho-face ho-face-back"
-              aria-hidden={!flipped}
-              inert={!flipped}
-            >
-              <Back card={card} bio={profile.bio} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="ho-controls">
-        <button
-          className="ho-flip"
-          onClick={() => setFlipped((value) => !value)}
-        >
-          <Icon d={FLIP_ICON} size={16} color="#1d1a14" />
-          {flipped ? 'Show front' : 'Flip card'}
-        </button>
-        {card.song && <Song song={card.song} />}
-      </div>
+      <FlipCard
+        className="ho-card"
+        flipped={card.flipped}
+        front={<Front profile={profile} card={card} />}
+        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+      />
     </div>
   );
 };

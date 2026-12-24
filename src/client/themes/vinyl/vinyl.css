@@ -62,19 +62,34 @@
   animation: vi-eq 1s ease-in-out infinite;
 }
 
-.vi-card {
-  position: relative;
+/* Both sides are the same fixed size, whatever the card holds. */
+.vi-flip {
   z-index: 2;
   width: 440px;
+  height: 476px;
+}
+.is-mobile .vi-flip {
+  width: calc(100% - 32px);
+  max-width: 440px;
+}
+.vi-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   padding: 16px;
   border-radius: 18px;
   background: #221913;
   border: 1px solid #3a2a1f;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
-.is-mobile .vi-card {
-  width: calc(100% - 32px);
-  max-width: 440px;
+.vi-card > * {
+  flex: none;
+}
+.vi-card > .vi-detail {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 /* The header, with the owner's banner behind it like sleeve art. */
 .vi-head {
@@ -174,13 +189,25 @@
   min-width: 0;
   flex: 1;
 }
+/* The display name as a record label's title: italic serif in warm brass. */
 .vi-name {
+  padding-right: 4px;
   font:
-    600 28px/32px Fraunces,
+    italic 600 30px/36px Fraunces,
     Georgia,
     serif;
+  background: linear-gradient(180deg, #fff1dc 0%, #f4c98a 55%, #e08a3c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45));
+}
+.vi-name-sm {
+  font-size: 22px;
+  line-height: 28px;
 }
 .vi-handle {
+  margin-top: 2px;
   font-size: 13px;
   line-height: 18px;
   color: #c4ad97;
@@ -233,17 +260,40 @@
 .vi-facts > .fact-gender {
   background: linear-gradient(180deg, #f1d48a 0%, #d6a53c 100%);
 }
-.vi-bio {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 17px;
+.vi-id-text > .vi-facts {
+  margin-top: 4px;
+}
+/* About me as liner notes: italic serif between big brass quote marks. */
+.vi-liner {
+  position: relative;
+  margin: 12px 0 0;
+  padding: 7px 26px 7px 30px;
+  border-top: 1px solid #3a2a1f;
+  border-bottom: 1px solid #3a2a1f;
+}
+.vi-liner > p {
+  margin: 0;
+  font:
+    italic 600 13px/19px Fraunces,
+    Georgia,
+    serif;
   color: #e6d6c4;
 }
-.clamp-3 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.vi-quote {
+  position: absolute;
+  font:
+    italic 600 40px/40px Fraunces,
+    Georgia,
+    serif;
+  color: #f4a259;
+}
+.vi-quote-open {
+  left: 2px;
+  top: 2px;
+}
+.vi-quote-close {
+  right: 2px;
+  bottom: -14px;
 }
 
 .vi-song {
@@ -352,21 +402,22 @@
   color: #f7ebdd;
 }
 .vi-list {
-  margin-top: 8px;
-  height: 156px;
+  margin-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 .vi-socials {
+  margin-top: 10px;
   display: flex;
   gap: 8px;
 }
 .vi-social,
 .vi-more {
-  width: 44px;
-  height: 44px;
-  flex: none;
+  width: 40px;
+  min-width: 34px;
+  height: 40px;
+  flex: 0 1 40px;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -439,16 +490,8 @@
   border: 1px solid var(--t);
   color: var(--t);
 }
-.vi-empty {
-  margin: 12px 0 0;
-  font:
-    italic 600 14px Fraunces,
-    Georgia,
-    serif;
-  color: #c4ad97;
-}
 .vi-foot {
-  margin-top: 6px;
+  margin-top: auto;
   height: 44px;
   display: flex;
   align-items: center;
@@ -472,7 +515,6 @@
 
 .vi-detail {
   margin-top: 8px;
-  height: 258px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -500,8 +542,8 @@
   color: #c4ad97;
 }
 .vi-live {
-  height: 102px;
-  flex: none;
+  flex: 1 1 auto;
+  min-height: 102px;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -651,4 +693,90 @@
 
 .vi-mute {
   color: #f4a259;
+}
+
+/* Communities I moderate. */
+.vi-mods {
+  margin-top: 10px;
+}
+.vi-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  font:
+    italic 600 14px/18px Fraunces,
+    Georgia,
+    serif;
+  color: #f4c98a;
+}
+.vi-mini {
+  color: #f7ebdd;
+}
+.vi-mini > span {
+  font-family: Inter, system-ui, sans-serif;
+}
+.vi-mod {
+  margin-top: 5px;
+  height: 36px;
+}
+.vi-mod .vi-track {
+  display: flex;
+  align-items: center;
+}
+
+/* The back: a small record with the name. */
+.vi-back-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vi-mini-record {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #120d0a 0 2px, #1d1611 2px 3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.vi-mini-label {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f4a259;
+  color: #17110d;
+  font:
+    600 10px Fraunces,
+    Georgia,
+    serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+}
+.vi-back-text {
+  min-width: 0;
+}
+
+/* The flip button: a small cream pill, centred at the bottom of both sides. */
+.vi-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  justify-content: center;
+}
+.vi-foot + .vi-footer,
+.vi-detail + .vi-footer {
+  margin-top: 0;
+}
+.vi-flip-btn {
+  border: 0;
+  background: #f7ebdd;
+  color: #17110d;
+}
+.vi-flip-btn:hover {
+  background: #ffffff;
 }

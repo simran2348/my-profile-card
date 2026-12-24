@@ -5,7 +5,18 @@ import '@fontsource/nunito/latin-800.css';
 import './scrapbook.css';
 import { Icon, PlayPause } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
-import { Avatar, BannerMedia, Facts, MuteButton, Tags } from '../../card/parts';
+import type { Profile } from '../../../shared/profile';
+import {
+  Avatar,
+  BannerMedia,
+  Facts,
+  FlipButton,
+  FlipCard,
+  MiniPager,
+  MuteButton,
+  Tags,
+} from '../../card/parts';
+import { progressClass, progressStyle } from '../../card/style';
 import {
   handleLine,
   profileFacts,
@@ -57,8 +68,10 @@ const STICKERS: Sticker[] = [
   sticker(STAR, '#caffbf', 90, 440, 28, 2.8, -0.8, false),
   sticker(SHAPES.heart, '#bdb2ff', 5, 170, 26, 3.4, -2, false),
   sticker(STAR, '#ffd23f', 84, 14, 34, 3.2, 0, true),
-  sticker(SHAPES.heart, '#ff6b6b', 3, 470, 32, 2.6, -1, true),
-  sticker(BOLT, '#3a86ff', 88, 468, 30, 3, -0.5, true),
+  // Phones: both bottom stickers sit on the left corner, clear of the flip
+  // button on the right.
+  sticker(SHAPES.heart, '#ff6b6b', 2, 470, 30, 2.6, -1, true),
+  sticker(BOLT, '#3a86ff', 12, 482, 24, 3, -0.5, true),
 ];
 
 const Reel = ({ cx, run }: { cx: number; run: 'running' | 'paused' }) => (
@@ -105,6 +118,9 @@ const Song = ({ song }: { song: SongState }) => (
           {song.playing ? 'now playing' : 'paused'}
         </span>
       </div>
+      <div className="sb-prog" aria-hidden>
+        <div className={progressClass(song, '')} style={progressStyle(song)} />
+      </div>
     </div>
     <MuteButton song={song} className="sb-mute" />
     <button
@@ -136,30 +152,6 @@ const List = ({ card }: { card: CardState }) => (
       ))}
     </div>
     <div className={`sb-folder f-${card.tab}`}>
-      {card.isLinks && card.socials.all.length > 0 && (
-        <div className="sb-socials">
-          {card.socials.visible.map((social) => (
-            <button
-              key={social.id}
-              className="sb-social"
-              aria-label={social.aria}
-              title={social.aria}
-              onClick={social.open}
-            >
-              <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
-            </button>
-          ))}
-          {card.socials.hasMore && (
-            <button
-              className="sb-more"
-              aria-label={card.socials.moreAria}
-              onClick={card.socials.cycle}
-            >
-              {card.socials.moreLabel}
-            </button>
-          )}
-        </div>
-      )}
       {card.rows.items.map((entry) => (
         <button
           key={entry.id}
@@ -176,9 +168,6 @@ const List = ({ card }: { card: CardState }) => (
           <span className="sb-row-cta">{entry.cta.toLowerCase()} →</span>
         </button>
       ))}
-      {card.rows.items.length === 0 && !card.isLinks && (
-        <p className="sb-empty">Nothing here yet!</p>
-      )}
     </div>
     <div className="sb-foot">
       <span className="sb-count">{card.rows.countLabel}</span>
@@ -268,11 +257,147 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
   </div>
 );
 
+const Washi = () => (
+  <>
+    <div className="sb-washi sb-washi-l" aria-hidden />
+    <div className="sb-washi sb-washi-r" aria-hidden />
+  </>
+);
+
+const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <div className="sb-card">
+    <Washi />
+    <div className="sb-head">
+      {profile.banner && (
+        <div className="head-clip" aria-hidden>
+          <BannerMedia banner={profile.banner} className="sb-banner" />
+          <div className="sb-banner-shade" />
+        </div>
+      )}
+      <div className="sb-id">
+        <div className="sb-polaroid">
+          <Avatar
+            className="sb-avatar"
+            src={profile.avatar}
+            name={profile.displayName}
+          />
+          <svg
+            className="sb-star"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            aria-hidden
+          >
+            <path
+              d={STAR}
+              fill="#ffd23f"
+              stroke="#ffffff"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+              paintOrder="stroke"
+            />
+          </svg>
+        </div>
+        <div className="sb-id-text">
+          <div className="sb-name ellipsis">{profile.displayName}</div>
+          <div className="sb-handle ellipsis">{handleLine(profile)}</div>
+          <Facts facts={profileFacts(profile)} className="sb-facts" />
+        </div>
+      </div>
+    </div>
+    {profile.bio && (
+      <div className="sb-note-paper" aria-label="About me">
+        <p className="clamp-2">{profile.bio}</p>
+      </div>
+    )}
+
+    {card.song && <Song song={card.song} />}
+    {card.socials.all.length > 0 && (
+      <div className="sb-socials">
+        {card.socials.visible.map((social) => (
+          <button
+            key={social.id}
+            className="sb-social"
+            aria-label={social.aria}
+            title={social.aria}
+            onClick={social.open}
+          >
+            <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+          </button>
+        ))}
+        {card.socials.hasMore && (
+          <button
+            className="sb-more"
+            aria-label={card.socials.moreAria}
+            onClick={card.socials.cycle}
+          >
+            {card.socials.moreLabel}
+          </button>
+        )}
+      </div>
+    )}
+    {card.communities.items.length > 0 && (
+      <section className="sb-mods" aria-label="Communities I moderate">
+        <div className="sb-sec-head">
+          <span>communities I moderate</span>
+          <MiniPager
+            pager={card.communities}
+            noun="communities"
+            className="sb-mini"
+          />
+        </div>
+        {card.communities.items.map((entry) => (
+          <button
+            key={entry.id}
+            className="sb-row sb-mod"
+            onClick={() => card.activate(entry)}
+          >
+            <span className="sb-row-icon k-community" aria-hidden>
+              <Icon d={ENTRY_ICON.community} size={13} width={2.4} />
+            </span>
+            <span className="sb-row-text">
+              <span className="sb-row-name ellipsis">{entry.name}</span>
+            </span>
+            <span className="sb-row-cta">visit →</span>
+          </button>
+        ))}
+      </section>
+    )}
+    <div className="sb-footer">
+      <FlipButton card={card} side="front" className="sb-flip-btn" />
+    </div>
+  </div>
+);
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <div className="sb-card">
+    <Washi />
+    <div className="sb-back-head">
+      <span className="sb-name sb-name-sm ellipsis">
+        {profile.displayName}&apos;s
+      </span>
+      <span className="sb-back-sub">{card.backLabel.toLowerCase()}</span>
+    </div>
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+    <div className="sb-footer">
+      <FlipButton card={card} side="back" className="sb-flip-btn" />
+    </div>
+  </div>
+);
+
 export const Scrapbook = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile);
+  const card = useCard(profile, { pageSize: 4 });
 
   return (
-    <div className={`card-board sb${mobile ? ' is-mobile' : ''}`}>
+    <div
+      className={`card-board sb${mobile ? ' is-mobile' : ''}${
+        card.flipped ? ' is-flipped' : ''
+      }`}
+    >
       {card.effects && (
         <div className="fx-layer sb-fx" aria-hidden>
           <svg className="sb-plane" width="46" height="30" viewBox="0 0 24 16">
@@ -369,57 +494,12 @@ export const Scrapbook = ({ profile, mobile }: ThemeProps) => {
         </div>
       )}
 
-      <div className="sb-card">
-        <div className="sb-washi sb-washi-l" aria-hidden />
-        <div className="sb-washi sb-washi-r" aria-hidden />
-
-        <div className="sb-head">
-          {profile.banner && (
-            <div className="head-clip" aria-hidden>
-              <BannerMedia banner={profile.banner} className="sb-banner" />
-              <div className="sb-banner-shade" />
-            </div>
-          )}
-          <div className="sb-id">
-            <div className="sb-polaroid">
-              <Avatar
-                className="sb-avatar"
-                src={profile.avatar}
-                name={profile.displayName}
-              />
-              <svg
-                className="sb-star"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                aria-hidden
-              >
-                <path
-                  d={STAR}
-                  fill="#ffd23f"
-                  stroke="#ffffff"
-                  strokeWidth="2.4"
-                  strokeLinejoin="round"
-                  paintOrder="stroke"
-                />
-              </svg>
-            </div>
-            <div className="sb-id-text">
-              <div className="sb-name ellipsis">{profile.displayName}</div>
-              <div className="sb-handle ellipsis">{handleLine(profile)}</div>
-              <Facts facts={profileFacts(profile)} className="sb-facts" />
-              {profile.bio && <p className="sb-bio clamp-2">{profile.bio}</p>}
-            </div>
-          </div>
-        </div>
-
-        {card.song && <Song song={card.song} />}
-        {card.detail ? (
-          <Detail entry={card.detail} card={card} />
-        ) : (
-          <List card={card} />
-        )}
-      </div>
+      <FlipCard
+        className="sb-flip"
+        flipped={card.flipped}
+        front={<Front profile={profile} card={card} />}
+        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+      />
     </div>
   );
 };

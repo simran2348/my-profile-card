@@ -1,12 +1,14 @@
 .ho {
   --ho-w: 360px;
-  --ho-h: 450px;
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
   background: #0c0b10;
   font-family: Inter, system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .ho.is-mobile {
   --ho-w: min(330px, calc(100% - 32px));
@@ -27,7 +29,7 @@
 .ho-rays {
   position: absolute;
   left: 50%;
-  top: 234px;
+  top: 50%;
   width: 1000px;
   height: 1000px;
   margin: -500px 0 0 -500px;
@@ -43,33 +45,14 @@
   animation: ho-sparkle 2.4s ease-in-out infinite;
 }
 
-.ho-stage {
-  position: absolute;
-  top: 8px;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
+/* Both sides are the same fixed size, whatever the card holds. */
+.ho-card {
   width: var(--ho-w);
-  height: var(--ho-h);
-  perspective: 1200px;
-}
-/* Keeps the 3D space for the flip. */
-.ho-3d {
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-}
-.ho-flipper {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  height: 484px;
+  z-index: 1;
 }
 .ho-face {
-  position: absolute;
-  left: 0;
-  top: 0;
+  position: relative;
   width: 100%;
   height: 100%;
   padding: 8px;
@@ -77,13 +60,7 @@
   background: #e9c46a;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   overflow: hidden;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
-.ho-face-back {
-  transform: rotateY(180deg);
-}
-
 .ho-front {
   position: relative;
   height: 100%;
@@ -104,16 +81,43 @@
   height: 26px;
   flex: none;
 }
+/* The display name in gold foil, with a slow glint running across it. */
 .ho-name {
   min-width: 0;
   font:
     700 20px/26px 'Chakra Petch',
     Inter,
     sans-serif;
+  /* Dark enough at its brightest to stay readable on the cream card. */
+  background: linear-gradient(
+    100deg,
+    #6b4e08 0%,
+    #9a7412 25%,
+    #d1a62c 50%,
+    #9a7412 75%,
+    #6b4e08 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ho-name-glint 4s ease-in-out infinite;
+}
+@keyframes ho-name-glint {
+  0%,
+  100% {
+    background-position: 100% 0;
+  }
+  50% {
+    background-position: 0% 0;
+  }
+}
+.ho-rarity {
+  flex: none;
 }
 .ho-art {
   position: relative;
-  height: 96px;
+  height: 92px;
   flex: none;
   border: 3px solid #c9a227;
   border-radius: 4px;
@@ -195,6 +199,7 @@
   animation-duration: 1.08s;
 }
 .ho-strip {
+  margin-top: 2px;
   height: 20px;
   flex: none;
   padding: 0 8px;
@@ -216,7 +221,7 @@
      (the negative margins keep the layout), so borders, glows and shadows
      are never trimmed, even when Reddit scales the card. A badge that does
      not fit wraps to a row far below, out of sight. */
-  margin: -6px;
+  margin: -2px -6px -6px;
   padding: 6px;
   row-gap: 40px;
   flex-wrap: wrap;
@@ -333,8 +338,8 @@
   color: #f6f1e4;
 }
 .ho-moves {
-  height: 132px;
-  flex: none;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
@@ -389,12 +394,6 @@
   letter-spacing: 0.06em;
   color: #5d564a;
 }
-.ho-empty {
-  margin: 12px 4px;
-  font-size: 12px;
-  font-style: italic;
-  color: #5d564a;
-}
 .ho-foot {
   height: 44px;
   flex: none;
@@ -439,13 +438,6 @@
   width: 30px;
   height: 30px;
 }
-.ho-pg-dark {
-  color: #f6f1e4;
-}
-.ho-pg-dark > span {
-  border: 0;
-  background: #2a2645;
-}
 .ho-pg-label {
   min-width: 34px;
   text-align: center;
@@ -476,8 +468,8 @@
 }
 .ho-live {
   position: relative;
-  height: 128px;
-  flex: none;
+  flex: 1 1 auto;
+  min-height: 96px;
   border: 3px solid #c9a227;
   border-radius: 4px;
   background: #1d1a2e;
@@ -597,170 +589,15 @@
   );
 }
 
-.ho-back-face {
-  position: relative;
-  height: 100%;
-  padding: 16px;
-  border-radius: 10px;
-  background: #1d1a2e;
-  color: #f6f1e4;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.ho-label {
-  font:
-    700 13px/16px 'Chakra Petch',
-    Inter,
-    sans-serif;
-  letter-spacing: 0.14em;
-  color: #e9c46a;
-}
-.ho-label-sm {
-  margin-top: 12px;
-  font-size: 12px;
-  line-height: 14px;
-}
-.ho-about {
-  margin: 8px 0 0;
-  font-size: 14px;
-  line-height: 20px;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.ho-rule {
-  margin-top: 12px;
-  height: 1px;
-  flex: none;
-  background: #3a3556;
-}
-.ho-socials {
-  margin-top: 8px;
-  display: flex;
-  gap: 8px;
-}
-.ho-social,
-.ho-more {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.ho-social {
-  border: 0;
-  background: #2a2645;
-  color: #f6f1e4;
-}
-.ho-social:hover,
-.ho-sub:hover {
-  background: #36315a;
-}
-.ho-more {
-  border: 1px dashed #e9c46a;
-  background: none;
-  color: #e9c46a;
-  font:
-    700 12px Inter,
-    system-ui,
-    sans-serif;
-}
-.ho-subs {
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  height: 94px;
-}
-.ho-sub {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 44px;
-  flex: none;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 10px;
-  background: #2a2645;
-  color: #f6f1e4;
-  text-align: left;
-}
-.ho-sub-text {
-  flex: 1;
-  min-width: 0;
-}
-.ho-sub-name {
-  display: block;
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 700;
-}
-.ho-sub-desc {
-  display: block;
-  font-size: 11px;
-  line-height: 14px;
-  color: #b7b0d6;
-}
-.ho-visit {
-  font-size: 12px;
-  font-weight: 700;
-  color: #e9c46a;
-}
-.ho-back-foot {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 44px;
-}
-.ho-sub-count {
-  font-size: 11px;
-  line-height: 14px;
-  color: #b7b0d6;
-}
-
-.ho-controls {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 464px;
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 12px;
-}
-.ho-flip {
-  width: 128px;
-  height: 44px;
-  flex: none;
-  border: 0;
-  border-radius: 999px;
-  background: #e9c46a;
-  color: #1d1a14;
-  font:
-    700 13px Inter,
-    system-ui,
-    sans-serif;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
 .ho-song {
-  flex: 0 1 256px;
+  flex: none;
   min-width: 0;
-  height: 44px;
+  height: 42px;
   padding-left: 6px;
   display: flex;
   align-items: center;
   gap: 8px;
-  border-radius: 22px;
+  border-radius: 21px;
   background: #1a1820;
   border: 1px solid #3a3443;
   color: #f6f1e4;
@@ -772,6 +609,20 @@
 .ho-song-text {
   flex: 1;
   min-width: 0;
+}
+/* Progress: a thin gold line, like the foil edge. */
+.ho-prog {
+  margin-top: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: #3a3443;
+  overflow: hidden;
+}
+.ho-prog > div {
+  height: 2px;
+  width: 38%;
+  background: linear-gradient(90deg, #c9a227, #fff2bf);
+  box-shadow: 0 0 4px rgba(233, 196, 106, 0.8);
 }
 .ho-song-title {
   font-size: 12px;
@@ -832,10 +683,156 @@
 .ho-mute {
   color: #e9c46a;
 }
-/* Phones: the song bar shares a row with Flip, so the disc makes room for mute. */
-.ho.is-mobile .ho-disc {
-  display: none;
+
+/* The flip button: a dark pill on the art window's bottom-right corner, in
+   the same place on both sides. */
+.ho-flip-btn {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 2;
+  border: 1px solid #c9a227;
+  background: rgba(29, 26, 20, 0.78);
+  color: #fbe7b0;
 }
-.ho.is-mobile .ho-song {
-  padding-left: 14px;
+.ho-flip-btn:hover {
+  background: rgba(29, 26, 20, 0.92);
+}
+
+/* About me as flavour text: italic, between two thin gold rules. */
+.ho-flavor {
+  flex: none;
+  margin: 2px 0 0;
+  padding: 6px 10px;
+  border-top: 1px solid #c9a227;
+  border-bottom: 1px solid #c9a227;
+  background: #efe7d2;
+  font-size: 12px;
+  line-height: 17px;
+  font-style: italic;
+  color: #3f3826;
+}
+
+.ho-socials {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+.ho-social,
+.ho-more {
+  position: relative;
+  width: 38px;
+  min-width: 32px;
+  height: 38px;
+  flex: 0 1 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ho-social {
+  border: 1.5px solid #1d1a14;
+  background: none;
+  color: #1d1a14;
+}
+.ho-social:hover {
+  background: #efe6cf;
+}
+.ho-more {
+  border: 1.5px dashed #b8901c;
+  background: none;
+  color: #7a5a0c;
+  font:
+    700 12px Inter,
+    system-ui,
+    sans-serif;
+}
+
+/* Communities I moderate: short rows under a small gold heading. */
+.ho-mods {
+  flex: none;
+}
+.ho-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+}
+.ho-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font:
+    700 11px/14px 'Chakra Petch',
+    Inter,
+    sans-serif;
+  letter-spacing: 0.12em;
+  color: #9a7514;
+}
+.ho-mini {
+  color: #1d1a14;
+}
+.ho-mod {
+  height: 34px;
+}
+.ho-mod .ho-move-icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* The back: a dark holo band with whose card it is, then the lists. */
+.ho-emblem {
+  position: relative;
+  height: 124px;
+  flex: none;
+  border: 3px solid #c9a227;
+  border-radius: 4px;
+  background: #1d1a2e;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px 18px;
+}
+.ho-emblem-av {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid #e9c46a;
+  background: #2c2946;
+  color: #d9d3f0;
+  font:
+    700 22px 'Chakra Petch',
+    Inter,
+    sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+}
+.ho-emblem-text {
+  position: relative;
+  min-width: 0;
+}
+.ho-name-back {
+  background-image: linear-gradient(
+    100deg,
+    #b8901c 0%,
+    #e2bd4a 30%,
+    #fff2bf 50%,
+    #e2bd4a 70%,
+    #b8901c 100%
+  );
+}
+.ho-emblem-sub {
+  font:
+    700 11px/14px 'Chakra Petch',
+    Inter,
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c9c2e0;
 }

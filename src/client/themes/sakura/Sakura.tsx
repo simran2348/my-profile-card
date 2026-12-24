@@ -11,11 +11,14 @@ import {
   Avatar,
   BannerMedia,
   Facts,
+  FlipButton,
+  FlipCard,
+  MiniPager,
   MuteButton,
   Snoo,
   Tags,
 } from '../../card/parts';
-import { isRedditAvatar } from '../../../shared/profile';
+import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   handleLine,
@@ -91,30 +94,6 @@ const List = ({ card }: { card: CardState }) => (
       ))}
     </div>
     <div className="sk-list">
-      {card.isLinks && card.socials.all.length > 0 && (
-        <div className="sk-socials">
-          {card.socials.visible.map((social) => (
-            <button
-              key={social.id}
-              className="sk-social"
-              aria-label={social.aria}
-              title={social.aria}
-              onClick={social.open}
-            >
-              <Icon d={SOCIAL_ICON[social.kind]} size={18} width={1.8} />
-            </button>
-          ))}
-          {card.socials.hasMore && (
-            <button
-              className="sk-more"
-              aria-label={card.socials.moreAria}
-              onClick={card.socials.cycle}
-            >
-              {card.socials.moreLabel}
-            </button>
-          )}
-        </div>
-      )}
       {card.rows.items.map((entry) => (
         <button
           key={entry.id}
@@ -131,9 +110,6 @@ const List = ({ card }: { card: CardState }) => (
           <span className="sk-row-cta">{entry.cta} →</span>
         </button>
       ))}
-      {card.rows.items.length === 0 && !card.isLinks && (
-        <p className="sk-empty">Nothing here yet.</p>
-      )}
     </div>
     <div className="sk-foot">
       <span className="sk-count">{card.rows.countLabel}</span>
@@ -229,8 +205,128 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
   </div>
 );
 
+type SideProps = { profile: Profile; card: CardState; seal: string };
+
+const Front = ({ profile, card, seal }: SideProps) => (
+  <div className="sk-card">
+    <div className="sk-seal" aria-hidden>
+      {seal}
+    </div>
+    <div className="sk-head">
+      {profile.banner && (
+        <div className="head-clip" aria-hidden>
+          <BannerMedia banner={profile.banner} className="sk-banner" />
+          <div className="sk-banner-shade" />
+        </div>
+      )}
+      <div className="sk-id">
+        {isRedditAvatar(profile.avatar) ? (
+          <Snoo className="sk-snoo" src={profile.avatar} />
+        ) : (
+          <div className="sk-ring">
+            <Avatar
+              className="sk-avatar"
+              src={profile.avatar}
+              name={profile.displayName}
+            />
+          </div>
+        )}
+        <div className="sk-id-text">
+          <div className="sk-name ellipsis">
+            <span>{profile.displayName}</span>
+          </div>
+          <div className="sk-handle ellipsis">{handleLine(profile)}</div>
+          <Facts facts={profileFacts(profile)} className="sk-facts" />
+        </div>
+      </div>
+    </div>
+    {profile.bio && (
+      <div className="sk-about" aria-label="About me">
+        <p className="clamp-2">{profile.bio}</p>
+      </div>
+    )}
+    {card.song && <Song song={card.song} />}
+    {card.socials.all.length > 0 && (
+      <div className="sk-socials">
+        {card.socials.visible.map((social) => (
+          <button
+            key={social.id}
+            className="sk-social"
+            aria-label={social.aria}
+            title={social.aria}
+            onClick={social.open}
+          >
+            <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+          </button>
+        ))}
+        {card.socials.hasMore && (
+          <button
+            className="sk-more"
+            aria-label={card.socials.moreAria}
+            onClick={card.socials.cycle}
+          >
+            {card.socials.moreLabel}
+          </button>
+        )}
+      </div>
+    )}
+    {card.communities.items.length > 0 && (
+      <section className="sk-mods" aria-label="Communities I moderate">
+        <div className="sk-sec-head">
+          <span>Communities I moderate</span>
+          <MiniPager
+            pager={card.communities}
+            noun="communities"
+            className="sk-mini"
+          />
+        </div>
+        {card.communities.items.map((entry) => (
+          <button
+            key={entry.id}
+            className="sk-row sk-mod k-community"
+            onClick={() => card.activate(entry)}
+          >
+            <span className="sk-row-icon" aria-hidden>
+              <Icon d={ENTRY_ICON.community} size={14} width={2.2} />
+            </span>
+            <span className="sk-row-text">
+              <span className="sk-row-name ellipsis">{entry.name}</span>
+            </span>
+            <span className="sk-row-cta">{entry.cta}</span>
+          </button>
+        ))}
+      </section>
+    )}
+    <div className="sk-footer">
+      <FlipButton card={card} side="front" className="sk-flip-btn" />
+    </div>
+  </div>
+);
+
+const Back = ({ profile, card, seal }: SideProps) => (
+  <div className="sk-card">
+    <div className="sk-seal" aria-hidden>
+      {seal}
+    </div>
+    <div className="sk-back-head">
+      <div className="sk-name sk-name-sm ellipsis">
+        <span>{profile.displayName}</span>
+      </div>
+      <div className="sk-handle ellipsis">{card.backLabel}</div>
+    </div>
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+    <div className="sk-footer">
+      <FlipButton card={card} side="back" className="sk-flip-btn" />
+    </div>
+  </div>
+);
+
 export const Sakura = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile);
+  const card = useCard(profile, { pageSize: 4 });
   const seal = profile.displayName.slice(0, 1).toUpperCase();
 
   return (
@@ -301,44 +397,16 @@ export const Sakura = ({ profile, mobile }: ThemeProps) => {
         </svg>
       )}
 
-      <div className="sk-card">
-        <div className="sk-seal" aria-hidden>
-          {seal}
-        </div>
-        <div className="sk-head">
-          {profile.banner && (
-            <div className="head-clip" aria-hidden>
-              <BannerMedia banner={profile.banner} className="sk-banner" />
-              <div className="sk-banner-shade" />
-            </div>
-          )}
-          <div className="sk-id">
-            {isRedditAvatar(profile.avatar) ? (
-              <Snoo className="sk-snoo" src={profile.avatar} />
-            ) : (
-              <div className="sk-ring">
-                <Avatar
-                  className="sk-avatar"
-                  src={profile.avatar}
-                  name={profile.displayName}
-                />
-              </div>
-            )}
-            <div className="sk-id-text">
-              <div className="sk-name ellipsis">{profile.displayName}</div>
-              <div className="sk-handle ellipsis">{handleLine(profile)}</div>
-              <Facts facts={profileFacts(profile)} className="sk-facts" />
-            </div>
-          </div>
-        </div>
-        {profile.bio && <p className="sk-bio clamp-2">{profile.bio}</p>}
-        {card.song && <Song song={card.song} />}
-        {card.detail ? (
-          <Detail entry={card.detail} card={card} />
-        ) : (
-          <List card={card} />
-        )}
-      </div>
+      <FlipCard
+        className="sk-flip"
+        flipped={card.flipped}
+        front={<Front profile={profile} card={card} seal={seal} />}
+        back={
+          card.canFlip ? (
+            <Back profile={profile} card={card} seal={seal} />
+          ) : null
+        }
+      />
 
       {card.effects && (
         <div className="fx-layer sk-petals" aria-hidden>

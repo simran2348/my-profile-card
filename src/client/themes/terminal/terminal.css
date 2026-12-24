@@ -47,10 +47,22 @@
   animation: te-rise linear infinite;
 }
 
-.te-window {
-  position: relative;
+/* Both sides are the same fixed size, whatever the card holds. */
+.te-flip {
   z-index: 2;
   width: 440px;
+  height: 472px;
+}
+.is-mobile .te-flip {
+  width: calc(100% - 32px);
+  max-width: 440px;
+}
+.te-window {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   border: 1px solid #1f3a2a;
   border-radius: 10px;
   background: #0c1410;
@@ -58,10 +70,6 @@
   box-shadow:
     0 20px 60px rgba(0, 0, 0, 0.6),
     0 0 40px rgba(57, 255, 136, 0.1);
-}
-.is-mobile .te-window {
-  width: calc(100% - 32px);
-  max-width: 440px;
 }
 .te-scan {
   position: absolute;
@@ -79,6 +87,7 @@
   animation: te-scan 6s linear infinite;
 }
 .te-titlebar {
+  flex: none;
   height: 32px;
   display: flex;
   align-items: center;
@@ -123,7 +132,17 @@
 }
 
 .te-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   padding: 12px 14px;
+}
+.te-body > * {
+  flex: none;
+}
+.te-body > .te-detail {
+  flex: 1 1 auto;
 }
 /* The header, with the owner's banner behind it like an old CRT. */
 .te-head {
@@ -162,7 +181,15 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  height: 72px;
+  height: 92px;
+}
+.te-id-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.te-id-text > .te-facts {
+  margin-top: 1px;
 }
 .te-frame {
   width: 64px;
@@ -194,11 +221,39 @@
   min-width: 0;
   flex: 1;
 }
+/* The display name in glowing phosphor, with a blinking block cursor. */
 .te-name {
-  font-size: 18px;
-  line-height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 19px;
+  line-height: 24px;
   font-weight: 700;
-  color: #e8fff0;
+  color: #39ff88;
+  text-shadow:
+    0 0 6px rgba(57, 255, 136, 0.65),
+    0 0 16px rgba(57, 255, 136, 0.3);
+}
+.te-name > .ellipsis {
+  min-width: 0;
+}
+.te-name-cursor {
+  width: 10px;
+  height: 19px;
+  flex: none;
+  background: #39ff88;
+  box-shadow: 0 0 8px rgba(57, 255, 136, 0.7);
+  animation: kf-blink 1s steps(1) infinite;
+}
+.te-name-sm {
+  font-weight: 700;
+  color: #39ff88;
+  text-shadow: 0 0 6px rgba(57, 255, 136, 0.6);
+}
+.te-back-head {
+  font-size: 14px;
+  line-height: 20px;
 }
 /* [value] tags, coloured like syntax highlighting. */
 .te-facts {
@@ -258,11 +313,24 @@
 .te-facts > .fact-gender {
   --c: #66d9ff;
 }
-.te-bio {
-  margin: 8px 0 0;
+/* About me as the output of `cat about.txt`. */
+.te-about {
+  margin-top: 12px;
+  padding: 6px 10px 7px;
+  border: 1px dashed #1f3a2a;
+  border-radius: 4px;
+  background: #0a110d;
+}
+.te-about-cmd {
+  font-size: 11px;
+  line-height: 16px;
+  color: #7fa58b;
+}
+.te-about > p {
+  margin: 2px 0 0;
   font-size: 12px;
   line-height: 18px;
-  color: #a8d5b5;
+  color: #c8f7d4;
 }
 .te-comment {
   color: #4f7a5f;
@@ -327,7 +395,7 @@
 }
 
 .te-tabs {
-  margin-top: 8px;
+  margin-top: 10px;
   display: grid;
   gap: 6px;
 }
@@ -347,23 +415,23 @@
   color: #0c1410;
 }
 .te-list {
-  margin-top: 8px;
-  height: 146px;
+  margin-top: 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .te-socials {
+  margin-top: 10px;
   display: flex;
   gap: 8px;
 }
 .te-social,
 .te-more {
   /* On the narrowest phones the row of six gives a little, never past the edge. */
-  width: 44px;
-  min-width: 36px;
-  height: 44px;
-  flex: 0 1 44px;
+  width: 40px;
+  min-width: 34px;
+  height: 40px;
+  flex: 0 1 40px;
   border-radius: 4px;
   display: flex;
   align-items: center;
@@ -428,13 +496,8 @@
   line-height: 14px;
   color: var(--t);
 }
-.te-empty {
-  margin: 12px 0 0;
-  font-size: 12px;
-  color: #4f7a5f;
-}
 .te-foot {
-  margin-top: 6px;
+  margin-top: auto;
   height: 44px;
   display: flex;
   align-items: center;
@@ -488,7 +551,7 @@
 
 .te-detail {
   margin-top: 8px;
-  height: 248px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -529,8 +592,8 @@
 }
 .te-live {
   position: relative;
-  height: 92px;
-  flex: none;
+  flex: 1 1 auto;
+  min-height: 92px;
   border: 1px dashed var(--t);
   border-radius: 4px;
   background: #070d0a;
@@ -668,4 +731,70 @@
 
 .te-mute {
   color: #39ff88;
+}
+
+/* Communities I moderate: `ls /r --mod`, two at a time. */
+.te-mods {
+  margin-top: 10px;
+}
+.te-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+  font-size: 11px;
+  line-height: 14px;
+  color: #7fa58b;
+}
+.te-mini {
+  color: #39ff88;
+}
+.te-mini > span {
+  font-family: 'JetBrains Mono', monospace;
+}
+.te-mod {
+  margin-top: 6px;
+  height: 34px;
+}
+
+/* The status line: mode, path, and the flip button on the right. */
+.te-status {
+  position: relative;
+  flex: none;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 0;
+  border-top: 1px solid #1f3a2a;
+  background: #101c15;
+  font-size: 11px;
+  line-height: 14px;
+}
+.te-mode {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  background: #39ff88;
+  color: #06110a;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.te-status-path {
+  flex: 1;
+  min-width: 0;
+  color: #7fa58b;
+}
+.te-flip-btn {
+  height: 22px;
+  border: 1px solid #39ff88;
+  border-radius: 3px;
+  background: transparent;
+  color: #39ff88;
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: lowercase;
+}
+.te-flip-btn:hover {
+  background: rgba(57, 255, 136, 0.12);
 }

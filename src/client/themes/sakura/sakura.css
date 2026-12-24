@@ -76,19 +76,34 @@
   animation-iteration-count: infinite;
 }
 
-.sk-card {
-  position: relative;
+/* Both sides are the same fixed size, whatever the card holds. */
+.sk-flip {
   z-index: 2;
   width: 440px;
+  height: 476px;
+}
+.is-mobile .sk-flip {
+  width: calc(100% - 32px);
+  max-width: 440px;
+}
+.sk-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   padding: 18px;
   border-radius: 14px;
   background: #fffdfa;
   border: 1px solid #eadfd2;
   box-shadow: 0 14px 40px rgba(90, 60, 40, 0.12);
 }
-.is-mobile .sk-card {
-  width: calc(100% - 32px);
-  max-width: 440px;
+.sk-card > * {
+  flex: none;
+}
+.sk-card > .sk-detail {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .is-mobile .sk-sun {
   left: 74%;
@@ -195,8 +210,29 @@
     700 32px/40px 'Cormorant Garamond',
     Georgia,
     serif;
+  color: #2b2420;
+}
+/* The display name in black ink over a red brush stroke. */
+.sk-name > span {
+  padding: 0 2px;
+  background-image: linear-gradient(
+    100deg,
+    rgba(200, 50, 63, 0) 1%,
+    rgba(200, 50, 63, 0.85) 4%,
+    rgba(200, 50, 63, 0.7) 55%,
+    rgba(200, 50, 63, 0.3) 94%,
+    rgba(200, 50, 63, 0) 99%
+  );
+  background-repeat: no-repeat;
+  background-position: 0 86%;
+  background-size: 100% 5px;
+}
+.sk-name-sm {
+  font-size: 26px;
+  line-height: 34px;
 }
 .sk-handle {
+  margin-top: 2px;
   font-size: 12px;
   line-height: 16px;
   color: #6b625a;
@@ -251,8 +287,37 @@
 .sk-facts > .fact-gender {
   transform: rotate(-0.5deg);
 }
-.sk-bio {
-  margin: 10px 0 0;
+.sk-id-text > .sk-facts {
+  margin-top: 4px;
+}
+/* About me inside 「 」 corner brackets, in red ink. */
+.sk-about {
+  position: relative;
+  margin-top: 14px;
+  padding: 8px 16px;
+}
+.sk-about::before,
+.sk-about::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 0 solid #c8323f;
+}
+.sk-about::before {
+  left: 0;
+  top: 0;
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+.sk-about::after {
+  right: 0;
+  bottom: 0;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+}
+.sk-about > p {
+  margin: 0;
   font-size: 13px;
   line-height: 18px;
   color: #3d3530;
@@ -360,20 +425,21 @@
 }
 .sk-list {
   margin-top: 8px;
-  height: 156px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 .sk-socials {
+  margin-top: 10px;
   display: flex;
   gap: 8px;
 }
 .sk-social,
 .sk-more {
-  width: 44px;
-  height: 44px;
-  flex: none;
+  width: 40px;
+  min-width: 34px;
+  height: 40px;
+  flex: 0 1 40px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -447,16 +513,8 @@
     serif;
   color: var(--t);
 }
-.sk-empty {
-  margin: 12px 0 0;
-  font:
-    italic 600 17px 'Cormorant Garamond',
-    Georgia,
-    serif;
-  color: #6b625a;
-}
 .sk-foot {
-  margin-top: 6px;
+  margin-top: auto;
   height: 44px;
   display: flex;
   align-items: center;
@@ -482,7 +540,6 @@
 
 .sk-detail {
   margin-top: 8px;
-  height: 258px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -510,14 +567,14 @@
   color: #6b625a;
 }
 .sk-frame {
-  height: 102px;
-  flex: none;
+  flex: 1 1 auto;
+  min-height: 102px;
   padding: 4px;
   border: 1.5px solid #2b2420;
 }
 .sk-frame-inner {
   position: relative;
-  height: 91px;
+  height: 100%;
   overflow: hidden;
   background: var(--soft);
   display: flex;
@@ -677,4 +734,58 @@
 
 .sk-mute {
   color: #c8323f;
+}
+
+/* Communities I moderate. */
+.sk-mods {
+  margin-top: 10px;
+}
+.sk-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  font:
+    italic 700 17px/20px 'Cormorant Garamond',
+    Georgia,
+    serif;
+  color: #2b2420;
+}
+.sk-mini {
+  color: #c8323f;
+}
+.sk-mini > span {
+  font-family: Inter, system-ui, sans-serif;
+}
+.sk-mod {
+  margin-top: 4px;
+  height: 38px;
+}
+.sk-mod .sk-row-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.sk-back-head {
+  padding-right: 46px;
+}
+
+/* The flip button: a red-ink outline, centred at the bottom of both sides. */
+.sk-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  justify-content: center;
+}
+.sk-foot + .sk-footer,
+.sk-detail + .sk-footer {
+  margin-top: 0;
+}
+.sk-flip-btn {
+  border: 1.5px solid #c8323f;
+  background: #fffdfa;
+  color: #c8323f;
+}
+.sk-flip-btn:hover {
+  background: #fdf0f0;
 }

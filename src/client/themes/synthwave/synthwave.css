@@ -105,10 +105,22 @@
   }
 }
 
-.sw-card {
-  position: relative;
+/* Both sides are the same fixed size, whatever the card holds. */
+.sw-flip {
   z-index: 2;
   width: 440px;
+  height: 472px;
+}
+.is-mobile .sw-flip {
+  width: calc(100% - 32px);
+  max-width: 440px;
+}
+.sw-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   padding: 16px;
   border-radius: 14px;
   background: rgba(18, 6, 36, 0.86);
@@ -116,9 +128,12 @@
   border: 1px solid rgba(255, 47, 208, 0.4);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
-.is-mobile .sw-card {
-  width: calc(100% - 32px);
-  max-width: 440px;
+.sw-card > * {
+  flex: none;
+}
+.sw-card > .sw-detail {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 /* The header, with the owner's banner behind it under a neon fade. */
 .sw-head {
@@ -165,7 +180,7 @@
   display: flex;
   gap: 14px;
   align-items: center;
-  height: 80px;
+  height: 92px;
 }
 .sw-ring {
   width: 80px;
@@ -228,6 +243,7 @@
   color: transparent;
 }
 .sw-handle {
+  margin-top: 3px;
   font-size: 13px;
   line-height: 18px;
   color: #c9b6ff;
@@ -304,8 +320,35 @@
       inset 0 0 6px -1px var(--n);
   }
 }
-.sw-bio {
-  margin: 8px 0 0;
+/* About me in a cyan neon tube, labelled on its top edge. */
+.sw-about {
+  position: relative;
+  margin-top: 16px;
+  padding: 9px 12px 8px;
+  border: 1.5px solid #00e5ff;
+  border-radius: 8px;
+  background: rgba(0, 229, 255, 0.05);
+  box-shadow:
+    0 0 10px rgba(0, 229, 255, 0.4),
+    inset 0 0 12px rgba(0, 229, 255, 0.12);
+}
+.sw-about::before {
+  content: 'ABOUT';
+  position: absolute;
+  left: 10px;
+  top: -8px;
+  padding: 0 6px;
+  background: #170730;
+  font:
+    10px/14px Audiowide,
+    Inter,
+    sans-serif;
+  letter-spacing: 0.14em;
+  color: #00e5ff;
+  text-shadow: 0 0 6px rgba(0, 229, 255, 0.9);
+}
+.sw-about > p {
+  margin: 0;
   font-size: 13px;
   line-height: 18px;
   color: #e6dbff;
@@ -419,7 +462,7 @@
 }
 
 .sw-tabs {
-  margin-top: 8px;
+  margin-top: 6px;
   display: flex;
   gap: 16px;
   border-bottom: 1px solid rgba(255, 47, 208, 0.3);
@@ -444,21 +487,22 @@
   text-shadow: 0 0 10px rgba(0, 229, 255, 0.8);
 }
 .sw-list {
-  margin-top: 8px;
-  height: 156px;
+  margin-top: 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .sw-socials {
+  margin-top: 10px;
   display: flex;
   gap: 8px;
 }
 .sw-social,
 .sw-more {
-  width: 44px;
-  height: 44px;
-  flex: none;
+  width: 40px;
+  min-width: 34px;
+  height: 40px;
+  flex: 0 1 40px;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -531,13 +575,8 @@
   letter-spacing: 0.08em;
   color: var(--t);
 }
-.sw-empty {
-  margin: 12px 0 0;
-  font-size: 13px;
-  color: #c9b6ff;
-}
 .sw-foot {
-  margin-top: 6px;
+  margin-top: auto;
   height: 44px;
   display: flex;
   align-items: center;
@@ -577,7 +616,6 @@
 
 .sw-detail {
   margin-top: 8px;
-  height: 258px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -605,8 +643,8 @@
 }
 .sw-live {
   position: relative;
-  height: 102px;
-  flex: none;
+  flex: 1 1 auto;
+  min-height: 102px;
   border-radius: 10px;
   border: 1px solid var(--t);
   background: #0b0318;
@@ -796,4 +834,70 @@
 
 .sw-mute {
   color: #00e5ff;
+}
+
+/* Communities I moderate: compact rows under a neon heading. */
+.sw-mods {
+  margin-top: 10px;
+}
+.sw-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+  font:
+    11px/14px Audiowide,
+    Inter,
+    sans-serif;
+  letter-spacing: 0.12em;
+  color: #ff2fd0;
+  text-shadow: 0 0 6px rgba(255, 47, 208, 0.7);
+}
+.sw-mini {
+  color: #f5ecff;
+  text-shadow: none;
+}
+.sw-mini > button {
+  border: 1px solid #ff2fd0;
+}
+.sw-mod {
+  margin-top: 6px;
+  height: 36px;
+}
+.sw-mod .sw-row-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+/* The back: the name again, small. */
+.sw-back-head {
+  position: relative;
+}
+.sw-name-sm {
+  font-size: 18px;
+  line-height: 24px;
+}
+
+/* The flip button: a neon pill, centred at the bottom of both sides. */
+.sw-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  justify-content: center;
+}
+.sw-foot + .sw-footer,
+.sw-detail + .sw-footer {
+  margin-top: 0;
+}
+.sw-flip-btn {
+  border: 1.5px solid #ff2fd0;
+  background: rgba(255, 47, 208, 0.12);
+  color: #ffe3fb;
+  box-shadow: 0 0 10px rgba(255, 47, 208, 0.5);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sw-flip-btn:hover {
+  background: rgba(255, 47, 208, 0.24);
 }

@@ -8,12 +8,15 @@ import {
   Avatar,
   BannerMedia,
   Facts,
+  FlipButton,
+  FlipCard,
+  MiniPager,
   MuteButton,
   Snoo,
   Tags,
 } from '../../card/parts';
-import { isRedditAvatar } from '../../../shared/profile';
-import { pickFor } from '../../card/style';
+import { isRedditAvatar, type Profile } from '../../../shared/profile';
+import { pickFor, progressClass, progressStyle } from '../../card/style';
 import {
   profileFacts,
   useCard,
@@ -122,9 +125,14 @@ const tint = (entry: Entry) => pickFor(entry.id, PALETTE);
 const Song = ({ song }: { song: SongState }) => (
   <div className="ar-song">
     <Pix d={PIX_NOTE} size={16} color="#ffd23f" style={{ flex: 'none' }} />
-    <div className="ar-song-text ellipsis">
-      <span className="ar-white">{song.title}</span>
-      {song.artist && <span className="ar-muted"> · {song.artist}</span>}
+    <div className="ar-song-text">
+      <div className="ellipsis">
+        <span className="ar-white">{song.title}</span>
+        {song.artist && <span className="ar-muted"> · {song.artist}</span>}
+      </div>
+      <div className="ar-prog" aria-hidden>
+        <div className={progressClass(song, '')} style={progressStyle(song)} />
+      </div>
     </div>
     <span className="ar-eq" aria-hidden>
       {[10, 14, 8, 12].map((height, i) => (
@@ -176,82 +184,23 @@ const List = ({ card }: { card: CardState }) => (
       ))}
     </div>
     <div className="ar-area">
-      {card.isLinks ? (
-        <>
-          {card.socials.all.length > 0 && (
-            <div className="ar-socials">
-              {card.socials.visible.map((social) => (
-                <button
-                  key={social.id}
-                  className="ar-social"
-                  aria-label={social.aria}
-                  title={social.aria}
-                  onClick={social.open}
-                >
-                  <Icon
-                    d={SOCIAL_ICON[social.kind]}
-                    size={18}
-                    width={2.4}
-                    color="#e0e0ff"
-                  />
-                </button>
-              ))}
-              {card.socials.hasMore && (
-                <button
-                  className="ar-more"
-                  aria-label={card.socials.moreAria}
-                  onClick={card.socials.cycle}
-                >
-                  {card.socials.moreLabel === '←'
-                    ? '◀'
-                    : card.socials.moreLabel}
-                </button>
-              )}
-            </div>
-          )}
-          <div className="ar-subs">
-            {card.rows.items.map((entry) => (
-              <button
-                key={entry.id}
-                className="ar-cart ar-cart-h"
-                onClick={() => card.openEntry(entry)}
-              >
-                <span
-                  className="ar-cart-side"
-                  style={{ background: tint(entry) }}
-                >
-                  <Pix d={PIX[entry.kind]} size={16} color="#12122a" />
-                </span>
-                <span className="ar-cart-body">
-                  <span className="ar-cart-name ellipsis">{entry.name}</span>
-                  <span className="ar-cart-sub ellipsis">{entry.sub}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <div className="ar-grid">
-          {card.rows.items.map((entry) => (
-            <button
-              key={entry.id}
-              className="ar-cart"
-              onClick={() => card.openEntry(entry)}
-            >
-              <span
-                className="ar-cart-label"
-                style={{ background: tint(entry) }}
-              >
-                <Pix d={PIX[entry.kind]} size={26} color="#12122a" />
-              </span>
-              <span className="ar-cart-title clamp-2">{entry.name}</span>
-              <span className="ar-cart-cta" style={{ color: tint(entry) }}>
-                {entry.cta} ▶
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="ar-grid">
+        {card.rows.items.map((entry) => (
+          <button
+            key={entry.id}
+            className="ar-cart"
+            onClick={() => card.openEntry(entry)}
+          >
+            <span className="ar-cart-label" style={{ background: tint(entry) }}>
+              <Pix d={PIX[entry.kind]} size={26} color="#12122a" />
+            </span>
+            <span className="ar-cart-title clamp-2">{entry.name}</span>
+            <span className="ar-cart-cta" style={{ color: tint(entry) }}>
+              {entry.cta} ▶
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
     <div className="ar-foot">
       <span className="ar-count">{card.rows.countLabel}</span>
@@ -344,8 +293,146 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => {
   );
 };
 
+const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <div className="ar-card">
+    <div className="ar-head">
+      {profile.banner && (
+        <div className="head-clip" aria-hidden>
+          <BannerMedia banner={profile.banner} className="ar-banner" />
+          <div className="ar-banner-shade" />
+        </div>
+      )}
+      <div className="ar-top">
+        <span className="ar-blink" style={{ color: '#2de2e6' }}>
+          PLAYER 1
+        </span>
+        <span style={{ color: '#ffd23f' }}>READY</span>
+      </div>
+
+      <div className="ar-id">
+        {isRedditAvatar(profile.avatar) ? (
+          <Snoo className="ar-snoo" src={profile.avatar} />
+        ) : (
+          <Avatar
+            className="ar-avatar"
+            src={profile.avatar}
+            name={profile.displayName}
+          />
+        )}
+        <div className="ar-id-text">
+          <div className="ar-name ellipsis">{profile.displayName}</div>
+          {profile.username && (
+            <div className="ar-muted ar-line ellipsis">
+              u/{profile.username}
+            </div>
+          )}
+          {profile.status && (
+            <div className="ar-line ar-class ellipsis">{profile.status}</div>
+          )}
+          <Facts
+            facts={profileFacts(profile)}
+            className="ar-facts"
+            icon={(kind) => (
+              <Pix d={PIX_FACT[kind]} size={8} color="currentColor" />
+            )}
+          />
+        </div>
+      </div>
+    </div>
+    {profile.bio && (
+      <div className="ar-dialog" aria-label="About me">
+        <p className="clamp-2">{profile.bio}</p>
+      </div>
+    )}
+
+    {card.song && <Song song={card.song} />}
+    {card.socials.all.length > 0 && (
+      <div className="ar-socials">
+        {card.socials.visible.map((social) => (
+          <button
+            key={social.id}
+            className="ar-social"
+            aria-label={social.aria}
+            title={social.aria}
+            onClick={social.open}
+          >
+            <Icon
+              d={SOCIAL_ICON[social.kind]}
+              size={18}
+              width={2.4}
+              color="#e0e0ff"
+            />
+          </button>
+        ))}
+        {card.socials.hasMore && (
+          <button
+            className="ar-more"
+            aria-label={card.socials.moreAria}
+            onClick={card.socials.cycle}
+          >
+            {card.socials.moreLabel === '←' ? '◀' : card.socials.moreLabel}
+          </button>
+        )}
+      </div>
+    )}
+    {card.communities.items.length > 0 && (
+      <section className="ar-mods" aria-label="Communities I moderate">
+        <div className="ar-sec-head">
+          <span>MOD OF</span>
+          <MiniPager
+            pager={card.communities}
+            noun="communities"
+            className="ar-mini"
+          />
+        </div>
+        <div className="ar-subs">
+          {card.communities.items.map((entry) => (
+            <button
+              key={entry.id}
+              className="ar-cart ar-cart-h"
+              onClick={() => card.activate(entry)}
+            >
+              <span
+                className="ar-cart-side"
+                style={{ background: tint(entry) }}
+              >
+                <Pix d={PIX.community} size={14} color="#12122a" />
+              </span>
+              <span className="ar-cart-body">
+                <span className="ar-cart-name ellipsis">{entry.name}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+    )}
+    <div className="ar-footer">
+      <FlipButton card={card} side="front" className="ar-flip-btn" />
+    </div>
+  </div>
+);
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <div className="ar-card">
+    <div className="ar-top ar-back-top">
+      <span className="ar-blink ellipsis" style={{ color: '#2de2e6' }}>
+        {profile.displayName}
+      </span>
+      <span style={{ color: '#ffd23f' }}>INVENTORY</span>
+    </div>
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+    <div className="ar-footer">
+      <FlipButton card={card} side="back" className="ar-flip-btn" />
+    </div>
+  </div>
+);
+
 export const Arcade = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile);
+  const card = useCard(profile, { pageSize: 6, socialPageSize: 5 });
   const keep = <T extends { m: boolean }>(list: readonly T[]) =>
     list.filter((entry) => !mobile || entry.m);
 
@@ -427,70 +514,12 @@ export const Arcade = ({ profile, mobile }: ThemeProps) => {
         </div>
       )}
 
-      <div className="ar-card">
-        <div className="ar-head">
-          {profile.banner && (
-            <div className="head-clip" aria-hidden>
-              <BannerMedia banner={profile.banner} className="ar-banner" />
-              <div className="ar-banner-shade" />
-            </div>
-          )}
-          <div className="ar-top">
-            <span className="ar-blink" style={{ color: '#2de2e6' }}>
-              PLAYER 1
-            </span>
-            <span style={{ color: '#ffd23f' }}>READY</span>
-          </div>
-
-          <div className="ar-id">
-            {isRedditAvatar(profile.avatar) ? (
-              <Snoo className="ar-snoo" src={profile.avatar} />
-            ) : (
-              <Avatar
-                className="ar-avatar"
-                src={profile.avatar}
-                name={profile.displayName}
-              />
-            )}
-            <div className="ar-id-text">
-              <div className="ar-name ellipsis">{profile.displayName}</div>
-              {profile.username && (
-                <div className="ar-muted ar-line ellipsis">
-                  u/{profile.username}
-                </div>
-              )}
-              {profile.status && (
-                <div className="ar-line ar-class ellipsis">
-                  {profile.status}
-                </div>
-              )}
-              <Facts
-                facts={profileFacts(profile)}
-                className="ar-facts"
-                icon={(kind) => (
-                  <Pix d={PIX_FACT[kind]} size={8} color="currentColor" />
-                )}
-              />
-            </div>
-          </div>
-        </div>
-        {profile.bio && <p className="ar-bio clamp-2">{profile.bio}</p>}
-
-        {card.song && <Song song={card.song} />}
-        {card.detail ? (
-          <Detail entry={card.detail} card={card} />
-        ) : (
-          <List card={card} />
-        )}
-
-        <div className="ar-footer">
-          {card.detail
-            ? `PRESS ▶ TO ${card.detail.cta}`
-            : card.isLinks
-              ? 'TAP A SUB TO VISIT'
-              : 'TAP A CARTRIDGE TO PLAY'}
-        </div>
-      </div>
+      <FlipCard
+        className="ar-flip"
+        flipped={card.flipped}
+        front={<Front profile={profile} card={card} />}
+        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+      />
 
       <div className="ar-scan" aria-hidden />
     </div>

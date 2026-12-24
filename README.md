@@ -1,6 +1,6 @@
 ## My Profile Card
 
-A Discord-style animated profile card that runs as a Reddit post, built on [Devvit](https://developers.reddit.com/). It shows who I am, along with the apps, games and tools I've made, my socials, the subreddits I care about and, optionally, a song.
+A Discord-style animated profile card that runs as a Reddit post, built on [Devvit](https://developers.reddit.com/). It shows who I am, along with the apps, games and tools I've made, my socials, the communities I moderate and, optionally, a song.
 
 Built with Vite, React, Tailwind, Hono and TypeScript.
 
@@ -8,9 +8,19 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
 
 1. In the subreddit, open the subreddit menu and choose **Create a profile card**. Any member can do this. A form asks for a **Title for your profile card** (required, up to 300 characters); tap **Create**. The card is posted from your own account with that title and starts with sample content.
 2. On the post, tap **Edit** (top right). Only the person who created the card sees it.
-3. Pick what to change: user details (name, status, bio, pronouns, age, gender), avatar, banner, theme, song, apps/games/tools, socials or subreddits. Pronouns, age and gender show as badges under your name, styled to match the theme. Leave any of them empty to hide its badge.
+3. Pick what to change: user details (name, status, bio, pronouns, age, gender), avatar, banner, theme, song, apps/games/tools, socials or the communities you moderate. Pronouns, age and gender show as badges under your name, styled to match the theme. Leave any of them empty to hide its badge.
 
 There are 9 themes: Nitro, Arcade, Holo, Synthwave, Terminal, Scrapbook, Vinyl, Sakura and Deep Sea. The card always fills the post's full height (512 px, the most Reddit allows). Its width follows the post: posts narrower than 560 px get the phone layout, and wider ones get a wider card.
+
+### Front and back
+
+The card has two sides and is the same size whatever it holds.
+
+- **Front:** your details (name, handle and status, badges), your bio in a box styled to the theme, the song bar with its progress, your socials, and the communities you moderate. With no communities, only the socials show.
+- **Back:** your apps, games and tools, one tab for each kind you've added. Tap one to see its details and live preview.
+- **Flip button:** a small button on each side turns the card over. It names what's on the other side ("Apps & games", or "Profile" on the back). With no apps, games or tools there's no back and no flip button.
+
+Reddit can't tell an app which subreddits someone moderates, so you add those yourself from **Edit**.
 
 Long lists page with previous/next buttons rather than scrolling, because the card lives inline in the feed.
 

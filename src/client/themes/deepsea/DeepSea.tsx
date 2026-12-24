@@ -9,11 +9,14 @@ import {
   BannerMedia,
   Eq,
   Facts,
+  FlipButton,
+  FlipCard,
+  MiniPager,
   MuteButton,
   Snoo,
   Tags,
 } from '../../card/parts';
-import { isRedditAvatar } from '../../../shared/profile';
+import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   profileFacts,
@@ -170,30 +173,6 @@ const List = ({ card }: { card: CardState }) => (
       ))}
     </div>
     <div className="ds-list">
-      {card.isLinks && card.socials.all.length > 0 && (
-        <div className="ds-socials">
-          {card.socials.visible.map((social) => (
-            <button
-              key={social.id}
-              className="ds-social"
-              aria-label={social.aria}
-              title={social.aria}
-              onClick={social.open}
-            >
-              <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
-            </button>
-          ))}
-          {card.socials.hasMore && (
-            <button
-              className="ds-more"
-              aria-label={card.socials.moreAria}
-              onClick={card.socials.cycle}
-            >
-              {card.socials.moreLabel}
-            </button>
-          )}
-        </div>
-      )}
       {card.rows.items.map((entry) => (
         <button
           key={entry.id}
@@ -210,9 +189,6 @@ const List = ({ card }: { card: CardState }) => (
           <span className="ds-row-cta">{entry.cta}</span>
         </button>
       ))}
-      {card.rows.items.length === 0 && !card.isLinks && (
-        <p className="ds-empty">Nothing down here yet.</p>
-      )}
     </div>
     <div className="ds-foot">
       <span className="ds-count">{card.rows.countLabel}</span>
@@ -328,8 +304,131 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
   </div>
 );
 
+const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <div className="ds-card">
+    <div className="ds-head">
+      {profile.banner && (
+        <div className="head-clip" aria-hidden>
+          <BannerMedia banner={profile.banner} className="ds-banner" />
+          <div className="ds-banner-shade" />
+        </div>
+      )}
+      <div className="ds-id">
+        {isRedditAvatar(profile.avatar) ? (
+          <Snoo className="ds-snoo" src={profile.avatar} />
+        ) : (
+          <div className="ds-porthole">
+            <div className="ds-brass" />
+            {BOLTS.map((bolt, i) => (
+              <span
+                key={i}
+                className="ds-bolt"
+                style={{ left: bolt.x, top: bolt.y }}
+                aria-hidden
+              />
+            ))}
+            <Avatar
+              className="ds-avatar"
+              src={profile.avatar}
+              name={profile.displayName}
+            />
+          </div>
+        )}
+        <div className="ds-id-text">
+          <div className="ds-name ellipsis">{profile.displayName}</div>
+          {profile.username && (
+            <div className="ds-handle ellipsis">u/{profile.username}</div>
+          )}
+          <div className="ds-status ellipsis">
+            <span />
+            {profile.status ? `online · ${profile.status}` : 'online'}
+          </div>
+          <Facts facts={profileFacts(profile)} className="ds-facts" />
+        </div>
+      </div>
+    </div>
+    {profile.bio && (
+      <div className="ds-glass" aria-label="About me">
+        <p className="clamp-2">{profile.bio}</p>
+      </div>
+    )}
+    {card.song && <Song song={card.song} />}
+    {card.socials.all.length > 0 && (
+      <div className="ds-socials">
+        {card.socials.visible.map((social) => (
+          <button
+            key={social.id}
+            className="ds-social"
+            aria-label={social.aria}
+            title={social.aria}
+            onClick={social.open}
+          >
+            <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+          </button>
+        ))}
+        {card.socials.hasMore && (
+          <button
+            className="ds-more"
+            aria-label={card.socials.moreAria}
+            onClick={card.socials.cycle}
+          >
+            {card.socials.moreLabel}
+          </button>
+        )}
+      </div>
+    )}
+    {card.communities.items.length > 0 && (
+      <section className="ds-mods" aria-label="Communities I moderate">
+        <div className="ds-sec-head">
+          <span>Communities I moderate</span>
+          <MiniPager
+            pager={card.communities}
+            noun="communities"
+            className="ds-mini"
+          />
+        </div>
+        {card.communities.items.map((entry) => (
+          <button
+            key={entry.id}
+            className="ds-row ds-mod k-community"
+            onClick={() => card.activate(entry)}
+          >
+            <span className="ds-row-icon" aria-hidden>
+              <Icon d={ENTRY_ICON.community} size={14} width={2.2} />
+            </span>
+            <span className="ds-row-text">
+              <span className="ds-row-name ellipsis">{entry.name}</span>
+            </span>
+            <span className="ds-row-cta">{entry.cta}</span>
+          </button>
+        ))}
+      </section>
+    )}
+    <div className="ds-footer">
+      <FlipButton card={card} side="front" className="ds-flip-btn" />
+    </div>
+  </div>
+);
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <div className="ds-card">
+    <div className="ds-back-head">
+      <div className="ds-name ds-name-sm ellipsis">{profile.displayName}</div>
+      <div className="ds-handle ellipsis">{card.backLabel}</div>
+    </div>
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+    <div className="ds-footer">
+      <FlipButton card={card} side="back" className="ds-flip-btn" />
+    </div>
+  </div>
+);
+
 export const DeepSea = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile);
+  const card = useCard(profile, { pageSize: 4 });
   const bubbles = BUBBLES.filter(
     ([x, , , , front]) => !mobile || x < 8 || x > 92 || front
   );
@@ -431,56 +530,12 @@ export const DeepSea = ({ profile, mobile }: ThemeProps) => {
             ))}
       </div>
 
-      <div className="ds-card">
-        <div className="ds-head">
-          {profile.banner && (
-            <div className="head-clip" aria-hidden>
-              <BannerMedia banner={profile.banner} className="ds-banner" />
-              <div className="ds-banner-shade" />
-            </div>
-          )}
-          <div className="ds-id">
-            {isRedditAvatar(profile.avatar) ? (
-              <Snoo className="ds-snoo" src={profile.avatar} />
-            ) : (
-              <div className="ds-porthole">
-                <div className="ds-brass" />
-                {BOLTS.map((bolt, i) => (
-                  <span
-                    key={i}
-                    className="ds-bolt"
-                    style={{ left: bolt.x, top: bolt.y }}
-                    aria-hidden
-                  />
-                ))}
-                <Avatar
-                  className="ds-avatar"
-                  src={profile.avatar}
-                  name={profile.displayName}
-                />
-              </div>
-            )}
-            <div className="ds-id-text">
-              <div className="ds-name ellipsis">{profile.displayName}</div>
-              {profile.username && (
-                <div className="ds-handle ellipsis">u/{profile.username}</div>
-              )}
-              <div className="ds-status ellipsis">
-                <span />
-                {profile.status ? `online · ${profile.status}` : 'online'}
-              </div>
-              <Facts facts={profileFacts(profile)} className="ds-facts" />
-            </div>
-          </div>
-        </div>
-        {profile.bio && <p className="ds-bio clamp-2">{profile.bio}</p>}
-        {card.song && <Song song={card.song} />}
-        {card.detail ? (
-          <Detail entry={card.detail} card={card} />
-        ) : (
-          <List card={card} />
-        )}
-      </div>
+      <FlipCard
+        className="ds-flip"
+        flipped={card.flipped}
+        front={<Front profile={profile} card={card} />}
+        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+      />
 
       {card.effects && (
         <div className="fx-layer ds-front" aria-hidden>

@@ -44,7 +44,7 @@ const GUIDE = {
   banner:
     'Best size: 1500 × 500 px (3:1). PNG, JPG or GIF, ideally under 5 MB. Every theme crops it, so keep faces and text inside the middle 1200 × 240 px. In most themes your name sits over the left side, so pictures with the subject in the centre or on the right work best.',
   preview:
-    'Best size: 1200 × 400 px (3:1). PNG, JPG or GIF; a GIF plays in the card. Each theme trims the edges to fit, phones most of all, so keep the important part inside the middle 640 × 340 px.',
+    'PNG, JPG or GIF; a GIF plays in the card. The whole picture always shows, with a blurred copy of it filling any space around it. Wide pictures fit best: about 2:1, like 1200 × 600 px.',
 };
 const NITRO_LABELS: Record<NitroEffect, string> = {
   starfall: 'Starfall',
@@ -286,7 +286,7 @@ const itemFields = (item: Item | undefined): FormField[] => {
     {
       type: 'image',
       name: 'preview',
-      label: 'Preview picture (optional)',
+      label: 'Preview image or GIF (optional)',
       helpText: GUIDE.preview,
     },
   ];
@@ -294,7 +294,7 @@ const itemFields = (item: Item | undefined): FormField[] => {
     fields.push({
       type: 'boolean',
       name: 'clearPreview',
-      label: 'Remove the current preview picture',
+      label: 'Remove the current preview',
       defaultValue: false,
     });
   }

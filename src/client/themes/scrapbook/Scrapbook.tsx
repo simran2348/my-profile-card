@@ -15,6 +15,7 @@ import {
   FlipCard,
   MiniPager,
   MuteButton,
+  PreviewMedia,
   Tags,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
@@ -221,11 +222,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
         <div className="sb-photo">
           <div className="sb-photo-tape" aria-hidden />
           <div className={`sb-photo-inner k-${entry.kind}`}>
-            <img
-              className="sb-live-img"
-              src={entry.preview}
-              alt={`Preview of ${entry.name}`}
-            />
+            <PreviewMedia src={entry.preview} name={entry.name} />
           </div>
         </div>
       </>

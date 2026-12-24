@@ -17,6 +17,7 @@ import {
   FlipCard,
   MiniPager,
   MuteButton,
+  PreviewMedia,
   Tags,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
@@ -209,11 +210,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
           <h3 className="nt-label">Preview</h3>
         </div>
         <div className="nt-live">
-          <img
-            className="nt-live-img"
-            src={entry.preview}
-            alt={`Preview of ${entry.name}`}
-          />
+          <PreviewMedia src={entry.preview} name={entry.name} />
         </div>
       </>
     )}

@@ -603,13 +603,6 @@
   overflow: hidden;
   background: var(--soft);
 }
-.sk-live-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 .sk-ddesc {
   margin: 0;
   font-size: 13px;

@@ -26,13 +26,13 @@ Long lists page with previous/next buttons rather than scrolling, because the ca
 
 ### Picture sizes
 
-| Upload          | Best size                         | Keep important parts inside        |
-| --------------- | --------------------------------- | ---------------------------------- |
-| Avatar          | 512 × 512 px (at least 256 × 256) | the centre (it is cut to a circle) |
-| Banner          | 1500 × 500 px (3:1)               | the middle 1200 × 240 px           |
-| Preview picture | 1200 × 400 px (3:1)               | the middle 640 × 340 px            |
+| Upload               | Best size                         | Keep important parts inside                             |
+| -------------------- | --------------------------------- | ------------------------------------------------------- |
+| Avatar               | 512 × 512 px (at least 256 × 256) | the centre (it is cut to a circle)                      |
+| Banner               | 1500 × 500 px (3:1)               | the middle 1200 × 240 px                                |
+| Preview image or GIF | 1200 × 600 px (2:1); any shape    | anywhere: it shows whole, over a blurred copy of itself |
 
-Banners are pictures only: PNG, JPG or GIF, and GIFs stay animated. In most themes the name sits over the left side of the banner, so pictures with the subject in the centre or on the right look best.
+Banners and previews are pictures only: PNG, JPG or GIF, and GIFs stay animated. In most themes the name sits over the left side of the banner, so pictures with the subject in the centre or on the right look best.
 
 ### Music
 

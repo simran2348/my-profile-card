@@ -675,13 +675,6 @@
   background: #0b0318;
   overflow: hidden;
 }
-.sw-live-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 .sw-ddesc {
   margin: 0;
   font-size: 13px;

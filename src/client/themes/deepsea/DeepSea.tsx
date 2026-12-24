@@ -15,6 +15,7 @@ import {
   FlipCard,
   MiniPager,
   MuteButton,
+  PreviewMedia,
   Snoo,
   Tags,
 } from '../../card/parts';
@@ -248,11 +249,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
           <span>Preview</span>
         </div>
         <div className="ds-live">
-          <img
-            className="ds-live-img"
-            src={entry.preview}
-            alt={`Preview of ${entry.name}`}
-          />
+          <PreviewMedia src={entry.preview} name={entry.name} />
           <div
             className="ds-live-bubble"
             style={{ left: '70%', width: 8, height: 8 }}

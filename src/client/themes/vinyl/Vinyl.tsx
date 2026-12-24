@@ -16,6 +16,7 @@ import {
   FlipCard,
   MiniPager,
   MuteButton,
+  PreviewMedia,
   Tags,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
@@ -184,11 +185,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
           <span>Preview</span>
         </div>
         <div className="vi-live">
-          <img
-            className="vi-live-img"
-            src={entry.preview}
-            alt={`Preview of ${entry.name}`}
-          />
+          <PreviewMedia src={entry.preview} name={entry.name} />
         </div>
       </>
     )}

@@ -229,6 +229,31 @@
   background: #ffffff;
 }
 
+/* An item's preview (PreviewMedia): the whole picture, centred, over a
+   blurred copy that fills the box. The copy is enlarged so the blur doesn't
+   fade out at the edges. */
+.preview-media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000000;
+}
+.preview-media > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.preview-fill {
+  object-fit: cover;
+  filter: blur(14px) brightness(0.7) saturate(1.2);
+  transform: scale(1.2);
+}
+.preview-pic {
+  object-fit: contain;
+}
+
 /* Social logos (SocialIcon). Black-or-white ones take the theme's ink. */
 .brand {
   display: block;

@@ -109,6 +109,28 @@ export const MuteButton = ({
     </button>
   ) : null;
 
+/**
+ * An item's preview picture or GIF, shown whole and centred over a blurred,
+ * enlarged copy of itself that fills the rest of its box.
+ */
+export const PreviewMedia = ({ src, name }: { src: string; name: string }) => (
+  <div className="preview-media">
+    <img
+      className="preview-fill"
+      src={src}
+      alt=""
+      aria-hidden
+      draggable={false}
+    />
+    <img
+      className="preview-pic"
+      src={src}
+      alt={`Preview of ${name}`}
+      draggable={false}
+    />
+  </div>
+);
+
 /** The owner's banner (an image or animated GIF), covering its box. */
 export const BannerMedia = ({
   banner,

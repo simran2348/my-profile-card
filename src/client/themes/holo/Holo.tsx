@@ -16,6 +16,7 @@ import {
   FlipCard,
   MiniPager,
   MuteButton,
+  PreviewMedia,
   Snoo,
   Tags,
 } from '../../card/parts';
@@ -140,11 +141,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
           <span className="ho-label">PREVIEW</span>
         </div>
         <div className="ho-live">
-          <img
-            className="ho-live-img"
-            src={entry.preview}
-            alt={`Preview of ${entry.name}`}
-          />
+          <PreviewMedia src={entry.preview} name={entry.name} />
           <div className="ho-holo" style={{ opacity: 0.3 }} aria-hidden />
         </div>
       </>

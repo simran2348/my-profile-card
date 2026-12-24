@@ -278,6 +278,21 @@ void test('every library song is in public/audio, and new cards get one', () => 
   assert.ok(sampleProfile('someone', '').song?.src);
 });
 
+void test('a bundled song shows its library title and artist', () => {
+  const stored = {
+    title: 'The Magic Box',
+    artist: 'Eric Matyas · soundimage.org',
+    src: 'holo-the-magic-box.m4a',
+  };
+  assert.deepEqual(parseProfile({ song: stored }).song, {
+    title: 'The Magic Box',
+    artist: 'Eric Matyas',
+    src: 'holo-the-magic-box.m4a',
+  });
+  const other = { title: 'Mine', artist: 'Me', src: 'mine.mp3' };
+  assert.deepEqual(parseProfile({ song: other }).song, other);
+});
+
 void test('cleanPostTitle trims and keeps one line', () => {
   assert.equal(cleanPostTitle('  My   card \n here '), 'My card here');
   assert.equal(cleanPostTitle('   '), '');

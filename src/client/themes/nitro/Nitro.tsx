@@ -3,6 +3,7 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import '@fontsource/space-grotesk/latin-700.css';
 import './nitro.css';
+import { useId } from 'react';
 import type { NitroEffect, Profile } from '../../../shared/profile';
 import { Icon, PlayPause, Shape, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
@@ -347,6 +348,27 @@ const Communities = ({ card }: { card: CardState }) => (
   </section>
 );
 
+/** The bio, inside a dotted border in the card's purple and pink. */
+const About = ({ bio }: { bio: string }) => {
+  const gradient = `nt-dots${useId().replace(/[^\w-]/g, '')}`;
+  return (
+    <section className="nt-about" aria-label="About me">
+      <svg className="nt-about-dots" aria-hidden>
+        <defs>
+          <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#8b7bff" />
+            <stop offset="0.5" stopColor="#ff6fa3" />
+            <stop offset="1" stopColor="#8b7bff" />
+          </linearGradient>
+        </defs>
+        <rect width="100%" height="100%" rx="9" stroke={`url(#${gradient})`} />
+      </svg>
+      <h3 className="nt-label">About me</h3>
+      <p className="nt-bio clamp-2">{bio}</p>
+    </section>
+  );
+};
+
 const Front = ({
   profile,
   card,
@@ -408,12 +430,7 @@ const Front = ({
           <div className="nt-handle ellipsis">{handleLine(profile)}</div>
           <Facts facts={profileFacts(profile)} className="nt-facts" />
         </div>
-        {profile.bio && (
-          <section className="nt-about" aria-label="About me">
-            <h3 className="nt-label">About me</h3>
-            <p className="nt-bio clamp-2">{profile.bio}</p>
-          </section>
-        )}
+        {profile.bio && <About bio={profile.bio} />}
         {card.song && <Song song={card.song} />}
         {card.socials.all.length > 0 && (
           <div className="nt-socials">

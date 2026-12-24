@@ -58,12 +58,15 @@ Only add music you're allowed to share. Every card made with the app can play it
 | Happy Adventure     | TinyWorlds                                            | Arcade    | CC0                                                       | [OpenGameArt](https://opengameart.org/content/happy-adventure-loop)          |
 | Jump                | ThePixel                                              | Arcade    | CC0                                                       | [OpenGameArt](https://opengameart.org/content/jump)                          |
 | The Magic Box       | Eric Matyas, [soundimage.org](https://soundimage.org) | Holo      | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [OpenGameArt](https://opengameart.org/content/the-magic-box-looping)         |
+| Neo Synthwave       | Radun                                                 | Synthwave | Not recorded yet                                          | Not recorded yet                                                             |
 | Corrupt Data Stream | Tsorthan Grove                                        | Terminal  | CC0                                                       | [OpenGameArt](https://opengameart.org/content/corrupt-data-stream)           |
 | Cozy Puzzle         | MintoDog                                              | Scrapbook | CC0                                                       | [OpenGameArt](https://opengameart.org/content/cozy-puzzle-in-game-3)         |
 | Chill Lofi Inspired | omfgdude                                              | Vinyl     | CC0                                                       | [OpenGameArt](https://opengameart.org/content/chill-lofi-inspired-loop-edit) |
 | Midnight Cruiser    | Zane Little Music                                     | Vinyl     | CC0                                                       | [OpenGameArt](https://opengameart.org/content/midnight-cruiser)              |
 
-"The Magic Box" by Eric Matyas, soundimage.org, is licensed under CC-BY 3.0. The card shows this credit as the song's artist.
+"The Magic Box" by Eric Matyas, soundimage.org, is licensed under CC-BY 3.0. The song bar shows his name; this table carries the full credit.
+
+Neo Synthwave's licence and source still need recording here before the app is published.
 
 ### Avatars
 

@@ -324,11 +324,28 @@
 }
 /* "About me": a quiet box with an accent edge. */
 .nt-about {
+  position: relative;
   margin-top: 12px;
-  padding: 7px 12px 7px;
+  padding: 8px 12px;
   border-radius: 10px;
   background: #1f2027;
-  box-shadow: inset 3px 0 0 #8b7bff;
+}
+/* A border of round dots in the card's purple and pink. The SVG sits 1px
+   inside the box, so the 2px dots straddle that line and stay inside. */
+.nt-about-dots {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  overflow: visible;
+  pointer-events: none;
+}
+.nt-about-dots rect {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0 6;
 }
 .nt-bio {
   margin: 3px 0 0;

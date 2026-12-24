@@ -1,56 +1,12 @@
-import {
-  Suspense,
-  lazy,
-  useEffect,
-  useState,
-  type ComponentType,
-  type LazyExoticComponent,
-} from 'react';
+import { showToast } from '@devvit/web/client';
+import { useEffect, useState } from 'react';
 import type { ProfileResponse, ThemeId } from '../shared/profile';
 import { fetchProfile } from './api';
 import { Icon } from './card/icons';
 import { PATHS } from './card/paths';
 import { editCard } from './editor';
+import { prepareCard, type Theme } from './prepare';
 import { Stage } from './Stage';
-import type { ThemeProps } from './themes/types';
-
-// Each theme is its own chunk, so the feed only downloads the one it shows.
-const THEMES: Record<
-  ThemeId,
-  LazyExoticComponent<ComponentType<ThemeProps>>
-> = {
-  nitro: lazy(() =>
-    import('./themes/nitro/Nitro').then((m) => ({ default: m.Nitro }))
-  ),
-  arcade: lazy(() =>
-    import('./themes/arcade/Arcade').then((m) => ({ default: m.Arcade }))
-  ),
-  holo: lazy(() =>
-    import('./themes/holo/Holo').then((m) => ({ default: m.Holo }))
-  ),
-  synthwave: lazy(() =>
-    import('./themes/synthwave/Synthwave').then((m) => ({
-      default: m.Synthwave,
-    }))
-  ),
-  terminal: lazy(() =>
-    import('./themes/terminal/Terminal').then((m) => ({ default: m.Terminal }))
-  ),
-  scrapbook: lazy(() =>
-    import('./themes/scrapbook/Scrapbook').then((m) => ({
-      default: m.Scrapbook,
-    }))
-  ),
-  vinyl: lazy(() =>
-    import('./themes/vinyl/Vinyl').then((m) => ({ default: m.Vinyl }))
-  ),
-  sakura: lazy(() =>
-    import('./themes/sakura/Sakura').then((m) => ({ default: m.Sakura }))
-  ),
-  deepsea: lazy(() =>
-    import('./themes/deepsea/DeepSea').then((m) => ({ default: m.DeepSea }))
-  ),
-};
 
 /** Fills the space around the board when the post is wider than the design. */
 const BACKGROUNDS: Record<ThemeId, string> = {
@@ -68,7 +24,7 @@ const BACKGROUNDS: Record<ThemeId, string> = {
 type Load =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; data: ProfileResponse };
+  | { status: 'ready'; data: ProfileResponse; Theme: Theme };
 
 const Message = ({ text }: { text: string }) => (
   <div className="app-message" role="status">
@@ -82,8 +38,12 @@ export const App = () => {
 
   useEffect(() => {
     let live = true;
+    // The loader stays up until the theme, its fonts and pictures are in.
     fetchProfile()
-      .then((data) => live && setLoad({ status: 'ready', data }))
+      .then(async (data) => {
+        const Theme = await prepareCard(data.profile);
+        if (live) setLoad({ status: 'ready', data, Theme });
+      })
       .catch(
         (error: unknown) =>
           live &&
@@ -104,15 +64,25 @@ export const App = () => {
   if (load.status === 'error') return <Message text={load.message} />;
 
   const { profile, isOwner } = load.data;
-  const Theme = THEMES[profile.theme];
+  const { Theme } = load;
 
   const edit = () => {
     if (editing) return;
     setEditing(true);
     void editCard(profile)
-      .then((saved) => {
-        if (saved)
-          setLoad({ status: 'ready', data: { profile: saved, isOwner } });
+      .then(async (saved) => {
+        if (!saved) return;
+        // The current card stays up until the new look has loaded.
+        const Next = await prepareCard(saved);
+        setLoad({
+          status: 'ready',
+          data: { profile: saved, isOwner },
+          Theme: Next,
+        });
+      })
+      .catch((error: unknown) => {
+        console.error(error);
+        showToast('Saved, but the card couldn’t refresh. Open the post again.');
       })
       .finally(() => setEditing(false));
   };
@@ -120,11 +90,7 @@ export const App = () => {
   return (
     <>
       <Stage background={BACKGROUNDS[profile.theme]}>
-        {(mobile) => (
-          <Suspense fallback={null}>
-            <Theme profile={profile} mobile={mobile} />
-          </Suspense>
-        )}
+        {(mobile) => <Theme profile={profile} mobile={mobile} />}
       </Stage>
       {isOwner && (
         <button

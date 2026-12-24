@@ -1,4 +1,4 @@
-import { songById, themeSong } from './library.ts';
+import { songByFile, songById, themeSong } from './library.ts';
 
 // The profile card's data model, shared by the server (which stores and edits
 // it) and the client (which renders it). Everything that arrives as JSON goes
@@ -387,11 +387,12 @@ const parseSong = (value: unknown): Song | null => {
   if (!isRecord(value)) return null;
   const title = cleanText(value.title, LIMITS.name);
   if (!title) return null;
-  return {
-    title,
-    artist: cleanText(value.artist, LIMITS.name),
-    src: cleanAudioSrc(value.src),
-  };
+  const src = cleanAudioSrc(value.src);
+  // A bundled song always shows its library title and artist, so a fix to
+  // the library reaches cards that picked the song earlier.
+  const known = songByFile(src);
+  if (known) return { title: known.title, artist: known.artist, src };
+  return { title, artist: cleanText(value.artist, LIMITS.name), src };
 };
 
 const parseBanner = (value: unknown): Banner | null => {

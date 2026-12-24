@@ -15,7 +15,8 @@ export type LibrarySong = {
   file: string;
   /** The theme it was picked for; the first song for a theme is suggested. */
   theme: ThemeId;
-  license: 'CC0' | 'CC-BY 3.0';
+  /** 'Not recorded' means the source still needs looking up before publishing. */
+  license: 'CC0' | 'CC-BY 3.0' | 'Not recorded';
   /** Where it was downloaded from. */
   source: string;
 };
@@ -49,14 +50,24 @@ export const SONGS: LibrarySong[] = [
     source: 'https://opengameart.org/content/jump',
   },
   {
-    // CC-BY 3.0: the author asks to be credited as below, so it's the artist.
+    // CC-BY 3.0: credit Eric Matyas with soundimage.org. The song bar shows
+    // his name; the README's song credits carry the full credit.
     id: 'the-magic-box',
     title: 'The Magic Box',
-    artist: 'Eric Matyas · soundimage.org',
+    artist: 'Eric Matyas',
     file: 'holo-the-magic-box.m4a',
     theme: 'holo',
     license: 'CC-BY 3.0',
     source: 'https://opengameart.org/content/the-magic-box-looping',
+  },
+  {
+    id: 'neo-synthwave',
+    title: 'Neo Synthwave',
+    artist: 'Radun',
+    file: 'synthwave-neo-synthwave.m4a',
+    theme: 'synthwave',
+    license: 'Not recorded',
+    source: '',
   },
   {
     id: 'corrupt-data-stream',
@@ -98,6 +109,9 @@ export const SONGS: LibrarySong[] = [
 
 export const songById = (id: string): LibrarySong | null =>
   SONGS.find((song) => song.id === id) ?? null;
+
+export const songByFile = (file: string): LibrarySong | null =>
+  SONGS.find((song) => song.file === file) ?? null;
 
 /** The song suggested for a theme, if one was picked for it. */
 export const themeSong = (theme: ThemeId): LibrarySong | null =>

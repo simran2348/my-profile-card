@@ -5,8 +5,8 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import './sakura.css';
-import { Icon, PlayPause } from '../../card/icons';
-import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
+import { Icon, PlayPause, SocialIcon } from '../../card/icons';
+import { ENTRY_ICON, PATHS } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
@@ -257,7 +257,7 @@ const Front = ({ profile, card, seal }: SideProps) => (
             title={social.aria}
             onClick={social.open}
           >
-            <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+            <SocialIcon kind={social.kind} size={18} />
           </button>
         ))}
         {card.socials.hasMore && (

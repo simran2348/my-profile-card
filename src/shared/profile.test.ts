@@ -88,6 +88,56 @@ void test('socialLink builds profile links from handles', () => {
   assert.deepEqual(socialLink('discord', 'name'), { handle: 'name', url: '' });
   assert.equal(socialLink('website', 'my.site').url, 'https://my.site/');
   assert.equal(socialLink('website', 'my.site').handle, 'my.site');
+  assert.deepEqual(socialLink('spotify', 'myname'), {
+    handle: 'myname',
+    url: 'https://open.spotify.com/user/myname',
+  });
+});
+
+void test('a Spotify link is named by what it points to, not its id', () => {
+  assert.deepEqual(
+    socialLink(
+      'spotify',
+      'https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb?si=abc'
+    ),
+    {
+      handle: 'artist',
+      url: 'https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb?si=abc',
+    }
+  );
+  assert.equal(
+    socialLink(
+      'spotify',
+      'open.spotify.com/intl-de/playlist/37i9dQZF1DXcBWIGoYBM5M'
+    ).handle,
+    'playlist'
+  );
+  assert.equal(
+    socialLink('spotify', 'https://open.spotify.com/user/readable_name').handle,
+    'readable_name'
+  );
+});
+
+void test('an older card keeps its Bluesky link as a website', () => {
+  const profile = parseProfile({
+    socials: [
+      {
+        id: 'b',
+        kind: 'bluesky',
+        handle: 'me.bsky.social',
+        url: 'https://bsky.app/profile/me.bsky.social',
+      },
+      { id: 'z', kind: 'myspace', handle: 'me', url: 'https://myspace.com/me' },
+    ],
+  });
+  assert.deepEqual(profile.socials, [
+    {
+      id: 'b',
+      kind: 'website',
+      handle: 'me.bsky.social',
+      url: 'https://bsky.app/profile/me.bsky.social',
+    },
+  ]);
 });
 
 void test('items can be added, updated, moved and removed', () => {

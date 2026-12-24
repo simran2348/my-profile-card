@@ -507,7 +507,7 @@ const collectEdit = async (profile: Profile): Promise<unknown> => {
             label: 'Username or link',
             required: true,
             helpText:
-              'For Discord, a server invite link, or your username (visitors can copy it)',
+              'For Discord, a server invite link, or your username (visitors can copy it). For Spotify, paste your profile, artist or playlist link.',
           },
         ],
         { acceptLabel: 'Add' }

@@ -2,8 +2,7 @@ import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-400.css';
 import './arcade.css';
 import type { CSSProperties } from 'react';
-import { Icon } from '../../card/icons';
-import { SOCIAL_ICON } from '../../card/paths';
+import { SocialIcon } from '../../card/icons';
 import {
   Avatar,
   BannerMedia,
@@ -357,12 +356,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
             title={social.aria}
             onClick={social.open}
           >
-            <Icon
-              d={SOCIAL_ICON[social.kind]}
-              size={18}
-              width={2.4}
-              color="#e0e0ff"
-            />
+            <SocialIcon kind={social.kind} size={18} />
           </button>
         ))}
         {card.socials.hasMore && (

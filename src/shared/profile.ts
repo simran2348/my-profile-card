@@ -43,8 +43,8 @@ export const SOCIAL_KINDS = [
   'instagram',
   'twitch',
   'tiktok',
+  'spotify',
   'linkedin',
-  'bluesky',
   'website',
 ] as const;
 export type SocialKind = (typeof SOCIAL_KINDS)[number];
@@ -57,8 +57,8 @@ export const SOCIAL_LABELS: Record<SocialKind, string> = {
   instagram: 'Instagram',
   twitch: 'Twitch',
   tiktok: 'TikTok',
+  spotify: 'Spotify',
   linkedin: 'LinkedIn',
-  bluesky: 'Bluesky',
   website: 'Website',
 };
 
@@ -298,9 +298,12 @@ const HANDLE_URLS: Partial<Record<SocialKind, (handle: string) => string>> = {
   instagram: (h) => `https://www.instagram.com/${h}`,
   twitch: (h) => `https://www.twitch.tv/${h}`,
   tiktok: (h) => `https://www.tiktok.com/@${h}`,
+  spotify: (h) => `https://open.spotify.com/user/${h}`,
   linkedin: (h) => `https://www.linkedin.com/in/${h}`,
-  bluesky: (h) => `https://bsky.app/profile/${h}`,
 };
+
+/** Spotify links end in a 22-character id, like /artist/4Z8W4fKeB5YxbusRsdQVPb. */
+const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
 
 /**
  * Works out the link for a social. A full URL wins; otherwise the handle is
@@ -318,11 +321,15 @@ export const socialLink = (
     const url = cleanUrl(input);
     if (!url) return { handle: cleanHandle(input), url: '' };
     const parsed = new URL(url);
-    const path = parsed.pathname.replace(/\/+$/, '').split('/').pop() ?? '';
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    const path = parts.at(-1) ?? '';
+    // A Spotify id means nothing to visitors, so name what it is instead.
+    const spotifyType =
+      kind === 'spotify' && SPOTIFY_ID.test(path) ? parts.at(-2) : undefined;
     const handle =
       kind === 'website' || !path
         ? parsed.hostname.replace(/^www\./, '')
-        : path.replace(/^@/, '');
+        : (spotifyType ?? path.replace(/^@/, ''));
     return { handle: cleanHandle(handle), url };
   }
   const handle = cleanHandle(input).replace(/\s/g, '');
@@ -354,8 +361,10 @@ const parseSocial = (value: unknown): Social | null => {
   if (!isRecord(value)) return null;
   const id = cleanText(value.id, 40);
   const handle = cleanHandle(value.handle);
-  if (!id || !handle || !isOneOf(SOCIAL_KINDS, value.kind)) return null;
-  return { id, kind: value.kind, handle, url: cleanUrl(value.url) };
+  // Bluesky is no longer offered; older cards keep the link as a website.
+  const kind = value.kind === 'bluesky' ? 'website' : value.kind;
+  if (!id || !handle || !isOneOf(SOCIAL_KINDS, kind)) return null;
+  return { id, kind, handle, url: cleanUrl(value.url) };
 };
 
 const parseCommunity = (value: unknown): Community | null => {

@@ -3,8 +3,8 @@ import '@fontsource/nunito/latin-400.css';
 import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-800.css';
 import './scrapbook.css';
-import { Icon, PlayPause } from '../../card/icons';
-import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
+import { Icon, PlayPause, SocialIcon } from '../../card/icons';
+import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
 import type { Profile } from '../../../shared/profile';
 import {
   Avatar,
@@ -323,7 +323,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
             title={social.aria}
             onClick={social.open}
           >
-            <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+            <SocialIcon kind={social.kind} size={18} />
           </button>
         ))}
         {card.socials.hasMore && (

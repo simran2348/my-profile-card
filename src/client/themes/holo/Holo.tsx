@@ -4,8 +4,8 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import '@fontsource/chakra-petch/latin-700.css';
 import './holo.css';
-import { Icon, PlayPause, Shape } from '../../card/icons';
-import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
+import { Icon, PlayPause, Shape, SocialIcon } from '../../card/icons';
+import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import {
   Avatar,
@@ -291,7 +291,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
               title={social.aria}
               onClick={social.open}
             >
-              <Icon d={SOCIAL_ICON[social.kind]} size={17} width={2} />
+              <SocialIcon kind={social.kind} size={17} />
             </button>
           ))}
           {card.socials.hasMore && (

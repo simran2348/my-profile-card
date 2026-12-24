@@ -1,8 +1,8 @@
 import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-700.css';
 import './terminal.css';
-import { Icon } from '../../card/icons';
-import { ENTRY_ICON, SOCIAL_ICON } from '../../card/paths';
+import { Icon, SocialIcon } from '../../card/icons';
+import { ENTRY_ICON } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
@@ -329,7 +329,7 @@ const Front = ({ profile, card, user }: SideProps) => (
               title={social.aria}
               onClick={social.open}
             >
-              <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+              <SocialIcon kind={social.kind} size={18} />
             </button>
           ))}
           {card.socials.hasMore && (

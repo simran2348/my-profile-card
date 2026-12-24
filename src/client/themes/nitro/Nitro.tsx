@@ -4,8 +4,8 @@ import '@fontsource/inter/latin-700.css';
 import '@fontsource/space-grotesk/latin-700.css';
 import './nitro.css';
 import type { NitroEffect, Profile } from '../../../shared/profile';
-import { Icon, PlayPause, Shape } from '../../card/icons';
-import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
+import { Icon, PlayPause, Shape, SocialIcon } from '../../card/icons';
+import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
@@ -425,7 +425,7 @@ const Front = ({
                 title={social.aria}
                 onClick={social.open}
               >
-                <Icon d={SOCIAL_ICON[social.kind]} size={18} width={2} />
+                <SocialIcon kind={social.kind} size={18} />
               </button>
             ))}
             {card.socials.hasMore && (

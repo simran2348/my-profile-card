@@ -247,3 +247,12 @@
   object-fit: cover;
   background: #ffffff;
 }
+
+/* Social logos (SocialIcon). Black-or-white ones take the theme's ink. */
+.brand {
+  display: block;
+  flex: none;
+}
+.brand-ink {
+  fill: var(--brand-ink, currentColor);
+}

@@ -246,34 +246,20 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => {
           </div>
         </div>
       </div>
-      <div className="ar-live" style={{ borderColor: color }}>
-        {entry.preview && (
-          <img
-            className="ar-live-img"
-            src={entry.preview}
-            alt={`Preview of ${entry.name}`}
-          />
-        )}
-        <span className="ar-live-badge">● LIVE PREVIEW</span>
-        {!entry.preview && (
-          <>
-            <Pix
-              d={PIX[entry.kind]}
-              size={32}
-              color={color}
-              style={{
-                marginTop: 12,
-                flex: 'none',
-                animation: 'ar-bob 1.2s steps(3) infinite',
-              }}
+      {entry.preview && (
+        <>
+          <div className="ar-sec-head">
+            <span>PREVIEW</span>
+          </div>
+          <div className="ar-live" style={{ borderColor: color }}>
+            <img
+              className="ar-live-img"
+              src={entry.preview}
+              alt={`Preview of ${entry.name}`}
             />
-            <div className="ar-live-text">
-              <div className="ar-live-name ellipsis">{entry.name}</div>
-              <div className="ar-live-hint ellipsis">{entry.hint}</div>
-            </div>
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
       <p className="ar-ddesc clamp-2">{entry.desc}</p>
       <div className="ar-dfoot">
         <Tags
@@ -321,13 +307,8 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
         )}
         <div className="ar-id-text">
           <div className="ar-name ellipsis">{profile.displayName}</div>
-          {profile.username && (
-            <div className="ar-muted ar-line ellipsis">
-              u/{profile.username}
-            </div>
-          )}
           {profile.status && (
-            <div className="ar-line ar-class ellipsis">{profile.status}</div>
+            <div className="ar-line ar-class clamp-2">{profile.status}</div>
           )}
           <Facts
             facts={profileFacts(profile)}

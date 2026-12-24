@@ -1,6 +1,7 @@
 import '@fontsource/sora/latin-400.css';
 import '@fontsource/sora/latin-600.css';
 import '@fontsource/sora/latin-700.css';
+import '@fontsource/nunito/latin-900.css';
 import './deepsea.css';
 import { Icon, PlayPause, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS } from '../../card/paths';
@@ -241,52 +242,36 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
         </div>
       </div>
     </div>
-    <div className="ds-live">
-      {entry.preview && (
-        <img
-          className="ds-live-img"
-          src={entry.preview}
-          alt={`Preview of ${entry.name}`}
-        />
-      )}
-      <div
-        className="ds-live-bubble"
-        style={{ left: '70%', width: 8, height: 8 }}
-        aria-hidden
-      />
-      <div
-        className="ds-live-bubble"
-        style={{
-          left: '84%',
-          width: 5,
-          height: 5,
-          animationDuration: '2.4s',
-          animationDelay: '-1s',
-        }}
-        aria-hidden
-      />
-      <div className="ds-live-badge">
-        <span className="ds-rec">
-          <span />
-          <span />
-        </span>
-        LIVE PREVIEW
-      </div>
-      {!entry.preview && (
-        <>
-          <div className="ds-live-icon" aria-hidden>
-            <Icon d={ENTRY_ICON[entry.kind]} size={22} />
-          </div>
-          <div className="ds-live-text">
-            <div className="ds-live-name ellipsis">{entry.name}</div>
-            <div className="ds-live-hint ellipsis">{entry.hint}</div>
-            <div className="ds-live-bar" aria-hidden>
-              <div />
-            </div>
-          </div>
-        </>
-      )}
-    </div>
+    {entry.preview && (
+      <>
+        <div className="ds-sec-head">
+          <span>Preview</span>
+        </div>
+        <div className="ds-live">
+          <img
+            className="ds-live-img"
+            src={entry.preview}
+            alt={`Preview of ${entry.name}`}
+          />
+          <div
+            className="ds-live-bubble"
+            style={{ left: '70%', width: 8, height: 8 }}
+            aria-hidden
+          />
+          <div
+            className="ds-live-bubble"
+            style={{
+              left: '84%',
+              width: 5,
+              height: 5,
+              animationDuration: '2.4s',
+              animationDelay: '-1s',
+            }}
+            aria-hidden
+          />
+        </div>
+      </>
+    )}
     <p className="ds-ddesc clamp-2">{entry.desc}</p>
     <div className="ds-dfoot">
       <Tags
@@ -337,13 +322,9 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
         )}
         <div className="ds-id-text">
           <div className="ds-name ellipsis">{profile.displayName}</div>
-          {profile.username && (
-            <div className="ds-handle ellipsis">u/{profile.username}</div>
+          {profile.status && (
+            <div className="ds-mood clamp-2">{profile.status}</div>
           )}
-          <div className="ds-status ellipsis">
-            <span />
-            {profile.status ? `online · ${profile.status}` : 'online'}
-          </div>
           <Facts facts={profileFacts(profile)} className="ds-facts" />
         </div>
       </div>

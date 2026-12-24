@@ -20,7 +20,6 @@ import {
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
-  handleLine,
   profileFacts,
   useCard,
   type CardState,
@@ -179,30 +178,20 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
         </div>
       </div>
     </div>
-    <div className="vi-live">
-      <div className="vi-sleeve" aria-hidden={!entry.preview}>
-        {entry.preview ? (
+    {entry.preview && (
+      <>
+        <div className="vi-sec-head">
+          <span>Preview</span>
+        </div>
+        <div className="vi-live">
           <img
-            className="vi-sleeve-img"
+            className="vi-live-img"
             src={entry.preview}
             alt={`Preview of ${entry.name}`}
           />
-        ) : (
-          <Icon d={ENTRY_ICON[entry.kind]} size={28} className="vi-bob" />
-        )}
-      </div>
-      <div className="vi-live-text">
-        <div className="vi-live-badge">
-          <span />
-          LIVE PREVIEW
         </div>
-        <div className="vi-live-name ellipsis">{entry.name}</div>
-        <div className="vi-live-hint ellipsis">{entry.hint}</div>
-        <div className="vi-live-bar" aria-hidden>
-          <div />
-        </div>
-      </div>
-    </div>
+      </>
+    )}
     <p className="vi-ddesc clamp-2">{entry.desc}</p>
     <div className="vi-dfoot">
       <Tags
@@ -287,7 +276,9 @@ const Front = ({
         </div>
         <div className="vi-id-text">
           <div className="vi-name ellipsis">{profile.displayName}</div>
-          <div className="vi-handle ellipsis">{handleLine(profile)}</div>
+          {profile.status && (
+            <div className="vi-status clamp-2">{profile.status}</div>
+          )}
           <Facts facts={profileFacts(profile)} className="vi-facts" />
         </div>
       </div>

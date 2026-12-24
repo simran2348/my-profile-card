@@ -21,7 +21,6 @@ import {
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
-  handleLine,
   profileFacts,
   useCard,
   type CardState,
@@ -135,31 +134,21 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
         </div>
       </div>
     </div>
-    <div className="ho-live">
-      {entry.preview && (
-        <img
-          className="ho-live-img"
-          src={entry.preview}
-          alt={`Preview of ${entry.name}`}
-        />
-      )}
-      <div className="ho-live-badge">
-        <span />
-        LIVE PREVIEW
-      </div>
-      {!entry.preview && (
-        <>
-          <div className={`ho-live-icon tint-${entry.kind}`} aria-hidden>
-            <Icon d={ENTRY_ICON[entry.kind]} size={24} />
-          </div>
-          <div className="ho-live-text">
-            <div className="ho-live-name ellipsis">{entry.name}</div>
-            <div className="ho-live-hint">{entry.hint}</div>
-          </div>
-        </>
-      )}
-      <div className="ho-holo" style={{ opacity: 0.3 }} aria-hidden />
-    </div>
+    {entry.preview && (
+      <>
+        <div className="ho-sec-head">
+          <span className="ho-label">PREVIEW</span>
+        </div>
+        <div className="ho-live">
+          <img
+            className="ho-live-img"
+            src={entry.preview}
+            alt={`Preview of ${entry.name}`}
+          />
+          <div className="ho-holo" style={{ opacity: 0.3 }} aria-hidden />
+        </div>
+      </>
+    )}
     <p className="ho-ddesc clamp-2">{entry.desc}</p>
     {entry.tags.length > 0 && (
       <Tags
@@ -269,11 +258,12 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
           className="ho-spark"
           style={{ right: 44, top: 60, animationDelay: '-.8s' }}
         />
-        <FlipButton card={card} side="front" className="ho-flip-btn" />
       </div>
-      <div className="ho-strip ellipsis">
-        {handleLine(profile) || profile.displayName}
-      </div>
+      {profile.status && (
+        <div className="ho-strip">
+          <div className="ho-status clamp-2">{profile.status}</div>
+        </div>
+      )}
       <Facts facts={profileFacts(profile)} className="ho-facts" />
       {profile.bio && (
         <p className="ho-flavor" aria-label="About me">
@@ -335,6 +325,11 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
           ))}
         </section>
       )}
+      {card.canFlip && (
+        <div className="ho-footer">
+          <FlipButton card={card} side="front" className="ho-flip-btn" />
+        </div>
+      )}
     </div>
     <div className="ho-glare" aria-hidden />
   </div>
@@ -356,13 +351,15 @@ const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
           </div>
           <div className="ho-emblem-sub ellipsis">{card.backLabel}</div>
         </div>
-        <FlipButton card={card} side="back" className="ho-flip-btn" />
       </div>
       {card.detail ? (
         <Detail entry={card.detail} card={card} />
       ) : (
         <List card={card} />
       )}
+      <div className="ho-footer">
+        <FlipButton card={card} side="back" className="ho-flip-btn" />
+      </div>
     </div>
     <div className="ho-glare ho-glare-soft" aria-hidden />
   </div>

@@ -280,6 +280,9 @@
 .sb-id-text {
   min-width: 0;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .sb-name {
   /* Caveat's tall letters and long tails need more room than its 36px line:
@@ -289,12 +292,26 @@
     700 36px/54px Caveat,
     cursive;
 }
+/* The small line under the name on the back: what the back holds. */
 .sb-handle {
   margin-top: 2px;
   font-size: 13px;
   line-height: 18px;
   font-weight: 600;
   color: #5f5a52;
+}
+/* The status, handwritten in blue ink with a highlighter stroke behind. */
+.sb-status {
+  font:
+    700 17px/20px Caveat,
+    cursive;
+  color: #2f5fd0;
+  margin-top: -6px;
+}
+.sb-status > span {
+  background: linear-gradient(transparent 55%, rgba(255, 210, 63, 0.6) 55%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 /* Die-cut stickers, each stuck on at a slightly different angle. */
 .sb-facts {
@@ -346,7 +363,11 @@
   transform: rotate(-1deg);
 }
 .sb-id-text > .sb-facts {
-  margin-top: 4px;
+  margin-top: -6px;
+}
+/* With no status, the badges sit the same distance under the name. */
+.sb-name + .sb-facts {
+  margin-top: -7px;
 }
 /* About me on a scrap of ruled notebook paper, red margin and all. */
 .sb-note-paper {
@@ -684,10 +705,6 @@
   height: 100%;
   overflow: hidden;
   background: var(--soft);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 12px;
 }
 .sb-live-img {
   position: absolute;
@@ -695,50 +712,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.sb-live-badge {
-  position: absolute;
-  left: 8px;
-  top: 6px;
-  z-index: 1;
-  font-size: 10px;
-  line-height: 12px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #c0392b;
-  text-shadow: 0 0 4px #ffffff;
-}
-.sb-live-badge > span {
-  animation: sb-blink 1s ease-in-out infinite;
-}
-.sb-live-icon {
-  margin-top: 12px;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 50%;
-  border: 1.5px solid #2b2a33;
-  background: var(--t);
-  color: #2b2a33;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: sb-bob 1.8s ease-in-out infinite;
-}
-.sb-live-text {
-  margin-top: 12px;
-  min-width: 0;
-  flex: 1;
-}
-.sb-live-name {
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 800;
-}
-.sb-live-hint {
-  font-size: 11px;
-  line-height: 14px;
-  color: #5f5a52;
 }
 .sb-ddesc {
   margin: 2px 0 0;

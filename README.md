@@ -17,7 +17,7 @@ There are 9 themes: Nitro, Arcade, Holo, Synthwave, Terminal, Scrapbook, Vinyl, 
 The card has two sides and is the same size whatever it holds.
 
 - **Front:** your details (name, handle and status, badges), your bio in a box styled to the theme, the song bar with its progress, your socials, and the communities you moderate. With no communities, only the socials show.
-- **Back:** your apps, games and tools, one tab for each kind you've added. Tap one to see its details and live preview.
+- **Back:** your apps, games and tools, one tab for each kind you've added. Tap one to see its details and its preview picture, if it has one.
 - **Flip button:** a small button on each side turns the card over. It names what's on the other side ("Apps & games", or "Profile" on the back). With no apps, games or tools there's no back and no flip button.
 
 Reddit can't tell an app which subreddits someone moderates, so you add those yourself from **Edit**.
@@ -26,11 +26,11 @@ Long lists page with previous/next buttons rather than scrolling, because the ca
 
 ### Picture sizes
 
-| Upload                  | Best size                         | Keep important parts inside        |
-| ----------------------- | --------------------------------- | ---------------------------------- |
-| Avatar                  | 512 × 512 px (at least 256 × 256) | the centre (it is cut to a circle) |
-| Banner                  | 1500 × 500 px (3:1)               | the middle 1200 × 240 px           |
-| Live preview screenshot | 1200 × 400 px (3:1)               | the middle 900 × 200 px            |
+| Upload          | Best size                         | Keep important parts inside        |
+| --------------- | --------------------------------- | ---------------------------------- |
+| Avatar          | 512 × 512 px (at least 256 × 256) | the centre (it is cut to a circle) |
+| Banner          | 1500 × 500 px (3:1)               | the middle 1200 × 240 px           |
+| Preview picture | 1200 × 400 px (3:1)               | the middle 640 × 340 px            |
 
 Banners are pictures only: PNG, JPG or GIF, and GIFs stay animated. In most themes the name sits over the left side of the banner, so pictures with the subject in the centre or on the right look best.
 

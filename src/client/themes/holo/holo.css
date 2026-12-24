@@ -48,7 +48,7 @@
 /* Both sides are the same fixed size, whatever the card holds. */
 .ho-card {
   width: var(--ho-w);
-  height: 484px;
+  height: 496px;
   z-index: 1;
 }
 .ho-face {
@@ -200,16 +200,24 @@
 }
 .ho-strip {
   margin-top: 2px;
-  height: 20px;
   flex: none;
-  padding: 0 8px;
+  padding: 2px 8px;
   border-radius: 4px;
   background: #ece3cc;
   font-size: 11px;
-  line-height: 20px;
+  line-height: 16px;
   font-style: italic;
   text-align: center;
   color: #4a4335;
+}
+/* The status, under the handle, in a holographic rainbow deep enough to
+   read on the cream strip. */
+.ho-status {
+  font-weight: 700;
+  background: linear-gradient(90deg, #b8336a, #7b3fe4, #1f7fc4, #0f8f6f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 /* Holographic foil stickers. */
 .ho-facts {
@@ -221,12 +229,12 @@
      (the negative margins keep the layout), so borders, glows and shadows
      are never trimmed, even when Reddit scales the card. A badge that does
      not fit wraps to a row far below, out of sight. */
-  margin: -2px -6px -6px;
   padding: 6px;
   row-gap: 40px;
   flex-wrap: wrap;
   height: 30px;
   overflow: hidden;
+  margin: -4px -6px -6px;
 }
 .ho-facts > span {
   max-width: 100%;
@@ -474,10 +482,6 @@
   border-radius: 4px;
   background: #1d1a2e;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
 }
 .ho-live-img {
   position: absolute;
@@ -485,53 +489,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.ho-live-badge {
-  position: absolute;
-  left: 8px;
-  top: 6px;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #f6f1e4;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-}
-.ho-live-badge > span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ff5a5a;
-  animation: ho-sparkle 1.4s ease-in-out infinite;
-}
-.ho-live-icon {
-  width: 48px;
-  height: 48px;
-  flex: none;
-  border-radius: 50%;
-  color: #1d1a14;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: kf-bob 1.8s ease-in-out infinite;
-}
-.ho-live-text {
-  color: #f6f1e4;
-  max-width: 160px;
-  min-width: 0;
-}
-.ho-live-name {
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 700;
-}
-.ho-live-hint {
-  font-size: 11px;
-  line-height: 14px;
-  color: #c9c2e0;
 }
 .ho-ddesc {
   margin: 2px 0 0;
@@ -684,13 +641,15 @@
   color: #e9c46a;
 }
 
-/* The flip button: a dark pill on the art window's bottom-right corner, in
-   the same place on both sides. */
+/* The flip button: a dark pill centred at the bottom of both sides. */
+.ho-footer {
+  flex: none;
+  margin-top: auto;
+  padding-top: 4px;
+  display: flex;
+  justify-content: center;
+}
 .ho-flip-btn {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  z-index: 2;
   border: 1px solid #c9a227;
   background: rgba(29, 26, 20, 0.78);
   color: #fbe7b0;

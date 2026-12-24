@@ -19,7 +19,6 @@ import {
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
-  handleLine,
   profileFacts,
   useCard,
   type CardState,
@@ -214,32 +213,23 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
         </div>
       </div>
     </div>
-    <div className="sb-photo">
-      <div className="sb-photo-tape" aria-hidden />
-      <div className={`sb-photo-inner k-${entry.kind}`}>
-        {entry.preview && (
-          <img
-            className="sb-live-img"
-            src={entry.preview}
-            alt={`Preview of ${entry.name}`}
-          />
-        )}
-        <div className="sb-live-badge">
-          <span>●</span> LIVE PREVIEW
+    {entry.preview && (
+      <>
+        <div className="sb-sec-head">
+          <span>preview</span>
         </div>
-        {!entry.preview && (
-          <>
-            <div className="sb-live-icon" aria-hidden>
-              <Icon d={ENTRY_ICON[entry.kind]} size={20} />
-            </div>
-            <div className="sb-live-text">
-              <div className="sb-live-name ellipsis">{entry.name}</div>
-              <div className="sb-live-hint ellipsis">{entry.hint}</div>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+        <div className="sb-photo">
+          <div className="sb-photo-tape" aria-hidden />
+          <div className={`sb-photo-inner k-${entry.kind}`}>
+            <img
+              className="sb-live-img"
+              src={entry.preview}
+              alt={`Preview of ${entry.name}`}
+            />
+          </div>
+        </div>
+      </>
+    )}
     <p className="sb-ddesc clamp-2">{entry.desc}</p>
     <div className="sb-dfoot">
       <Tags
@@ -301,7 +291,11 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
         </div>
         <div className="sb-id-text">
           <div className="sb-name ellipsis">{profile.displayName}</div>
-          <div className="sb-handle ellipsis">{handleLine(profile)}</div>
+          {profile.status && (
+            <div className="sb-status clamp-2">
+              <span>{profile.status}</span>
+            </div>
+          )}
           <Facts facts={profileFacts(profile)} className="sb-facts" />
         </div>
       </div>

@@ -21,7 +21,6 @@ import {
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
-  handleLine,
   profileFacts,
   useCard,
   type CardState,
@@ -204,36 +203,20 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
         </div>
       </div>
     </div>
-    <div className="nt-live">
-      {entry.preview && (
-        <img
-          className="nt-live-img"
-          src={entry.preview}
-          alt={`Preview of ${entry.name}`}
-        />
-      )}
-      <div className="nt-live-badge">
-        <span className="nt-rec">
-          <span />
-          <span />
-        </span>
-        LIVE PREVIEW
-      </div>
-      {!entry.preview && (
-        <>
-          <div className={`nt-live-icon tint-${entry.kind}`} aria-hidden>
-            <Icon d={ENTRY_ICON[entry.kind]} size={22} />
-          </div>
-          <div className="nt-live-text">
-            <div className="nt-live-name ellipsis">{entry.name}</div>
-            <div className="nt-live-hint ellipsis">{entry.hint}</div>
-            <div className="nt-live-bar" aria-hidden>
-              <div className={`tint-${entry.kind}`} />
-            </div>
-          </div>
-        </>
-      )}
-    </div>
+    {entry.preview && (
+      <>
+        <div className="nt-sec-head">
+          <h3 className="nt-label">Preview</h3>
+        </div>
+        <div className="nt-live">
+          <img
+            className="nt-live-img"
+            src={entry.preview}
+            alt={`Preview of ${entry.name}`}
+          />
+        </div>
+      </>
+    )}
     <p className="nt-ddesc clamp-2">{entry.desc}</p>
     <div className="nt-dfoot">
       <Tags
@@ -383,7 +366,6 @@ const Front = ({
     <div className="nt-card">
       <div className="nt-banner">
         <Banner profile={profile} />
-        <FlipButton card={card} side="front" className="nt-flip-btn" />
       </div>
 
       <div className="nt-av">
@@ -418,16 +400,14 @@ const Front = ({
           src={profile.avatar}
           name={profile.displayName}
         />
-        <div className="nt-online" role="img" aria-label="Online">
-          <div className="nt-online-ping" />
-          <div className="nt-online-dot" />
-        </div>
       </div>
 
       <div className="nt-body">
         <div className="nt-id">
           <div className="nt-name ellipsis">{profile.displayName}</div>
-          <div className="nt-handle ellipsis">{handleLine(profile)}</div>
+          {profile.status && (
+            <div className="nt-status clamp-2">{profile.status}</div>
+          )}
           <Facts facts={profileFacts(profile)} className="nt-facts" />
         </div>
         {profile.bio && <About bio={profile.bio} />}
@@ -458,6 +438,11 @@ const Front = ({
         )}
         {card.communities.items.length > 0 && <Communities card={card} />}
       </div>
+      {card.canFlip && (
+        <div className="nt-footer">
+          <FlipButton card={card} side="front" className="nt-flip-btn" />
+        </div>
+      )}
       {card.effects && <Fall fx={fx} />}
     </div>
   </div>
@@ -474,10 +459,9 @@ const Back = ({
 }) => (
   <div className="nt-frame">
     <div className="nt-ring" aria-hidden />
-    <div className="nt-card nt-back-card">
+    <div className="nt-card">
       <div className="nt-banner nt-strip">
         <Banner profile={profile} />
-        <FlipButton card={card} side="back" className="nt-flip-btn" />
       </div>
       <div className="nt-mini-id">
         <Avatar
@@ -498,6 +482,9 @@ const Back = ({
         ) : (
           <List card={card} />
         )}
+      </div>
+      <div className="nt-footer">
+        <FlipButton card={card} side="back" className="nt-flip-btn" />
       </div>
       {card.effects && <Fall fx={fx} />}
     </div>

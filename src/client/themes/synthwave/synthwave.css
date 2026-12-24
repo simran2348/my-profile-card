@@ -225,6 +225,9 @@
 .sw-id-text {
   min-width: 0;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .sw-name {
   font:
@@ -242,12 +245,25 @@
   background-clip: text;
   color: transparent;
 }
+/* The small line under the name on the back: what the back holds. */
 .sw-handle {
   margin-top: 3px;
   font-size: 13px;
   line-height: 18px;
   color: #c9b6ff;
   text-shadow: 0 1px 6px #120624;
+}
+/* The status in a neon pink-to-cyan, with a soft glow. */
+.sw-status {
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 600;
+  background: linear-gradient(90deg, #ff6ad5, #00e5ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 4px rgba(255, 47, 208, 0.45));
+  margin-top: -7px;
 }
 /* The badge row: neon tubes for pronouns, age and gender. */
 .sw-tags {
@@ -263,6 +279,13 @@
   flex-wrap: wrap;
   height: 34px;
   overflow: hidden;
+}
+.sw-id-text > .sw-tags {
+  margin-top: -8px;
+}
+/* With no status, the badges sit the same distance under the name. */
+.sw-name + .sw-tags {
+  margin-top: -11px;
 }
 .sw-facts > span {
   max-width: 100%;
@@ -651,10 +674,6 @@
   border: 1px solid var(--t);
   background: #0b0318;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 0 16px;
 }
 .sw-live-img {
   position: absolute;
@@ -662,70 +681,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.sw-live-badge {
-  position: absolute;
-  left: 10px;
-  top: 8px;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  line-height: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: #f5ecff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-}
-.sw-live-badge > span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ff3b6b;
-  box-shadow: 0 0 8px #ff3b6b;
-  animation: kf-twinkle 1.2s ease-in-out infinite;
-}
-.sw-live-icon {
-  margin-top: 14px;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 10px;
-  border: 2px solid var(--t);
-  box-shadow: 0 0 14px var(--t);
-  color: var(--t);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: kf-bob 1.8s ease-in-out infinite;
-}
-.sw-live-text {
-  margin-top: 14px;
-  flex: 1;
-  min-width: 0;
-}
-.sw-live-name {
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 700;
-}
-.sw-live-hint {
-  font-size: 11px;
-  line-height: 14px;
-  color: #c9b6ff;
-}
-.sw-live-bar {
-  margin-top: 6px;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-.sw-live-bar > div {
-  height: 3px;
-  width: 60%;
-  background: var(--t);
-  animation: kf-prog 2.4s ease-in-out infinite;
 }
 .sw-ddesc {
   margin: 0;
@@ -904,9 +859,8 @@
   background: rgba(255, 47, 208, 0.24);
 }
 
+/* Communities sit in a round frame, like their icons on Reddit. */
 .sw-mod .sw-row-icon {
+  border-radius: 50%;
   overflow: hidden;
-}
-.sw-mod .sw-row-icon > .sub-icon {
-  border-radius: 0;
 }

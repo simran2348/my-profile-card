@@ -22,7 +22,6 @@ import {
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
-  handleLine,
   profileFacts,
   useCard,
   type CardState,
@@ -162,32 +161,22 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
         </div>
       </div>
     </div>
-    <div className="sk-frame">
-      <div className="sk-frame-inner">
-        {entry.preview && (
-          <img
-            className="sk-live-img"
-            src={entry.preview}
-            alt={`Preview of ${entry.name}`}
-          />
-        )}
-        <div className="sk-live-badge">
-          <span />
-          LIVE PREVIEW
+    {entry.preview && (
+      <>
+        <div className="sk-sec-head">
+          <span>Preview</span>
         </div>
-        {!entry.preview && (
-          <>
-            <div className="sk-live-icon" aria-hidden>
-              <Icon d={ENTRY_ICON[entry.kind]} size={20} />
-            </div>
-            <div className="sk-live-text">
-              <div className="sk-live-name ellipsis">{entry.name}</div>
-              <div className="sk-live-hint ellipsis">{entry.hint}</div>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+        <div className="sk-frame">
+          <div className="sk-frame-inner">
+            <img
+              className="sk-live-img"
+              src={entry.preview}
+              alt={`Preview of ${entry.name}`}
+            />
+          </div>
+        </div>
+      </>
+    )}
     <p className="sk-ddesc clamp-2">{entry.desc}</p>
     <div className="sk-dfoot">
       <Tags
@@ -236,7 +225,9 @@ const Front = ({ profile, card, seal }: SideProps) => (
           <div className="sk-name ellipsis">
             <span>{profile.displayName}</span>
           </div>
-          <div className="sk-handle ellipsis">{handleLine(profile)}</div>
+          {profile.status && (
+            <div className="sk-status clamp-2">{profile.status}</div>
+          )}
           <Facts facts={profileFacts(profile)} className="sk-facts" />
         </div>
       </div>

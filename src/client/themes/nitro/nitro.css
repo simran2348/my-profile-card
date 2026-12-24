@@ -31,12 +31,19 @@
 /* Both sides are the same fixed size, whatever the card holds. */
 .nt-flip {
   width: 440px;
-  height: 476px;
+  height: 500px;
   z-index: 2;
 }
 .is-mobile .nt-flip {
   width: calc(100% - 24px);
   max-width: 440px;
+}
+/* Phones: a slightly shorter banner leaves room for a two-line status. */
+.is-mobile .nt-banner {
+  height: 68px;
+}
+.is-mobile .nt-av {
+  top: 28px;
 }
 .nt-frame {
   position: relative;
@@ -70,30 +77,31 @@
   border-radius: 16px;
   background: #17181d;
   overflow: hidden;
-}
-.nt-back-card {
   display: flex;
   flex-direction: column;
 }
 
-/* The flip button sits on the banner's bottom-right corner, in the same
-   place on both sides. */
+/* The flip button, centred at the bottom of both sides. */
+.nt-footer {
+  flex: none;
+  margin-top: auto;
+  padding: 6px 14px 10px;
+  display: flex;
+  justify-content: center;
+}
 .nt-flip-btn {
-  position: absolute;
-  right: 10px;
-  bottom: 8px;
-  z-index: 2;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(13, 14, 18, 0.62);
+  border: 1px solid rgba(139, 123, 255, 0.55);
+  background: #262833;
   color: #ffffff;
-  backdrop-filter: blur(6px);
 }
 .nt-flip-btn:hover {
-  background: rgba(13, 14, 18, 0.8);
+  background: #2f3140;
+  border-color: #ff6fa3;
 }
 
 .nt-banner {
   position: relative;
+  flex: none;
   height: 80px;
   background: #8b7bff;
   overflow: hidden;
@@ -153,44 +161,23 @@
   justify-content: center;
   object-fit: cover;
 }
-.nt-online {
-  position: absolute;
-  left: 62px;
-  top: 62px;
-  width: 20px;
-  height: 20px;
-}
-.nt-online-ping {
-  position: absolute;
-  left: 4px;
-  top: 4px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #3ba55d;
-  opacity: 0;
-  animation: kf-ping 2s ease-out infinite;
-}
-.nt-online-dot {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: #3ba55d;
-  border: 4px solid #17181d;
-}
 
 .nt-body {
-  padding: 10px 14px 8px;
+  padding: 10px 14px 0;
 }
 .nt-id {
   margin-left: 98px;
   min-height: 44px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 .nt-id > .nt-facts {
-  margin-top: 0;
+  margin-top: -6px;
+}
+/* With no status, the badges sit the same distance under the name. */
+.nt-name + .nt-facts {
+  margin-top: -7px;
 }
 /* Shiny Discord-style badges for pronouns, age and gender. */
 .nt-facts {
@@ -307,10 +294,22 @@
   font-size: 18px;
   line-height: 22px;
 }
+/* The small line under the name on the back: what the back holds. */
 .nt-handle {
   font-size: 13px;
   line-height: 18px;
   color: #a3a6b1;
+}
+/* The status, like a Discord custom status, in a soft purple-to-pink. */
+.nt-status {
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 600;
+  background: linear-gradient(90deg, #b9adff, #ff9cc4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-top: -5px;
 }
 /* Section headings, Discord style: small capitals. */
 .nt-label {
@@ -325,7 +324,7 @@
 /* "About me": a quiet box with an accent edge. */
 .nt-about {
   position: relative;
-  margin-top: 12px;
+  margin-top: 10px;
   padding: 8px 12px;
   border-radius: 10px;
   background: #1f2027;
@@ -480,7 +479,7 @@
   gap: 8px;
 }
 .nt-socials {
-  margin-top: 10px;
+  margin-top: 8px;
   display: flex;
   gap: 8px;
 }
@@ -564,7 +563,7 @@
 
 /* Communities I moderate: compact rows, two at a time. */
 .nt-mods {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .nt-sec-head {
   display: flex;
@@ -642,7 +641,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 4px 14px 10px;
+  padding: 4px 14px 0;
 }
 .nt-back-body > .nt-list {
   flex: 1;
@@ -723,10 +722,6 @@
   background: #0f1015;
   border: 1px solid #2a2c35;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 0 16px;
 }
 .nt-live-img {
   position: absolute;
@@ -734,80 +729,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.nt-live-badge {
-  position: absolute;
-  left: 10px;
-  top: 8px;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 6px 2px 0;
-  border-radius: 6px;
-  font-size: 10px;
-  line-height: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #dcdde3;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-}
-.nt-rec {
-  position: relative;
-  width: 8px;
-  height: 8px;
-}
-.nt-rec > span {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #f04747;
-}
-.nt-rec > span:first-child {
-  opacity: 0;
-  animation: kf-ping 1.6s ease-out infinite;
-}
-.nt-live-icon {
-  margin-top: 14px;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #17181d;
-  animation: kf-bob 1.8s ease-in-out infinite;
-}
-.nt-live-text {
-  margin-top: 14px;
-  flex: 1;
-  min-width: 0;
-}
-.nt-live-name {
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 700;
-}
-.nt-live-hint {
-  font-size: 11px;
-  line-height: 14px;
-  color: #a3a6b1;
-}
-.nt-live-bar {
-  margin-top: 6px;
-  height: 4px;
-  border-radius: 2px;
-  background: #262833;
-  overflow: hidden;
-}
-.nt-live-bar > div {
-  height: 4px;
-  width: 60%;
-  animation: kf-prog 2.4s ease-in-out infinite;
 }
 .nt-ddesc {
   margin: 0;
@@ -933,6 +854,7 @@
   color: #b5bac1;
 }
 
-.nt-mod .nt-row-icon > .sub-icon {
-  border-radius: 7px;
+/* Communities sit in a round tile, like their icons on Reddit. */
+.nt-mod .nt-row-icon {
+  border-radius: 50%;
 }

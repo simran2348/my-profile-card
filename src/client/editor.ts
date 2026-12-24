@@ -8,11 +8,17 @@ import {
   SOCIAL_LABELS,
   THEME_IDS,
   THEME_LABELS,
+  communitiesProblem,
   parseEdit,
+  socialInput,
+  socialProblem,
+  splitCommunities,
+  statusProblem,
   type Item,
   type ItemKind,
   type NitroEffect,
   type Profile,
+  type SocialKind,
 } from '../shared/profile';
 import { SONGS, themeSong } from '../shared/library';
 import { sendEdit } from './api';
@@ -38,7 +44,7 @@ const GUIDE = {
   banner:
     'Best size: 1500 × 500 px (3:1). PNG, JPG or GIF, ideally under 5 MB. Every theme crops it, so keep faces and text inside the middle 1200 × 240 px. In most themes your name sits over the left side, so pictures with the subject in the centre or on the right work best.',
   preview:
-    'Best size: 1200 × 400 px (3:1). PNG, JPG or GIF. The card shows it as a wide strip, so keep the important part in the middle 900 × 200 px.',
+    'Best size: 1200 × 400 px (3:1). PNG, JPG or GIF; a GIF plays in the card. Each theme trims the edges to fit, phones most of all, so keep the important part inside the middle 640 × 340 px.',
 };
 const NITRO_LABELS: Record<NitroEffect, string> = {
   starfall: 'Starfall',
@@ -61,6 +67,169 @@ const ask = async (
   if (result.action !== 'SUBMITTED') return null;
   const values: Record<string, unknown> = { ...result.values };
   return values;
+};
+
+type DetailsDraft = {
+  displayName: string;
+  status: string;
+  bio: string;
+  pronouns: string;
+  age: string;
+  gender: string;
+};
+
+const detailsFields = (draft: DetailsDraft): FormField[] => [
+  {
+    type: 'string',
+    name: 'displayName',
+    label: 'Display name',
+    required: true,
+    defaultValue: draft.displayName,
+  },
+  {
+    type: 'string',
+    name: 'status',
+    label: 'Status',
+    helpText: `A short line under your name, like “Building a new game”. Up to ${LIMITS.status} characters; leave it empty to hide it.`,
+    defaultValue: draft.status,
+  },
+  {
+    type: 'paragraph',
+    name: 'bio',
+    label: 'About you',
+    helpText: `Up to ${LIMITS.bio} characters`,
+    defaultValue: draft.bio,
+  },
+  {
+    type: 'string',
+    name: 'pronouns',
+    label: 'Pronouns',
+    helpText: 'Like she/her, he/him or they/them',
+    defaultValue: draft.pronouns,
+  },
+  {
+    type: 'string',
+    name: 'age',
+    label: 'Age',
+    helpText: `A number from ${LIMITS.ageMin} to ${LIMITS.ageMax}`,
+    defaultValue: draft.age,
+  },
+  {
+    type: 'string',
+    name: 'gender',
+    label: 'Gender',
+    helpText: 'In your own words',
+    defaultValue: draft.gender,
+  },
+];
+
+/**
+ * Asks for the user details. A status that's too long brings the form back
+ * with everything as typed, so nothing has to be entered twice.
+ */
+const askDetails = async (
+  draft: DetailsDraft
+): Promise<Record<string, unknown> | null> => {
+  const values = await ask('User details', detailsFields(draft), {
+    description:
+      'Pronouns, age and gender are optional. Leave any of them empty to keep it off your card.',
+  });
+  if (!values) return null;
+  const problem = statusProblem(values.status);
+  if (!problem) return values;
+  showToast(problem);
+  return askDetails({
+    displayName: text(values.displayName),
+    status: text(values.status),
+    bio: text(values.bio),
+    pronouns: text(values.pronouns),
+    age: text(values.age),
+    gender: text(values.gender),
+  });
+};
+
+/** What each social's box hints at while it's empty. */
+const SOCIAL_HINTS: Record<SocialKind, string> = {
+  github: 'username or link',
+  x: '@handle or link',
+  youtube: '@channel or link',
+  discord: 'server invite link or username',
+  instagram: 'username or link',
+  twitch: 'username or link',
+  tiktok: '@username or link',
+  spotify: 'profile, artist or playlist link',
+  linkedin: 'profile name or link',
+  website: 'mysite.com',
+};
+const SOCIAL_HELP: Partial<Record<SocialKind, string>> = {
+  discord:
+    'A username has no page to open, so visitors tap it to copy your username.',
+  spotify: 'Paste the link from Share → Copy link in Spotify.',
+};
+
+/** What's typed in each site's box. */
+type SocialDraft = ReadonlyMap<SocialKind, string>;
+
+/** The social links form, with every site's box filled from `draft`. */
+const askSocials = async (draft: SocialDraft): Promise<SocialDraft | null> => {
+  const values = await ask(
+    'Social links',
+    SOCIAL_KINDS.map((kind): FormField => {
+      const help = SOCIAL_HELP[kind];
+      return {
+        type: 'string',
+        name: kind,
+        label: SOCIAL_LABELS[kind],
+        placeholder: SOCIAL_HINTS[kind],
+        defaultValue: draft.get(kind) ?? '',
+        ...(help ? { helpText: help } : {}),
+      };
+    }),
+    {
+      acceptLabel: 'Save',
+      description:
+        'Fill in the ones you want on your card, as a username or a link. Leave a box empty to keep that site off your card.',
+    }
+  );
+  if (!values) return null;
+  const next: SocialDraft = new Map(
+    SOCIAL_KINDS.map((kind): [SocialKind, string] => [kind, text(values[kind])])
+  );
+  const problem = SOCIAL_KINDS.map((kind) =>
+    socialProblem(kind, next.get(kind) ?? '')
+  ).find((found) => found !== null);
+  if (!problem) return next;
+  showToast(problem);
+  return askSocials(next);
+};
+
+/** The add-communities form. Reopens with what was typed when it can't be used. */
+const askCommunities = async (
+  profile: Profile,
+  typed: string
+): Promise<string[] | null> => {
+  const room = LIMITS.communities - profile.communities.length;
+  const values = await ask(
+    'Add communities you moderate',
+    [
+      {
+        type: 'string',
+        name: 'names',
+        label: 'Subreddits',
+        required: true,
+        placeholder: 'r/devvit, r/gamedev',
+        defaultValue: typed,
+        helpText: `Separate them with commas. They show on the front of the card, under “Communities I moderate”, with each subreddit’s icon. Room for ${room} more.`,
+      },
+    ],
+    { acceptLabel: 'Add' }
+  );
+  if (!values) return null;
+  const names = splitCommunities(values.names);
+  const problem = communitiesProblem(profile, names);
+  if (!problem) return names;
+  showToast(problem);
+  return askCommunities(profile, text(values.names));
 };
 
 const itemLabel = (item: Item) => `${KIND_LABELS[item.kind]}: ${item.name}`;
@@ -117,7 +286,7 @@ const itemFields = (item: Item | undefined): FormField[] => {
     {
       type: 'image',
       name: 'preview',
-      label: 'Screenshot for the live preview (optional)',
+      label: 'Preview picture (optional)',
       helpText: GUIDE.preview,
     },
   ];
@@ -125,7 +294,7 @@ const itemFields = (item: Item | undefined): FormField[] => {
     fields.push({
       type: 'boolean',
       name: 'clearPreview',
-      label: 'Remove the current screenshot',
+      label: 'Remove the current preview picture',
       defaultValue: false,
     });
   }
@@ -199,16 +368,11 @@ const collectEdit = async (profile: Profile): Promise<unknown> => {
       value: 'removeItem',
       show: hasItems,
     },
-    { label: 'Add a social link', value: 'addSocial', show: true },
+    { label: 'Social links', value: 'socials', show: true },
     {
-      label: 'Remove a social link',
-      value: 'removeSocial',
-      show: profile.socials.length > 0,
-    },
-    {
-      label: 'Add a community you moderate',
-      value: 'addCommunity',
-      show: true,
+      label: 'Add communities you moderate',
+      value: 'addCommunities',
+      show: profile.communities.length < LIMITS.communities,
     },
     {
       label: 'Remove a community',
@@ -241,58 +405,14 @@ const collectEdit = async (profile: Profile): Promise<unknown> => {
 
   switch (first(menu.choice)) {
     case 'details': {
-      const values = await ask(
-        'User details',
-        [
-          {
-            type: 'string',
-            name: 'displayName',
-            label: 'Display name',
-            required: true,
-            defaultValue: profile.displayName,
-          },
-          {
-            type: 'string',
-            name: 'status',
-            label: 'Status',
-            helpText:
-              'A short line after your username, like “Building a new game”',
-            defaultValue: profile.status,
-          },
-          {
-            type: 'paragraph',
-            name: 'bio',
-            label: 'About you',
-            helpText: `Up to ${LIMITS.bio} characters`,
-            defaultValue: profile.bio,
-          },
-          {
-            type: 'string',
-            name: 'pronouns',
-            label: 'Pronouns',
-            helpText: 'Like she/her, he/him or they/them',
-            defaultValue: profile.pronouns,
-          },
-          {
-            type: 'string',
-            name: 'age',
-            label: 'Age',
-            helpText: `A number from ${LIMITS.ageMin} to ${LIMITS.ageMax}`,
-            defaultValue: profile.age === null ? '' : String(profile.age),
-          },
-          {
-            type: 'string',
-            name: 'gender',
-            label: 'Gender',
-            helpText: 'In your own words',
-            defaultValue: profile.gender,
-          },
-        ],
-        {
-          description:
-            'Pronouns, age and gender are optional. Leave any of them empty to keep it off your card.',
-        }
-      );
+      const values = await askDetails({
+        displayName: profile.displayName,
+        status: profile.status,
+        bio: profile.bio,
+        pronouns: profile.pronouns,
+        age: profile.age === null ? '' : String(profile.age),
+        gender: profile.gender,
+      });
       return (
         values && {
           op: 'details',
@@ -486,75 +606,29 @@ const collectEdit = async (profile: Profile): Promise<unknown> => {
       );
       return picked && { op: 'removeItem', id: picked.item.id };
     }
-    case 'addSocial': {
-      const values = await ask(
-        'Add a social link',
-        [
-          {
-            type: 'select',
-            name: 'kind',
-            label: 'Site',
-            required: true,
-            options: SOCIAL_KINDS.map((kind) => ({
-              label: SOCIAL_LABELS[kind],
-              value: kind,
-            })),
-            defaultValue: ['github'],
-          },
-          {
-            type: 'string',
-            name: 'handle',
-            label: 'Username or link',
-            required: true,
-            helpText:
-              'For Discord, a server invite link, or your username (visitors can copy it). For Spotify, paste your profile, artist or playlist link.',
-          },
-        ],
-        { acceptLabel: 'Add' }
+    case 'socials': {
+      // Each site's box starts with what the card has for it now.
+      const links = await askSocials(
+        new Map(
+          SOCIAL_KINDS.map((kind): [SocialKind, string] => {
+            const social = profile.socials.find((entry) => entry.kind === kind);
+            return [kind, social ? socialInput(social) : ''];
+          })
+        )
       );
       return (
-        values && {
-          op: 'addSocial',
-          kind: first(values.kind),
-          handle: values.handle,
+        links && {
+          op: 'socials',
+          links: SOCIAL_KINDS.map((kind) => ({
+            kind,
+            value: links.get(kind) ?? '',
+          })),
         }
       );
     }
-    case 'removeSocial': {
-      const values = await ask(
-        'Remove a social link',
-        [
-          {
-            type: 'select',
-            name: 'id',
-            label: 'Which one?',
-            required: true,
-            options: profile.socials.map((social) => ({
-              label: `${SOCIAL_LABELS[social.kind]}: ${social.handle}`,
-              value: social.id,
-            })),
-          },
-        ],
-        { acceptLabel: 'Remove' }
-      );
-      return values && { op: 'removeSocial', id: first(values.id) };
-    }
-    case 'addCommunity': {
-      const values = await ask(
-        'Add a community you moderate',
-        [
-          {
-            type: 'string',
-            name: 'name',
-            label: 'Subreddit',
-            required: true,
-            helpText:
-              'Like r/devvit. It shows on the front of the card, under “Communities I moderate”.',
-          },
-        ],
-        { acceptLabel: 'Add' }
-      );
-      return values && { op: 'addCommunity', name: values.name, desc: '' };
+    case 'addCommunities': {
+      const names = await askCommunities(profile, '');
+      return names && { op: 'addCommunities', names };
     }
     case 'removeCommunity': {
       const values = await ask(

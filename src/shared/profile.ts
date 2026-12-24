@@ -72,7 +72,7 @@ export type Item = {
   tags: string[];
   /** Where the Open / Play / Use button goes. Empty when there is no link. */
   url: string;
-  /** Screenshot for the live preview box. Empty for the animated placeholder. */
+  /** Picture for the preview box. Empty: the item has no preview box. */
   preview: string;
 };
 
@@ -272,6 +272,62 @@ export const cleanSubreddit = (value: unknown): string => {
   return match?.[1] ?? '';
 };
 
+/** The subreddit names typed in one box, separated by commas. */
+export const splitCommunities = (value: unknown): string[] =>
+  typeof value === 'string'
+    ? value
+        .split(',')
+        .map((name) => cleanText(name, 80))
+        .filter(Boolean)
+    : [];
+
+/**
+ * The subreddits from `names` that aren't on the card yet, cleaned, in the
+ * order typed, each once.
+ */
+export const newCommunities = (
+  profile: Profile,
+  names: readonly string[]
+): string[] => {
+  const seen = new Set(
+    profile.communities.map((community) => community.name.toLowerCase())
+  );
+  const fresh: string[] = [];
+  for (const typed of names) {
+    const name = cleanSubreddit(typed);
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    fresh.push(name);
+  }
+  return fresh;
+};
+
+/** Why these subreddits can't be added, or null when they can. */
+export const communitiesProblem = (
+  profile: Profile,
+  names: readonly string[]
+): string | null => {
+  if (names.length === 0) return 'Add a subreddit name, like r/devvit.';
+  const bad = names.filter((name) => !cleanSubreddit(name));
+  if (bad.length > 0) {
+    const list = bad.map((name) => `“${name}”`).join(', ');
+    return `${list} ${bad.length === 1 ? 'isn’t a subreddit name' : 'aren’t subreddit names'}. Use names like r/devvit, separated by commas.`;
+  }
+  const fresh = newCommunities(profile, names);
+  if (fresh.length === 0) {
+    return names.length === 1
+      ? `r/${cleanSubreddit(names[0])} is already on your card.`
+      : 'Those are all on your card already.';
+  }
+  const room = LIMITS.communities - profile.communities.length;
+  if (fresh.length > room) {
+    return room <= 0
+      ? `You can link up to ${LIMITS.communities} subreddits. Remove one to add another.`
+      : `You can link up to ${LIMITS.communities} subreddits, so there’s room for ${room} more.`;
+  }
+  return null;
+};
+
 export const cleanTags = (value: unknown): string[] => {
   const raw: unknown[] =
     typeof value === 'string'
@@ -339,6 +395,32 @@ export const socialLink = (
     url: build && handle ? build(encodeURIComponent(handle)) : '',
   };
 };
+
+/** One box of the social links form: a site and what was typed for it. */
+export type SocialInput = { kind: SocialKind; value: string };
+
+/** Why a social link can't be used, or null when it can. Blank is fine. */
+export const socialProblem = (
+  kind: SocialKind,
+  value: string
+): string | null => {
+  if (!cleanText(value, LIMITS.url)) return null;
+  const { handle, url } = socialLink(kind, value);
+  if (!handle) return `${SOCIAL_LABELS[kind]}: add a username or a link.`;
+  if (kind === 'website' && !url) {
+    return 'Website: that needs a web address, like mysite.com.';
+  }
+  return null;
+};
+
+/**
+ * What a social's box in the form shows: the username when the link was
+ * built from it, otherwise the link that was pasted.
+ */
+export const socialInput = (social: Social): string =>
+  social.url === '' || socialLink(social.kind, social.handle).url === social.url
+    ? social.handle
+    : social.url;
 
 const parseItem = (value: unknown): Item | null => {
   if (!isRecord(value)) return null;
@@ -480,14 +562,23 @@ export type ProfileEdit =
   | { op: 'updateItem'; id: string; item: ItemInput }
   | { op: 'removeItem'; id: string }
   | { op: 'moveItem'; id: string; to: 'up' | 'down' | 'top' }
-  | { op: 'addSocial'; kind: SocialKind; handle: string }
-  | { op: 'removeSocial'; id: string }
-  | { op: 'addCommunity'; name: string; desc: string }
+  | { op: 'socials'; links: SocialInput[] }
+  | { op: 'addCommunities'; names: string[] }
   | { op: 'removeCommunity'; id: string }
   | { op: 'clearAll' };
 
 /** Thrown by `applyEdit` with a message that is safe to show the user. */
 export class EditError extends Error {}
+
+/**
+ * Why a status can't be used, or null when it can. Longer than
+ * LIMITS.status is refused rather than cut short, so nothing is lost
+ * without the owner knowing. Empty is fine: it hides the status.
+ */
+export const statusProblem = (value: unknown): string | null =>
+  cleanText(value, LIMITS.status + 1).length > LIMITS.status
+    ? `Your status can be up to ${LIMITS.status} characters. Shorten it, or leave it empty to hide it.`
+    : null;
 
 const parseItemInput = (value: unknown): ItemInput | null => {
   if (!isRecord(value) || !isOneOf(ITEM_KINDS, value.kind)) return null;
@@ -559,17 +650,21 @@ export const parseEdit = (value: unknown): ProfileEdit | null => {
       )
         return null;
       return { op: 'moveItem', id, to: value.to };
-    case 'addSocial':
-      if (!isOneOf(SOCIAL_KINDS, value.kind)) return null;
-      return { op: 'addSocial', kind: value.kind, handle: str(value.handle) };
-    case 'removeSocial':
-      return id ? { op: 'removeSocial', id } : null;
-    case 'addCommunity':
-      return {
-        op: 'addCommunity',
-        name: str(value.name),
-        desc: str(value.desc),
-      };
+    case 'socials': {
+      if (!Array.isArray(value.links)) return null;
+      const links: SocialInput[] = [];
+      for (const entry of value.links) {
+        if (!isRecord(entry)) return null;
+        const kind = entry.kind;
+        if (!isOneOf(SOCIAL_KINDS, kind)) return null;
+        if (links.some((link) => link.kind === kind)) return null;
+        links.push({ kind, value: str(entry.value) });
+      }
+      return { op: 'socials', links };
+    }
+    case 'addCommunities':
+      if (!Array.isArray(value.names)) return null;
+      return { op: 'addCommunities', names: value.names.map(str) };
     case 'removeCommunity':
       return id ? { op: 'removeCommunity', id } : null;
     case 'clearAll':
@@ -629,6 +724,8 @@ export const applyEdit = (
           `Age must be a whole number from ${LIMITS.ageMin} to ${LIMITS.ageMax}. Leave it empty to hide it.`
         );
       }
+      const problem = statusProblem(edit.status);
+      if (problem) throw new EditError(problem);
       return {
         ...profile,
         displayName,
@@ -710,54 +807,34 @@ export const applyEdit = (
       rest.splice(insertAt, 0, item);
       return { ...profile, items: rest };
     }
-    case 'addSocial': {
-      if (profile.socials.length >= LIMITS.socials) {
-        throw new EditError(`You can show up to ${LIMITS.socials} socials.`);
+    case 'socials': {
+      // Every social at once, in the form's order. A blank box leaves that
+      // site off the card; one that's filled in keeps the id it had.
+      const socials: Social[] = [];
+      for (const { kind, value } of edit.links) {
+        const problem = socialProblem(kind, value);
+        if (problem) throw new EditError(problem);
+        if (!cleanText(value, LIMITS.url)) continue;
+        const { handle, url } = socialLink(kind, value);
+        const id =
+          profile.socials.find((social) => social.kind === kind)?.id ?? newId();
+        socials.push({ id, kind, handle, url });
       }
-      const { handle, url } = socialLink(edit.kind, edit.handle);
-      if (!handle) throw new EditError('Add a username or a link.');
-      if (edit.kind === 'website' && !url) {
-        throw new EditError('A website needs a web address, like https://…');
-      }
-      return {
-        ...profile,
-        socials: [
-          ...profile.socials,
-          { id: newId(), kind: edit.kind, handle, url },
-        ],
-      };
+      return { ...profile, socials };
     }
-    case 'removeSocial':
-      requireIndex(profile.socials, edit.id);
-      return {
-        ...profile,
-        socials: profile.socials.filter((social) => social.id !== edit.id),
-      };
-    case 'addCommunity': {
-      if (profile.communities.length >= LIMITS.communities) {
-        throw new EditError(
-          `You can link up to ${LIMITS.communities} subreddits.`
-        );
-      }
-      const name = cleanSubreddit(edit.name);
-      if (!name) throw new EditError('Use a subreddit name, like r/devvit.');
-      if (
-        profile.communities.some(
-          (entry) => entry.name.toLowerCase() === name.toLowerCase()
-        )
-      ) {
-        throw new EditError(`r/${name} is already on your card.`);
-      }
+    case 'addCommunities': {
+      const problem = communitiesProblem(profile, edit.names);
+      if (problem) throw new EditError(problem);
       return {
         ...profile,
         communities: [
           ...profile.communities,
-          {
+          ...newCommunities(profile, edit.names).map((name) => ({
             id: newId(),
             name,
-            desc: cleanText(edit.desc, LIMITS.sub),
+            desc: '',
             icon: null,
-          },
+          })),
         ],
       };
     }
@@ -851,7 +928,7 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         kind: 'game',
         name: 'Sample racer',
         sub: 'Racing · 2 players',
-        desc: 'Add a screenshot to show it in the live preview.',
+        desc: 'Add a preview picture to show it here.',
         tags: ['Racing'],
       },
       {

@@ -16,7 +16,12 @@ import {
   parseEdit,
   parseProfile,
   sampleProfile,
+  socialInput,
   socialLink,
+  splitCommunities,
+  statusProblem,
+  SOCIAL_KINDS,
+  type SocialKind,
   type ItemInput,
   type Profile,
 } from './profile.ts';
@@ -209,40 +214,134 @@ void test('bad edits are refused with a readable message', () => {
     () =>
       applyEdit(
         profile,
-        { op: 'addCommunity', name: 'two words', desc: '' },
+        { op: 'addCommunities', names: ['two words'] },
         counter()
       ),
     /subreddit name/
   );
 });
 
-void test('subreddits and socials are added once and removed by id', () => {
+void test('several subreddits are added at once, each only once', () => {
   const newId = counter();
+  assert.deepEqual(
+    splitCommunities(' r/Devvit, gamedev,,reddit.com/r/webdev/ '),
+    ['r/Devvit', 'gamedev', 'reddit.com/r/webdev/']
+  );
   let profile = applyEdit(
     blank(),
-    { op: 'addCommunity', name: 'r/Devvit', desc: 'Apps' },
+    { op: 'addCommunities', names: splitCommunities('r/Devvit, gamedev') },
     newId
   );
-  assert.equal(profile.communities[0]?.name, 'Devvit');
+  assert.deepEqual(
+    profile.communities.map((community) => community.name),
+    ['Devvit', 'gamedev']
+  );
+  // Ones already on the card, or typed twice, are skipped.
+  profile = applyEdit(
+    profile,
+    { op: 'addCommunities', names: ['devvit', 'webdev', 'r/WebDev'] },
+    newId
+  );
+  assert.deepEqual(
+    profile.communities.map((community) => community.name),
+    ['Devvit', 'gamedev', 'webdev']
+  );
+  assert.throws(
+    () =>
+      applyEdit(profile, { op: 'addCommunities', names: ['devvit'] }, newId),
+    /r\/devvit is already/
+  );
   assert.throws(
     () =>
       applyEdit(
         profile,
-        { op: 'addCommunity', name: 'devvit', desc: '' },
+        { op: 'addCommunities', names: ['devvit', 'webdev'] },
         newId
       ),
-    /already/
+    /all on your card/
   );
-  profile = applyEdit(
-    profile,
-    { op: 'addSocial', kind: 'twitch', handle: 'streamer' },
+  // One bad name stops the whole lot, and says which.
+  assert.throws(
+    () =>
+      applyEdit(
+        profile,
+        { op: 'addCommunities', names: ['reactjs', 'game dev'] },
+        newId
+      ),
+    /“game dev” isn’t a subreddit name/
+  );
+  assert.equal(profile.communities.length, 3);
+  const many = Array.from({ length: 10 }, (_, n) => `sub${n}x`);
+  assert.throws(
+    () => applyEdit(profile, { op: 'addCommunities', names: many }, newId),
+    /room for 9 more/
+  );
+  assert.equal(parseEdit({ op: 'addCommunities', names: 'devvit' }), null);
+});
+
+void test('the social links form sets every site at once; blank ones are left off', () => {
+  const newId = counter();
+  const links = (values: Partial<Record<SocialKind, string>>) =>
+    SOCIAL_KINDS.map((kind) => ({ kind, value: values[kind] ?? '' }));
+  let profile = applyEdit(
+    blank(),
+    {
+      op: 'socials',
+      links: links({ twitch: 'streamer', website: 'my.site', github: '  ' }),
+    },
     newId
   );
-  const social = profile.socials[0];
-  assert.equal(social?.url, 'https://www.twitch.tv/streamer');
-  assert.ok(social);
-  profile = applyEdit(profile, { op: 'removeSocial', id: social.id }, newId);
-  assert.deepEqual(profile.socials, []);
+  assert.deepEqual(
+    profile.socials.map((social) => [social.kind, social.url]),
+    [
+      ['twitch', 'https://www.twitch.tv/streamer'],
+      ['website', 'https://my.site/'],
+    ]
+  );
+  const twitchId = profile.socials[0]?.id;
+  profile = applyEdit(
+    profile,
+    { op: 'socials', links: links({ twitch: 'other' }) },
+    newId
+  );
+  assert.equal(profile.socials.length, 1);
+  assert.equal(profile.socials[0]?.id, twitchId);
+  const [twitch] = profile.socials;
+  assert.ok(twitch);
+  assert.equal(socialInput(twitch), 'other');
+  assert.equal(
+    socialInput({
+      id: 'a',
+      kind: 'github',
+      handle: 'me',
+      url: 'https://gist.github.com/me',
+    }),
+    'https://gist.github.com/me'
+  );
+  assert.throws(
+    () =>
+      applyEdit(
+        profile,
+        { op: 'socials', links: links({ website: 'not a site' }) },
+        newId
+      ),
+    /Website/
+  );
+  assert.ok(parseEdit({ op: 'socials', links: links({ x: 'me' }) }));
+  assert.equal(
+    parseEdit({ op: 'socials', links: [{ kind: 'myspace', value: 'me' }] }),
+    null
+  );
+  assert.equal(
+    parseEdit({
+      op: 'socials',
+      links: [
+        { kind: 'x', value: 'a' },
+        { kind: 'x', value: 'b' },
+      ],
+    }),
+    null
+  );
 });
 
 void test('songs come from the app’s library', () => {
@@ -293,6 +392,26 @@ void test('a bundled song shows its library title and artist', () => {
   assert.deepEqual(parseProfile({ song: other }).song, other);
 });
 
+void test('a status over 48 characters is refused, not cut short', () => {
+  const newId = counter();
+  const details = {
+    displayName: 'Sam',
+    bio: '',
+    pronouns: '',
+    age: '',
+    gender: '',
+  };
+  const withStatus = (status: string) =>
+    applyEdit(blank(), { op: 'details', ...details, status }, newId).status;
+  const longest = 'x'.repeat(48);
+  assert.equal(withStatus(longest), longest);
+  assert.equal(withStatus('   '), '');
+  assert.equal(withStatus(`  ${longest}  `), longest);
+  assert.throws(() => withStatus(`${longest}y`), /up to 48 characters/);
+  assert.equal(statusProblem('a   b'), null);
+  assert.equal(statusProblem(undefined), null);
+});
+
 void test('cleanPostTitle trims and keeps one line', () => {
   assert.equal(cleanPostTitle('  My   card \n here '), 'My card here');
   assert.equal(cleanPostTitle('   '), '');
@@ -319,7 +438,7 @@ void test('user details set pronouns, age and gender, and empty values hide them
   const newId = counter();
   const details = {
     displayName: 'Sam',
-    status: 'Hi',
+    status: 'Hello',
     bio: 'Bio',
     pronouns: 'they/them',
     age: '21',
@@ -431,7 +550,7 @@ void test('subreddit icons only come from Reddit’s own image hosts', () => {
 void test('a new community is looked up once, then keeps its icon', () => {
   const added = applyEdit(
     blank(),
-    { op: 'addCommunity', name: 'r/devvit', desc: '' },
+    { op: 'addCommunities', names: ['r/devvit'] },
     counter()
   );
   const [community] = added.communities;

@@ -127,9 +127,6 @@
   background: #39ff88;
   animation: kf-blink 1s steps(1) infinite;
 }
-.te-caret-blink {
-  animation: kf-blink 1s steps(1) infinite;
-}
 
 .te-body {
   flex: 1;
@@ -186,10 +183,17 @@
 .te-id-text {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
 }
 .te-id-text > .te-facts {
-  margin-top: 1px;
+  margin-top: -6px;
+}
+/* With no status, the badges sit the same distance under the name. */
+.te-name + .te-facts {
+  margin-top: -8px;
+}
+.te-id-text > .te-mood {
+  margin-top: -5px;
 }
 .te-frame {
   width: 64px;
@@ -221,7 +225,7 @@
   min-width: 0;
   flex: 1;
 }
-/* The display name in glowing phosphor, with a blinking block cursor. */
+/* The display name in phosphor green, with a blinking block cursor. */
 .te-name {
   display: flex;
   align-items: center;
@@ -231,9 +235,6 @@
   line-height: 24px;
   font-weight: 700;
   color: #39ff88;
-  text-shadow:
-    0 0 6px rgba(57, 255, 136, 0.65),
-    0 0 16px rgba(57, 255, 136, 0.3);
 }
 .te-name > .ellipsis {
   min-width: 0;
@@ -243,13 +244,15 @@
   height: 19px;
   flex: none;
   background: #39ff88;
-  box-shadow: 0 0 8px rgba(57, 255, 136, 0.7);
   animation: kf-blink 1s steps(1) infinite;
 }
 .te-name-sm {
   font-weight: 700;
   color: #39ff88;
-  text-shadow: 0 0 6px rgba(57, 255, 136, 0.6);
+}
+/* The status, like command output: a dim prompt, then amber text. */
+.te-mood {
+  color: #ffc857;
 }
 .te-back-head {
   font-size: 14px;
@@ -600,10 +603,6 @@
   border-radius: 4px;
   background: #070d0a;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 0 14px;
 }
 .te-live-img {
   position: absolute;
@@ -611,51 +610,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.te-live-badge {
-  position: absolute;
-  left: 10px;
-  top: 8px;
-  z-index: 1;
-  font-size: 10px;
-  line-height: 12px;
-  font-weight: 700;
-  color: #ff6b6b;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-}
-.te-live-icon {
-  margin-top: 14px;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border: 2px solid var(--t);
-  color: var(--t);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: kf-bob 1.8s ease-in-out infinite;
-}
-.te-live-text {
-  margin-top: 14px;
-  flex: 1;
-  min-width: 0;
-}
-.te-live-name {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  color: #e8fff0;
-}
-.te-live-hint {
-  font-size: 11px;
-  line-height: 15px;
-  color: #7fa58b;
-}
-.te-loading {
-  margin-top: 4px;
-  font-size: 11px;
-  line-height: 14px;
-  color: var(--t);
 }
 .te-ddesc {
   margin: 0;
@@ -806,6 +760,6 @@
   width: 20px;
   height: 20px;
   flex: none;
-  border-radius: 3px;
+  border-radius: 50%;
   box-shadow: 0 0 0 1px #1f3a2a;
 }

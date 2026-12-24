@@ -42,8 +42,6 @@ export type Entry = {
   icon: string;
   /** Button text: Open, Play, Use or Visit. */
   cta: string;
-  /** Caption for the live preview box when there is no screenshot. */
-  hint: string;
 };
 
 export type SocialEntry = {
@@ -133,18 +131,11 @@ const TAB_KIND: Record<Tab, ItemKind> = {
   tools: 'tool',
 };
 
-const KIND_TEXT: Record<
-  EntryKind,
-  { label: string; cta: string; hint: string }
-> = {
-  app: { label: 'App', cta: 'Open', hint: 'Tap Open to try it live' },
-  game: { label: 'Game', cta: 'Play', hint: 'Tap Play to jump in' },
-  tool: { label: 'Tool', cta: 'Use', hint: 'Tap Use to try it' },
-  community: {
-    label: 'Community',
-    cta: 'Visit',
-    hint: 'Tap Visit to see the community',
-  },
+const KIND_TEXT: Record<EntryKind, { label: string; cta: string }> = {
+  app: { label: 'App', cta: 'Open' },
+  game: { label: 'Game', cta: 'Play' },
+  tool: { label: 'Tool', cta: 'Use' },
+  community: { label: 'Community', cta: 'Visit' },
 };
 
 const itemEntry = (item: Item): Entry => {
@@ -161,7 +152,6 @@ const itemEntry = (item: Item): Entry => {
     preview: item.preview,
     icon: '',
     cta: item.url ? text.cta : 'Soon',
-    hint: item.url ? text.hint : 'Link coming soon',
   };
 };
 
@@ -181,7 +171,6 @@ const communityEntry = (community: Community): Entry => {
     preview: '',
     icon: community.icon ?? '',
     cta: text.cta,
-    hint: text.hint,
   };
 };
 
@@ -389,9 +378,3 @@ export const profileFacts = (profile: Profile): Fact[] => {
   }
   return facts;
 };
-
-/** "u/name · status", skipping whichever part is empty. */
-export const handleLine = (profile: Profile): string =>
-  [profile.username ? `u/${profile.username}` : '', profile.status]
-    .filter(Boolean)
-    .join(' · ');

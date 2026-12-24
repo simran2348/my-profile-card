@@ -201,6 +201,9 @@
 .sk-id-text {
   min-width: 0;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .sk-name {
   /* A taller box so tall letters and tails are not clipped; the margins
@@ -231,11 +234,29 @@
   font-size: 26px;
   line-height: 34px;
 }
+/* The small line under the name on the back: what the back holds. */
 .sk-handle {
   margin-top: 2px;
   font-size: 12px;
   line-height: 16px;
   color: #6b625a;
+}
+/* The status in italic serif, blossom pink deepening to the seal's red. */
+.sk-status {
+  font:
+    italic 600 15px/18px 'Cormorant Garamond',
+    Georgia,
+    serif;
+  background: linear-gradient(90deg, #d9587a, #b3122e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-top: -7px;
+}
+/* Phones: the seal leaves a narrow column, so the status is smaller. */
+.is-mobile .sk-status {
+  font-size: 13.5px;
+  line-height: 16px;
 }
 /* Red ink stamps, pressed on a little crooked. */
 .sk-facts {
@@ -288,7 +309,11 @@
   transform: rotate(-0.5deg);
 }
 .sk-id-text > .sk-facts {
-  margin-top: 4px;
+  margin-top: -5px;
+}
+/* With no status, the badges sit the same distance under the name. */
+.sk-name + .sk-facts {
+  margin-top: -8px;
 }
 /* About me inside 「 」 corner brackets, in red ink. */
 .sk-about {
@@ -577,10 +602,6 @@
   height: 100%;
   overflow: hidden;
   background: var(--soft);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 12px;
 }
 .sk-live-img {
   position: absolute;
@@ -588,57 +609,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.sk-live-badge {
-  position: absolute;
-  left: 8px;
-  top: 6px;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  line-height: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: #8f1d28;
-  text-shadow: 0 0 4px #fffdfa;
-}
-.sk-live-badge > span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #c8323f;
-  animation: sk-blink 1.2s ease-in-out infinite;
-}
-.sk-live-icon {
-  margin-top: 12px;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 50%;
-  background: #fffdfa;
-  border: 1.5px solid var(--t);
-  color: var(--t);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: kf-bob 1.8s ease-in-out infinite;
-}
-.sk-live-text {
-  margin-top: 12px;
-  min-width: 0;
-  flex: 1;
-}
-.sk-live-name {
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 700;
-}
-.sk-live-hint {
-  font-size: 11px;
-  line-height: 14px;
-  color: #5a5149;
 }
 .sk-ddesc {
   margin: 0;
@@ -724,11 +694,6 @@
   }
   to {
     transform: translateX(40%);
-  }
-}
-@keyframes sk-blink {
-  50% {
-    opacity: 0.25;
   }
 }
 

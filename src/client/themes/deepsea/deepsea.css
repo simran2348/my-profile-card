@@ -190,49 +190,56 @@
 .ds-id-text {
   min-width: 0;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 /* The display name glows like something bioluminescent, slowly
    brightening and dimming. */
+/* Bubble letters: round and pale, puffed out by stacked shadows in deeper
+   blues, floating gently. The padding (taken back by the margin) gives the
+   shadow room inside the box that cuts off long names. */
 .ds-name {
-  font-size: 23px;
-  line-height: 30px;
-  font-weight: 700;
-  color: #d9fbff;
+  padding: 0 6px 6px;
+  margin: 0 -6px -6px;
+  font:
+    900 25px/30px Nunito,
+    Sora,
+    sans-serif;
+  color: #e8fbff;
   text-shadow:
-    0 0 6px rgba(94, 234, 255, 0.75),
-    0 0 18px rgba(94, 234, 255, 0.35);
-  animation: ds-glow 4s ease-in-out infinite;
+    0 1px 0 #9fe6f8,
+    0 2px 0 #5fc3e4,
+    0 3px 0 #2f8fb8,
+    0 4px 2px rgba(0, 12, 32, 0.4);
+  animation: ds-float 4s ease-in-out infinite;
 }
-@keyframes ds-glow {
+@keyframes ds-float {
   50% {
-    text-shadow:
-      0 0 9px rgba(94, 234, 255, 0.95),
-      0 0 26px rgba(94, 234, 255, 0.55);
+    transform: translateY(-2px);
   }
 }
 .ds-name-sm {
   font-size: 19px;
   line-height: 26px;
 }
+/* The small line under the name on the back: what the back holds. */
 .ds-handle {
   margin-top: 2px;
   font-size: 13px;
   line-height: 18px;
   color: #9cc3dc;
 }
-.ds-status {
-  margin-top: 4px;
-  font-size: 11px;
-  line-height: 14px;
-  color: #64d6a0;
-}
-.ds-status > span {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: #64d6a0;
+/* The status glows like bioluminescence, cyan into sea green. */
+.ds-mood {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  background: linear-gradient(90deg, #5fd3f3, #7cf2c7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-top: -6px;
 }
 /* Glassy pearl badges that bob gently. */
 .ds-facts {
@@ -301,7 +308,11 @@
   }
 }
 .ds-id-text > .ds-facts {
-  margin-top: 4px;
+  margin-top: -6px;
+}
+/* With no status, the badges sit the same distance under the name. */
+.ds-name + .ds-facts {
+  margin-top: -9px;
 }
 /* About me on a pane of frosted glass, with two bubbles caught on it. */
 .ds-glass {
@@ -631,10 +642,6 @@
   background: #021428;
   border: 1px solid rgba(120, 220, 255, 0.25);
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 0 16px;
 }
 .ds-live-img {
   position: absolute;
@@ -649,80 +656,6 @@
   border-radius: 50%;
   border: 1px solid rgba(200, 240, 255, 0.7);
   animation: ds-bubble 3s linear infinite;
-}
-.ds-live-badge {
-  position: absolute;
-  left: 10px;
-  top: 8px;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  line-height: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #e6f6ff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-}
-.ds-rec {
-  position: relative;
-  width: 8px;
-  height: 8px;
-}
-.ds-rec > span {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ff6b6b;
-}
-.ds-rec > span:first-child {
-  opacity: 0;
-  animation: ds-ping 1.6s ease-out infinite;
-}
-.ds-live-icon {
-  margin-top: 14px;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--t);
-  color: #04223f;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: kf-bob 1.8s ease-in-out infinite;
-}
-.ds-live-text {
-  margin-top: 14px;
-  flex: 1;
-  min-width: 0;
-}
-.ds-live-name {
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 700;
-}
-.ds-live-hint {
-  font-size: 11px;
-  line-height: 14px;
-  color: #9cc3dc;
-}
-.ds-live-bar {
-  margin-top: 6px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-.ds-live-bar > div {
-  height: 4px;
-  width: 60%;
-  background: var(--t);
-  animation: kf-prog 2.4s ease-in-out infinite;
 }
 .ds-ddesc {
   margin: 0;

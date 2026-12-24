@@ -1,8 +1,7 @@
 import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-700.css';
 import './terminal.css';
-import { Icon, SocialIcon } from '../../card/icons';
-import { ENTRY_ICON } from '../../card/paths';
+import { SocialIcon } from '../../card/icons';
 import {
   Avatar,
   BannerMedia,
@@ -184,32 +183,20 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
         </div>
       </div>
     </div>
-    <div className="te-live">
-      {entry.preview && (
-        <img
-          className="te-live-img"
-          src={entry.preview}
-          alt={`Preview of ${entry.name}`}
-        />
-      )}
-      <div className="te-live-badge">
-        <span className="te-caret-blink">●</span> LIVE PREVIEW
-      </div>
-      {!entry.preview && (
-        <>
-          <div className="te-live-icon" aria-hidden>
-            <Icon d={ENTRY_ICON[entry.kind]} size={22} width={2} />
-          </div>
-          <div className="te-live-text">
-            <div className="te-live-name ellipsis">{entry.name}</div>
-            <div className="te-live-hint ellipsis">{entry.hint}</div>
-            <div className="te-loading" aria-hidden>
-              loading<span className="te-caret-blink">...</span>
-            </div>
-          </div>
-        </>
-      )}
-    </div>
+    {entry.preview && (
+      <>
+        <div className="te-sec-head">
+          <span>preview</span>
+        </div>
+        <div className="te-live">
+          <img
+            className="te-live-img"
+            src={entry.preview}
+            alt={`Preview of ${entry.name}`}
+          />
+        </div>
+      </>
+    )}
     <p className="te-ddesc clamp-2">{entry.desc}</p>
     <div className="te-dfoot">
       <Tags
@@ -291,17 +278,12 @@ const Front = ({ profile, card, user }: SideProps) => (
               <span className="ellipsis">{profile.displayName}</span>
               <span className="te-name-cursor" aria-hidden />
             </div>
-            {profile.username && (
-              <div className="te-dim te-small ellipsis">
-                u/{profile.username}
+            {profile.status && (
+              <div className="te-small te-mood clamp-2">
+                <span className="te-dim">&gt; </span>
+                {profile.status}
               </div>
             )}
-            <div className="te-small ellipsis">
-              <span className="te-green">● online</span>
-              {profile.status && (
-                <span className="te-dim"> · {profile.status}</span>
-              )}
-            </div>
             <Facts
               facts={profileFacts(profile)}
               className="te-facts"

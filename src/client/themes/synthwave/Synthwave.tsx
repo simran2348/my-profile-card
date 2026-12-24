@@ -21,7 +21,6 @@ import {
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
-  handleLine,
   profileFacts,
   useCard,
   type CardState,
@@ -172,33 +171,20 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
         </div>
       </div>
     </div>
-    <div className="sw-live">
-      {entry.preview && (
-        <img
-          className="sw-live-img"
-          src={entry.preview}
-          alt={`Preview of ${entry.name}`}
-        />
-      )}
-      <div className="sw-live-badge">
-        <span />
-        LIVE PREVIEW
-      </div>
-      {!entry.preview && (
-        <>
-          <div className="sw-live-icon" aria-hidden>
-            <Icon d={ENTRY_ICON[entry.kind]} size={22} width={2} />
-          </div>
-          <div className="sw-live-text">
-            <div className="sw-live-name ellipsis">{entry.name}</div>
-            <div className="sw-live-hint ellipsis">{entry.hint}</div>
-            <div className="sw-live-bar" aria-hidden>
-              <div />
-            </div>
-          </div>
-        </>
-      )}
-    </div>
+    {entry.preview && (
+      <>
+        <div className="sw-sec-head">
+          <span>PREVIEW</span>
+        </div>
+        <div className="sw-live">
+          <img
+            className="sw-live-img"
+            src={entry.preview}
+            alt={`Preview of ${entry.name}`}
+          />
+        </div>
+      </>
+    )}
     <p className="sw-ddesc clamp-2">{entry.desc}</p>
     <div className="sw-dfoot">
       <Tags
@@ -245,7 +231,9 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
             <div className="sw-name ellipsis">
               {profile.displayName.toUpperCase()}
             </div>
-            <div className="sw-handle ellipsis">{handleLine(profile)}</div>
+            {profile.status && (
+              <div className="sw-status clamp-2">{profile.status}</div>
+            )}
             {facts.length > 0 && (
               <div className="sw-tags">
                 <Facts facts={facts} className="sw-facts" />

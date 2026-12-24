@@ -320,22 +320,48 @@ export const Scrapbook = ({ profile, mobile }: ThemeProps) => {
       )}
       {!mobile && (
         <div className="sb-doodle" aria-hidden>
-          <div className="sb-doodle-text">that&apos;s me!</div>
-          <svg width="104" height="46" viewBox="0 0 104 46">
+          <div className="sb-doodle-text">
+            that&apos;s
+            <br />
+            <span className="sb-doodle-me">me!</span>
+          </div>
+          <svg
+            className="sb-doodle-heart"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+          >
             <path
-              className="sb-dash"
-              d="M10 4C22 36 58 42 96 27"
+              d={SHAPES.heart}
+              fill="none"
+              stroke="#ff6b6b"
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {/* pathLength lets the CSS draw each stroke in, whatever its length. */}
+          <svg
+            className="sb-doodle-arrow"
+            width="104"
+            height="120"
+            viewBox="0 0 104 120"
+          >
+            <path
+              className="sb-arrow-line"
+              d="M44 66C38 90 62 102 100 82"
+              pathLength={100}
               fill="none"
               stroke="#2b2a33"
-              strokeWidth="2"
-              strokeDasharray="6 6"
+              strokeWidth="2.4"
               strokeLinecap="round"
             />
             <path
-              d="M86 23L97 26.5L89.5 35"
+              className="sb-arrow-head"
+              d="M90 80.8L100 82L95.4 90.9"
+              pathLength={100}
               fill="none"
               stroke="#2b2a33"
-              strokeWidth="2.2"
+              strokeWidth="2.4"
               strokeLinecap="round"
               strokeLinejoin="round"
             />

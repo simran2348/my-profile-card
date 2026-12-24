@@ -1,10 +1,9 @@
-// Plays a song on a loop with no gap. The file is decoded once with Web
-// Audio. A few seconds before the end, a fresh copy starts from the
-// beginning and fades in while the ending fades out, so the loop never cuts
-// off or goes quiet. Fades use gain nodes because iPhones ignore an audio
-// element's own volume.
+// Plays a song on a loop without a hard cut. The file is decoded once with
+// Web Audio. Over the last few seconds the volume fades down to silence, and
+// the song then starts again from the beginning, timed to the sample. Fades
+// use gain nodes because iPhones ignore an audio element's own volume.
 
-/** The longest overlap between the ending and the restart, in seconds. */
+/** How long the ending fades out before the song starts again, in seconds. */
 const LOOP_FADE = 3;
 /** Fade-in when playback starts or resumes, so it never starts with a click. */
 const START_FADE = 0.6;
@@ -47,7 +46,7 @@ const wait = (ms: number) =>
 // A function, so TypeScript doesn't carry a narrowed state across an await.
 const isRunning = (context: AudioContext) => context.state === 'running';
 
-/** How long the ending and the restart overlap for a song this long. */
+/** How long the ending fades out for a song this long. */
 const fadeFor = (duration: number) => Math.min(LOOP_FADE, duration / 8);
 
 /** Moves a gain to `to` over `seconds`, from wherever it is now. */
@@ -128,7 +127,8 @@ export const createLoopPlayer = (
 
   /**
    * Starts a copy of the song at context time `at`, `offset` seconds in. It
-   * fades out over its last few seconds while the next copy fades in.
+   * fades to silence over its last few seconds, and the next copy starts
+   * from the beginning the moment it ends.
    */
   const startVoice = (
     song: AudioBuffer,
@@ -144,11 +144,10 @@ export const createLoopPlayer = (
     gain.connect(master);
 
     const end = at + song.duration - offset;
-    const fade = fadeFor(song.duration);
-    const next = end - fade;
+    const fadeOutAt = end - fadeFor(song.duration);
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(1, at + fadeIn);
-    gain.gain.setValueAtTime(1, next);
+    gain.gain.setValueAtTime(1, fadeOutAt);
     gain.gain.linearRampToValueAtTime(0, end);
     source.start(at, offset);
 
@@ -160,10 +159,11 @@ export const createLoopPlayer = (
       gain.disconnect();
     };
 
-    const delay = (next - context.currentTime - LOOKAHEAD) * 1000;
+    // Schedule the restart a little early, timed to start exactly at `end`.
+    const delay = (end - context.currentTime - LOOKAHEAD) * 1000;
     loopTimer = setTimeout(
       () => {
-        if (playing) startVoice(song, next, 0, fade);
+        if (playing) startVoice(song, end, 0, START_FADE);
       },
       Math.max(0, delay)
     );

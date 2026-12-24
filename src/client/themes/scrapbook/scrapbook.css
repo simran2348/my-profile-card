@@ -1,4 +1,10 @@
 .sb {
+  /* Bigger screens: how far the card moves right of centre so the "that's
+     me!" doodle has 114px on its left. Wide posts have the room already
+     (0); narrower ones move the card up to 46px, keeping 14px on its right
+     for the washi tape. The card is 440px wide, so the space beside it is
+     50cqw - 220px. */
+  --sb-shift: clamp(0px, 334px - 50cqw, 50cqw - 234px);
   position: relative;
   width: 100%;
   height: 100%;
@@ -53,6 +59,9 @@
   position: absolute;
   left: 0;
   top: 18px;
+  /* Where its flight starts, just off the left edge: with reduced motion it
+     stays there instead of resting on the doodle. */
+  transform: translate(-120px, 60px) rotate(10deg);
   animation: sb-fly 14s linear infinite;
 }
 .sb-sticker {
@@ -60,34 +69,82 @@
   filter: drop-shadow(0 2px 2px rgba(60, 40, 10, 0.25));
   animation: sb-wobble 3s ease-in-out infinite;
 }
+/* "that's me!" beside the photo, on bigger screens. Its right edge sits
+   just left of the card, and the arrow ends level with the photo. */
 .sb-doodle {
   position: absolute;
-  /* Its arrowhead stops just short of the card's left edge (the card is
-     440px wide and centred), so all of it shows. */
-  right: calc(50% + 228px);
-  top: 54px;
+  z-index: 1;
+  top: 18px;
+  left: calc(50cqw - 220px + var(--sb-shift) - 108px);
   width: 104px;
+  height: 120px;
+  pointer-events: none;
+  /* Grows from the arrow's tip, so it keeps pointing at the photo. */
+  transform-origin: 100px 82px;
 }
-/* On narrower posts the doodle would touch the post's edge, and the desktop
-   stickers would cover the card. */
+/* Wider posts have more room beside the card: draw it bigger. */
+@container (min-width: 740px) {
+  .sb-doodle {
+    transform: scale(1.2);
+  }
+}
+@container (min-width: 820px) {
+  .sb-doodle {
+    top: 30px;
+    transform: scale(1.35);
+  }
+}
+/* On narrower posts the desktop stickers would cover the card. */
 @container (max-width: 719px) {
-  .sb-doodle,
   .sb-inner {
     display: none;
   }
 }
 .sb-doodle-text {
+  position: absolute;
+  left: 4px;
+  top: 4px;
   font:
-    700 24px/30px Caveat,
+    700 28px/25px Caveat,
     cursive;
   white-space: nowrap;
-  transform: rotate(-6deg);
+  transform: rotate(-8deg);
 }
-.sb-doodle svg {
-  display: block;
+/* A highlighter stroke behind "me!". */
+.sb-doodle-me {
+  margin-left: 16px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: linear-gradient(
+    rgba(255, 210, 63, 0) 50%,
+    rgba(255, 210, 63, 0.85) 50%,
+    rgba(255, 210, 63, 0.85) 90%,
+    rgba(255, 210, 63, 0) 90%
+  );
 }
-.sb-dash {
-  animation: sb-dash 1.2s linear infinite;
+.sb-doodle-heart {
+  position: absolute;
+  left: 70px;
+  top: 0;
+  animation: sb-beat 1.6s ease-in-out infinite;
+}
+.sb-doodle-arrow {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  animation: sb-nudge 2.6s ease-in-out 1.8s infinite;
+}
+/* The arrow draws itself in, then its head; with reduced motion it's
+   simply there. */
+.sb-arrow-line,
+.sb-arrow-head {
+  stroke-dasharray: 100;
+}
+.sb-arrow-line {
+  animation: sb-draw 0.9s ease-out 0.4s backwards;
+}
+.sb-arrow-head {
+  animation: sb-draw 0.3s ease-out 1.3s backwards;
 }
 
 .sb-card {
@@ -100,9 +157,10 @@
   box-shadow:
     0 2px 0 #e2d6c0,
     0 18px 40px rgba(80, 60, 30, 0.2);
-  transform: rotate(-0.6deg);
+  transform: translateX(var(--sb-shift)) rotate(-0.6deg);
 }
 .is-mobile .sb-card {
+  transform: rotate(-0.6deg);
   width: calc(100% - 32px);
   max-width: 440px;
 }
@@ -693,9 +751,32 @@
     opacity: 0.2;
   }
 }
-@keyframes sb-dash {
+@keyframes sb-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
   to {
-    stroke-dashoffset: -24;
+    stroke-dashoffset: 0;
+  }
+}
+/* A little push toward the photo every few seconds. */
+@keyframes sb-nudge {
+  0%,
+  55%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(4px, -2px);
+  }
+}
+@keyframes sb-beat {
+  0%,
+  100% {
+    transform: rotate(14deg) scale(1);
+  }
+  50% {
+    transform: rotate(14deg) scale(1.18);
   }
 }
 

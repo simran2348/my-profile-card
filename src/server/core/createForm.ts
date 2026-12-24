@@ -23,7 +23,7 @@ export const askForTitle = (problem = '', title = ''): UiResponse => ({
           label: 'Title for your profile card',
           required: true,
           defaultValue: title,
-          placeholder: 'Like “Meet the dev behind my games”',
+          placeholder: 'Like “Welcome to my profile!”',
           helpText: `Up to ${LIMITS.postTitle} characters.`,
         },
       ],

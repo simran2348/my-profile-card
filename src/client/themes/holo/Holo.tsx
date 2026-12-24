@@ -18,6 +18,7 @@ import {
 } from '../../card/parts';
 import {
   COMMUNITY_NOUN,
+  handleLine,
   profileFacts,
   useCard,
   usePager,
@@ -50,14 +51,15 @@ const SPARKS: ReadonlyArray<
 
 type FrontProps = {
   card: CardState;
-  roles: string;
+  /** "u/name · status", like every other theme. */
+  handle: string;
   name: string;
   avatar: string;
   banner: Banner | null;
   facts: Fact[];
 };
 
-const Front = ({ card, roles, name, avatar, banner, facts }: FrontProps) => (
+const Front = ({ card, handle, name, avatar, banner, facts }: FrontProps) => (
   <>
     <div className={`ho-art${banner ? ' has-banner' : ''}`}>
       {banner && <BannerMedia banner={banner} className="ho-banner" />}
@@ -86,7 +88,7 @@ const Front = ({ card, roles, name, avatar, banner, facts }: FrontProps) => (
         style={{ right: 44, top: 60, animationDelay: '-.8s' }}
       />
     </div>
-    <div className="ho-strip ellipsis">{roles || name}</div>
+    <div className="ho-strip ellipsis">{handle || name}</div>
     <Facts facts={facts} className="ho-facts" />
     <div
       className="ho-tabs"
@@ -350,9 +352,6 @@ const Song = ({ song }: { song: SongState }) => (
 export const Holo = ({ profile, mobile }: ThemeProps) => {
   const card = useCard(profile, { linksTab: false, socialPageSize: 4 });
   const [flipped, setFlipped] = useState(false);
-  const roles = [profile.status, profile.username && `u/${profile.username}`]
-    .filter(Boolean)
-    .join(' · ');
 
   return (
     <div className={`card-board ho${mobile ? ' is-mobile' : ''}`}>
@@ -378,7 +377,7 @@ export const Holo = ({ profile, mobile }: ThemeProps) => {
       )}
 
       <div className="ho-stage">
-        <div className="ho-sway">
+        <div className="ho-3d">
           <div
             className="ho-flipper"
             style={{ transform: `rotateY(${flipped ? 180 : 0}deg)` }}
@@ -393,7 +392,7 @@ export const Holo = ({ profile, mobile }: ThemeProps) => {
                 ) : (
                   <Front
                     card={card}
-                    roles={roles}
+                    handle={handleLine(profile)}
                     name={profile.displayName}
                     avatar={profile.avatar}
                     banner={profile.banner}

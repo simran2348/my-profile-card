@@ -30,7 +30,7 @@ Songs come with the app. In **Edit → Song**, the owner picks one from a list, 
 
 The song starts by itself when the card is on screen, and pauses when it scrolls away or the app goes to the background. Most browsers block sound until someone has tapped the page, so on a first visit the music usually starts with the first tap anywhere on the card. After someone taps pause, it stays paused until they tap play.
 
-Songs loop without a gap: about 3 seconds before the end, the song fades out while it starts again from the beginning and fades in. The song bar also has a mute button.
+Songs loop smoothly: over the last 3 seconds the volume fades down to silence, then the song starts again from the beginning. The song bar also has a mute button.
 
 To add a song:
 

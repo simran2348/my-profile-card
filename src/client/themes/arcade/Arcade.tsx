@@ -124,16 +124,26 @@ const Pix = ({
 const tint = (entry: Entry) => pickFor(entry.id, PALETTE);
 
 const Song = ({ song }: { song: SongState }) => (
-  <div className="ar-song">
+  <div
+    className={song.playing ? 'ar-song' : 'ar-song song-tap'}
+    onClick={song.tapBar}
+  >
     <Pix d={PIX_NOTE} size={16} color="#ffd23f" style={{ flex: 'none' }} />
     <div className="ar-song-text">
       <div className="ellipsis">
         <span className="ar-white">{song.title}</span>
         {song.artist && <span className="ar-muted"> · {song.artist}</span>}
       </div>
-      <div className="ar-prog" aria-hidden>
-        <div className={progressClass(song, '')} style={progressStyle(song)} />
-      </div>
+      {song.hint ? (
+        <div className="song-hint ar-hint">{song.hint}</div>
+      ) : (
+        <div className="ar-prog" aria-hidden>
+          <div
+            className={progressClass(song, '')}
+            style={progressStyle(song)}
+          />
+        </div>
+      )}
     </div>
     <span className="ar-eq" aria-hidden>
       {[10, 14, 8, 12].map((height, i) => (
@@ -238,7 +248,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => {
         <div className="ar-dtitle">
           <div className="ar-dname ellipsis">{entry.name}</div>
           <div className="ar-dsub ellipsis" style={{ color }}>
-            {entry.kindLabel} · {entry.sub}
+            {entry.kindLabel}
           </div>
         </div>
       </div>

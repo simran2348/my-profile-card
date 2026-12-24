@@ -747,3 +747,14 @@
 .sk-flip-btn:hover {
   background: #fdf0f0;
 }
+
+/* "Tap to play" in the song title's italic serif. */
+.sk-hint {
+  font:
+    italic 600 13px/14px 'Cormorant Garamond',
+    Georgia,
+    serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #c8323f;
+}

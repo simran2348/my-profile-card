@@ -38,7 +38,7 @@ Banners and previews are pictures only: PNG, JPG or GIF, and GIFs stay animated.
 
 Songs come with the app. In **Edit → Song**, the owner picks one from a list, or **No song** to hide the song bar. The list starts on the song chosen for the card's theme, and new cards start with the Nitro song.
 
-The song only plays when someone taps the play button on the song bar: never on its own, on scrolling into view, or on a tap elsewhere on the card. It pauses when the card scrolls away or the app goes to the background, and stays paused until play is tapped again. The pause and mute buttons work as usual.
+The song only plays when someone taps the song bar, anywhere on it or on its play button. It never starts on its own, on scrolling into view, or on a tap elsewhere on the card. Until it starts, the bar shows **Tap to play** where its progress line goes (and **Loading…** while the song loads). A tap on the bar never pauses it; the pause and mute buttons work as usual. It pauses when the card scrolls away or the app goes to the background, and stays paused until it's tapped again.
 
 Songs loop smoothly: over the last 3 seconds the volume fades down to silence, then the song starts again from the beginning. The song bar also has a mute button.
 

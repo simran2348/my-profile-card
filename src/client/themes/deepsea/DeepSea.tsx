@@ -123,7 +123,10 @@ const Bubble = ({
 );
 
 const Song = ({ song }: { song: SongState }) => (
-  <div className="ds-song">
+  <div
+    className={song.playing ? 'ds-song' : 'ds-song song-tap'}
+    onClick={song.tapBar}
+  >
     <div className="ds-sonar" aria-hidden>
       <span style={{ animationPlayState: song.run }} />
       <span />
@@ -135,9 +138,16 @@ const Song = ({ song }: { song: SongState }) => (
           <span className="ds-song-artist"> · {song.artist}</span>
         )}
       </div>
-      <div className="ds-prog" aria-hidden>
-        <div className={progressClass(song, '')} style={progressStyle(song)} />
-      </div>
+      {song.hint ? (
+        <div className="song-hint ds-hint">{song.hint}</div>
+      ) : (
+        <div className="ds-prog" aria-hidden>
+          <div
+            className={progressClass(song, '')}
+            style={progressStyle(song)}
+          />
+        </div>
+      )}
     </div>
     <Eq run={song.run} className="ds-eq" />
     <MuteButton song={song} className="ds-mute" />
@@ -233,9 +243,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
       </button>
       <div className="ds-dtitle">
         <div className="ds-dname ellipsis">{entry.name}</div>
-        <div className="ds-dsub ellipsis">
-          {entry.kindLabel} · {entry.sub}
-        </div>
+        <div className="ds-dsub ellipsis">{entry.kindLabel}</div>
       </div>
     </div>
     {entry.preview && (

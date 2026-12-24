@@ -78,7 +78,10 @@ const STARS = [
 ];
 
 const Song = ({ song }: { song: SongState }) => (
-  <div className="nt-song">
+  <div
+    className={song.playing ? 'nt-song' : 'nt-song song-tap'}
+    onClick={song.tapBar}
+  >
     <svg
       className="nt-disc"
       width="32"
@@ -106,9 +109,16 @@ const Song = ({ song }: { song: SongState }) => (
           <span className="nt-song-artist ellipsis">{song.artist}</span>
         )}
       </div>
-      <div className="nt-prog" aria-hidden>
-        <div className={progressClass(song, '')} style={progressStyle(song)} />
-      </div>
+      {song.hint ? (
+        <div className="song-hint nt-hint">{song.hint}</div>
+      ) : (
+        <div className="nt-prog" aria-hidden>
+          <div
+            className={progressClass(song, '')}
+            style={progressStyle(song)}
+          />
+        </div>
+      )}
     </div>
     <Eq run={song.run} className="nt-eq" />
     <MuteButton song={song} className="nt-mute" />
@@ -194,9 +204,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
       </button>
       <div className="nt-dtitle">
         <div className="nt-dname ellipsis">{entry.name}</div>
-        <div className="nt-dsub ellipsis">
-          {entry.kindLabel} · {entry.sub}
-        </div>
+        <div className="nt-dsub ellipsis">{entry.kindLabel}</div>
       </div>
     </div>
     {entry.preview && (

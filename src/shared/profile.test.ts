@@ -38,7 +38,6 @@ const blank = (): Profile =>
 const input = (overrides: Partial<ItemInput> = {}): ItemInput => ({
   kind: 'game',
   name: 'Snoo Run',
-  sub: 'Runner · 1 player',
   desc: 'Jump over things.',
   tags: 'Arcade, Runner, Arcade',
   url: 'reddit.com/r/games',
@@ -58,6 +57,31 @@ void test('parseProfile fills in defaults for missing or broken data', () => {
   assert.deepEqual(profile.items, []);
   assert.equal(profile.song, null);
   assert.deepEqual(parseProfile(null).socials, []);
+});
+
+void test('items saved with a short line load without it', () => {
+  const profile = parseProfile({
+    items: [
+      {
+        id: 'g1',
+        kind: 'game',
+        name: 'Snoo Run',
+        sub: 'Runner · 1 player',
+        desc: 'Jump over things.',
+      },
+    ],
+  });
+  assert.deepEqual(profile.items, [
+    {
+      id: 'g1',
+      kind: 'game',
+      name: 'Snoo Run',
+      desc: 'Jump over things.',
+      tags: [],
+      url: '',
+      preview: '',
+    },
+  ]);
 });
 
 void test('parseProfile keeps a sample profile intact', () => {

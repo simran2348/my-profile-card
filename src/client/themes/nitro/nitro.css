@@ -851,3 +851,7 @@
 .nt-mod .nt-row-icon {
   border-radius: 50%;
 }
+
+.nt-hint {
+  color: #ff6fa3;
+}

@@ -819,3 +819,7 @@
 .ds-flip-btn:hover {
   background: rgba(255, 255, 255, 0.18);
 }
+
+.ds-hint {
+  color: #5fd3f3;
+}

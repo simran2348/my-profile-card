@@ -56,7 +56,10 @@ const slug = (text: string) =>
     .replace(/^-|-$/g, '') || 'me';
 
 const Song = ({ song }: { song: SongState }) => (
-  <div className="te-song">
+  <div
+    className={song.playing ? 'te-song' : 'te-song song-tap'}
+    onClick={song.tapBar}
+  >
     <span className="te-note" aria-hidden>
       ♪
     </span>
@@ -64,28 +67,32 @@ const Song = ({ song }: { song: SongState }) => (
       <span className="te-bright">{song.title}</span>
       {song.artist && <span className="te-dim"> — {song.artist}</span>}
     </div>
-    <div className="te-bar" aria-hidden>
-      [
-      <span className="te-bar-track">
-        ··········
-        <span
-          className={
-            song.progress === null ? 'te-bar-fill te-bar-sim' : 'te-bar-fill'
-          }
-          style={
-            song.progress === null
-              ? { animationPlayState: song.run }
-              : {
-                  width: `${Math.round(song.progress * 10)}ch`,
-                  animation: 'none',
-                }
-          }
-        >
-          ##########
+    {song.hint ? (
+      <div className="te-bar te-hint">{song.hint}</div>
+    ) : (
+      <div className="te-bar" aria-hidden>
+        [
+        <span className="te-bar-track">
+          ··········
+          <span
+            className={
+              song.progress === null ? 'te-bar-fill te-bar-sim' : 'te-bar-fill'
+            }
+            style={
+              song.progress === null
+                ? { animationPlayState: song.run }
+                : {
+                    width: `${Math.round(song.progress * 10)}ch`,
+                    animation: 'none',
+                  }
+            }
+          >
+            ##########
+          </span>
         </span>
-      </span>
-      ]
-    </div>
+        ]
+      </div>
+    )}
     <MuteButton song={song} className="te-mute" />
     <button className="te-play" aria-label={song.label} onClick={song.toggle}>
       {song.playing ? '||' : '▶'}
@@ -174,9 +181,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
           <span className="te-dim">$ {COMMAND[entry.kind]} </span>
           {entry.name}
         </div>
-        <div className="te-dsub ellipsis">
-          {entry.kindLabel} · {entry.sub}
-        </div>
+        <div className="te-dsub ellipsis">{entry.kindLabel}</div>
       </div>
     </div>
     {entry.preview && (

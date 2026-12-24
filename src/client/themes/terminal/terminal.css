@@ -756,3 +756,17 @@
   border-radius: 50%;
   box-shadow: 0 0 0 1px #1f3a2a;
 }
+
+/* "[tap to play]" in place of the progress bar, in the prompt's amber. */
+.te-hint {
+  color: #ffcc66;
+  text-transform: lowercase;
+  white-space: nowrap;
+  animation: kf-hint 1.6s ease-in-out infinite;
+}
+.te-hint::before {
+  content: '[';
+}
+.te-hint::after {
+  content: ']';
+}

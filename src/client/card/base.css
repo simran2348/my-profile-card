@@ -122,6 +122,34 @@
   }
 }
 
+/* A tap anywhere on the song bar starts the song. */
+.song-tap {
+  cursor: pointer;
+}
+/* "Tap to play" in place of the progress line until the song starts. Each
+   theme sets its colour. */
+.song-hint {
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: kf-hint 1.6s ease-in-out infinite;
+}
+@keyframes kf-hint {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
 /* The song bar's mute button. Each theme sets its colour. */
 .mute {
   width: 32px;

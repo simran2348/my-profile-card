@@ -50,7 +50,10 @@ const PETALS: ReadonlyArray<readonly [number, number, number, number]> = [
 ];
 
 const Song = ({ song }: { song: SongState }) => (
-  <div className="sk-song">
+  <div
+    className={song.playing ? 'sk-song' : 'sk-song song-tap'}
+    onClick={song.tapBar}
+  >
     <span className="sk-note" aria-hidden>
       ♪
     </span>
@@ -61,9 +64,16 @@ const Song = ({ song }: { song: SongState }) => (
           <span className="sk-song-artist"> · {song.artist}</span>
         )}
       </div>
-      <div className="sk-prog" aria-hidden>
-        <div className={progressClass(song, '')} style={progressStyle(song)} />
-      </div>
+      {song.hint ? (
+        <div className="song-hint sk-hint">{song.hint}</div>
+      ) : (
+        <div className="sk-prog" aria-hidden>
+          <div
+            className={progressClass(song, '')}
+            style={progressStyle(song)}
+          />
+        </div>
+      )}
     </div>
     <MuteButton song={song} className="sk-mute" />
     <button className="sk-play" aria-label={song.label} onClick={song.toggle}>
@@ -152,9 +162,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
       </button>
       <div className="sk-dtitle">
         <div className="sk-dname ellipsis">{entry.name}</div>
-        <div className="sk-dsub ellipsis">
-          {entry.kindLabel} · {entry.sub}
-        </div>
+        <div className="sk-dsub ellipsis">{entry.kindLabel}</div>
       </div>
     </div>
     {entry.preview && (

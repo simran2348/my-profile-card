@@ -58,7 +58,10 @@ const FROND =
 const TRUNK = 'M44 150C46 118 38 86 46 54';
 
 const Song = ({ song }: { song: SongState }) => (
-  <div className="sw-song">
+  <div
+    className={song.playing ? 'sw-song' : 'sw-song song-tap'}
+    onClick={song.tapBar}
+  >
     <div className="sw-sonar" aria-hidden>
       <span style={{ animationPlayState: song.run }} />
       <span />
@@ -70,9 +73,16 @@ const Song = ({ song }: { song: SongState }) => (
           <span className="sw-song-artist"> · {song.artist}</span>
         )}
       </div>
-      <div className="sw-prog" aria-hidden>
-        <div className={progressClass(song, '')} style={progressStyle(song)} />
-      </div>
+      {song.hint ? (
+        <div className="song-hint sw-hint">{song.hint}</div>
+      ) : (
+        <div className="sw-prog" aria-hidden>
+          <div
+            className={progressClass(song, '')}
+            style={progressStyle(song)}
+          />
+        </div>
+      )}
     </div>
     <Eq run={song.run} className="sw-eq" />
     <MuteButton song={song} className="sw-mute" />
@@ -162,9 +172,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
       </button>
       <div className="sw-dtitle">
         <div className="sw-dname ellipsis">{entry.name}</div>
-        <div className="sw-dsub ellipsis">
-          {entry.kindLabel} · {entry.sub}
-        </div>
+        <div className="sw-dsub ellipsis">{entry.kindLabel}</div>
       </div>
     </div>
     {entry.preview && (

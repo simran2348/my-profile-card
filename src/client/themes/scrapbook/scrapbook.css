@@ -886,3 +886,14 @@
 .sb-flip-btn:hover {
   background: #ffe066;
 }
+
+/* "Tap to play" in handwriting, where the tape progress goes. */
+.sb-hint {
+  margin-top: 1px;
+  font:
+    700 15px/14px Caveat,
+    cursive;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #ff6b6b;
+}

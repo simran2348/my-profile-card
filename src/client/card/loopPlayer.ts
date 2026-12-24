@@ -21,8 +21,9 @@ export type LoopStatus = { playing: boolean; progress: number };
 /**
  * `blocked`: the browser won't allow sound until someone taps the card.
  * `failed`: the file couldn't be loaded or decoded.
+ * `cancelled`: paused (or played again) before the song finished loading.
  */
-export type PlayResult = 'playing' | 'blocked' | 'failed';
+export type PlayResult = 'playing' | 'blocked' | 'failed' | 'cancelled';
 
 export type LoopPlayer = {
   play: () => Promise<PlayResult>;
@@ -185,7 +186,7 @@ export const createLoopPlayer = (
       if (!isRunning(ctx)) return 'blocked';
     }
     const song = await load(ctx);
-    if (id !== request || destroyed) return 'blocked';
+    if (id !== request || destroyed) return 'cancelled';
     if (!song) return 'failed';
 
     duration = song.duration;

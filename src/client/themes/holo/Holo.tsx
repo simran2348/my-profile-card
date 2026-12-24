@@ -130,9 +130,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
       </button>
       <div className="ho-dtitle">
         <div className="ho-dname ellipsis">{entry.name}</div>
-        <div className="ho-dsub ellipsis">
-          {entry.kindLabel} · {entry.sub}
-        </div>
+        <div className="ho-dsub ellipsis">{entry.kindLabel}</div>
       </div>
     </div>
     {entry.preview && (
@@ -165,7 +163,10 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
 );
 
 const Song = ({ song }: { song: SongState }) => (
-  <div className="ho-song">
+  <div
+    className={song.playing ? 'ho-song' : 'ho-song song-tap'}
+    onClick={song.tapBar}
+  >
     <svg
       className="ho-disc"
       width="30"
@@ -193,9 +194,16 @@ const Song = ({ song }: { song: SongState }) => (
           <span className="ho-song-artist"> · {song.artist}</span>
         )}
       </div>
-      <div className="ho-prog" aria-hidden>
-        <div className={progressClass(song, '')} style={progressStyle(song)} />
-      </div>
+      {song.hint ? (
+        <div className="song-hint ho-hint">{song.hint}</div>
+      ) : (
+        <div className="ho-prog" aria-hidden>
+          <div
+            className={progressClass(song, '')}
+            style={progressStyle(song)}
+          />
+        </div>
+      )}
     </div>
     <MuteButton song={song} className="ho-mute" />
     <button className="ho-play" aria-label={song.label} onClick={song.toggle}>

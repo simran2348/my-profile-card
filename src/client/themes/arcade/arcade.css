@@ -741,3 +741,13 @@
   height: 22px;
   box-shadow: 0 0 0 2px #12122a;
 }
+
+/* "Tap to play" blinks like an arcade's PRESS START. */
+.ar-hint {
+  font:
+    7px/10px 'Press Start 2P',
+    monospace;
+  letter-spacing: 0;
+  color: #ffd23f;
+  animation: kf-blink 1s steps(1) infinite;
+}

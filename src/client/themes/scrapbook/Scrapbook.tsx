@@ -87,7 +87,10 @@ const Reel = ({ cx, run }: { cx: number; run: 'running' | 'paused' }) => (
 );
 
 const Song = ({ song }: { song: SongState }) => (
-  <div className="sb-song">
+  <div
+    className={song.playing ? 'sb-song' : 'sb-song song-tap'}
+    onClick={song.tapBar}
+  >
     <svg
       width="64"
       height="40"
@@ -114,14 +117,26 @@ const Song = ({ song }: { song: SongState }) => (
     <div className="sb-song-text">
       <div className="sb-song-title ellipsis">{song.title}</div>
       <div className="sb-song-artist ellipsis">
-        {song.artist && `${song.artist} · `}
-        <span className="sb-note" style={{ animationPlayState: song.run }}>
-          {song.playing ? 'now playing' : 'paused'}
-        </span>
+        {song.artist}
+        {!song.hint && (
+          <>
+            {song.artist && ' · '}
+            <span className="sb-note" style={{ animationPlayState: song.run }}>
+              {song.playing ? 'now playing' : 'paused'}
+            </span>
+          </>
+        )}
       </div>
-      <div className="sb-prog" aria-hidden>
-        <div className={progressClass(song, '')} style={progressStyle(song)} />
-      </div>
+      {song.hint ? (
+        <div className="song-hint sb-hint">{song.hint}</div>
+      ) : (
+        <div className="sb-prog" aria-hidden>
+          <div
+            className={progressClass(song, '')}
+            style={progressStyle(song)}
+          />
+        </div>
+      )}
     </div>
     <MuteButton song={song} className="sb-mute" />
     <button className="sb-play" aria-label={song.label} onClick={song.toggle}>
@@ -204,9 +219,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
       </button>
       <div className="sb-dtitle">
         <div className="sb-dname ellipsis">{entry.name}</div>
-        <div className="sb-dsub ellipsis">
-          {entry.kindLabel} · {entry.sub}
-        </div>
+        <div className="sb-dsub ellipsis">{entry.kindLabel}</div>
       </div>
     </div>
     {entry.preview && (

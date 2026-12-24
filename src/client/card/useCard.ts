@@ -33,6 +33,7 @@ export type Entry = {
   kind: EntryKind;
   kindLabel: string;
   name: string;
+  /** The line under the name in a list: an item's summary, or its kind. */
   sub: string;
   desc: string;
   tags: string[];
@@ -145,7 +146,7 @@ const itemEntry = (item: Item): Entry => {
     kind: item.kind,
     kindLabel: text.label,
     name: item.name,
-    sub: item.sub || text.label,
+    sub: item.desc || text.label,
     desc: item.desc,
     tags: item.tags,
     url: item.url,

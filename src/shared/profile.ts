@@ -66,8 +66,7 @@ export type Item = {
   id: string;
   kind: ItemKind;
   name: string;
-  /** Short line under the name, e.g. "Puzzle · 1 player". */
-  sub: string;
+  /** A short summary: its first line shows in the list, all of it in the details. */
   desc: string;
   tags: string[];
   /** Where the Open / Play / Use button goes. Empty when there is no link. */
@@ -138,7 +137,7 @@ export const LIMITS = {
   /** Reddit's longest post title. */
   postTitle: 300,
   name: 40,
-  sub: 40,
+  communityDesc: 40,
   desc: 220,
   tag: 18,
   tags: 4,
@@ -431,7 +430,6 @@ const parseItem = (value: unknown): Item | null => {
     id,
     kind: value.kind,
     name,
-    sub: cleanText(value.sub, LIMITS.sub),
     desc: cleanText(value.desc, LIMITS.desc),
     tags: cleanTags(value.tags),
     url: cleanUrl(value.url),
@@ -457,7 +455,7 @@ const parseCommunity = (value: unknown): Community | null => {
   return {
     id,
     name,
-    desc: cleanText(value.desc, LIMITS.sub),
+    desc: cleanText(value.desc, LIMITS.communityDesc),
     icon:
       value.icon === null || value.icon === undefined
         ? null
@@ -535,7 +533,6 @@ export const parseProfile = (value: unknown): Profile => {
 export type ItemInput = {
   kind: ItemKind;
   name: string;
-  sub: string;
   desc: string;
   tags: string;
   url: string;
@@ -585,7 +582,6 @@ const parseItemInput = (value: unknown): ItemInput | null => {
   return {
     kind: value.kind,
     name: typeof value.name === 'string' ? value.name : '',
-    sub: typeof value.sub === 'string' ? value.sub : '',
     desc: typeof value.desc === 'string' ? value.desc : '',
     tags: typeof value.tags === 'string' ? value.tags : '',
     url: typeof value.url === 'string' ? value.url : '',
@@ -685,7 +681,6 @@ const buildItem = (id: string, input: ItemInput): Item => {
     id,
     kind: input.kind,
     name,
-    sub: cleanText(input.sub, LIMITS.sub),
     desc: cleanText(input.desc, LIMITS.desc),
     tags: cleanTags(input.tags),
     url,
@@ -886,8 +881,7 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-app-1',
         kind: 'app',
         name: 'My Profile Card',
-        sub: 'Devvit app',
-        desc: 'The card you are looking at: an animated Reddit profile, built with Devvit.',
+        desc: 'The card you’re looking at: an animated Reddit profile, built with Devvit.',
         tags: ['Devvit', 'React'],
         url: 'https://developers.reddit.com/',
       },
@@ -895,7 +889,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-app-2',
         kind: 'app',
         name: 'Sample app',
-        sub: 'Web app',
         desc: 'Describe what your app does in a sentence or two.',
         tags: ['Sample'],
       },
@@ -903,7 +896,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-app-3',
         kind: 'app',
         name: 'Another app',
-        sub: 'Mobile app',
         desc: 'Replace these samples from the Edit button.',
         tags: ['Sample'],
       },
@@ -911,7 +903,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-app-4',
         kind: 'app',
         name: 'One more app',
-        sub: 'Browser extension',
         desc: 'Lists page through three at a time.',
         tags: ['Sample'],
       },
@@ -919,7 +910,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-game-1',
         kind: 'game',
         name: 'Sample puzzle',
-        sub: 'Puzzle · 1 player',
         desc: 'A short pitch for your game.',
         tags: ['Puzzle'],
       },
@@ -927,7 +917,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-game-2',
         kind: 'game',
         name: 'Sample racer',
-        sub: 'Racing · 2 players',
         desc: 'Add a preview picture to show it here.',
         tags: ['Racing'],
       },
@@ -935,7 +924,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-game-3',
         kind: 'game',
         name: 'Sample quiz',
-        sub: 'Trivia · multiplayer',
         desc: 'Play links can point to a Reddit post.',
         tags: ['Trivia'],
       },
@@ -943,7 +931,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-game-4',
         kind: 'game',
         name: 'Sample idle',
-        sub: 'Idle · 1 player',
         desc: 'A short pitch for your game.',
         tags: ['Idle'],
       },
@@ -951,7 +938,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-game-5',
         kind: 'game',
         name: 'Sample arcade',
-        sub: 'Arcade · 1 player',
         desc: 'A short pitch for your game.',
         tags: ['Arcade'],
       },
@@ -959,7 +945,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-tool-1',
         kind: 'tool',
         name: 'Sample tool',
-        sub: 'CLI',
         desc: 'Something you made that helps people work.',
         tags: ['Sample'],
       },
@@ -967,7 +952,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-tool-2',
         kind: 'tool',
         name: 'Another tool',
-        sub: 'Mod tool',
         desc: 'Something you made that helps people work.',
         tags: ['Sample'],
       },
@@ -975,7 +959,6 @@ export const sampleProfile = (username: string, avatar: string): Profile =>
         id: 's-tool-3',
         kind: 'tool',
         name: 'One more tool',
-        sub: 'Library',
         desc: 'Something you made that helps people work.',
         tags: ['Sample'],
       },

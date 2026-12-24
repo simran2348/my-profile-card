@@ -60,7 +60,10 @@ const BARS = [
 ];
 
 const Song = ({ song }: { song: SongState }) => (
-  <div className="vi-song">
+  <div
+    className={song.playing ? 'vi-song' : 'vi-song song-tap'}
+    onClick={song.tapBar}
+  >
     <div className="vi-song-text">
       <div className="ellipsis">
         <span className="vi-song-title">{song.title}</span>
@@ -68,13 +71,22 @@ const Song = ({ song }: { song: SongState }) => (
           <span className="vi-song-artist"> · {song.artist}</span>
         )}
       </div>
-      <div className="vi-prog" aria-hidden>
-        <div className={progressClass(song, '')} style={progressStyle(song)} />
-      </div>
+      {song.hint ? (
+        <div className="song-hint vi-hint">{song.hint}</div>
+      ) : (
+        <div className="vi-prog" aria-hidden>
+          <div
+            className={progressClass(song, '')}
+            style={progressStyle(song)}
+          />
+        </div>
+      )}
     </div>
-    <span className="vi-onair" style={{ animationPlayState: song.run }}>
-      {song.playing ? 'ON AIR' : 'PAUSED'}
-    </span>
+    {!song.hint && (
+      <span className="vi-onair" style={{ animationPlayState: song.run }}>
+        {song.playing ? 'ON AIR' : 'PAUSED'}
+      </span>
+    )}
     <MuteButton song={song} className="vi-mute" />
     <button className="vi-play" aria-label={song.label} onClick={song.toggle}>
       <span>
@@ -169,9 +181,7 @@ const Detail = ({ entry, card }: { entry: Entry; card: CardState }) => (
       </button>
       <div className="vi-dtitle">
         <div className="vi-dname ellipsis">{entry.name}</div>
-        <div className="vi-dsub ellipsis">
-          {entry.kindLabel} · {entry.sub}
-        </div>
+        <div className="vi-dsub ellipsis">{entry.kindLabel}</div>
       </div>
     </div>
     {entry.preview && (

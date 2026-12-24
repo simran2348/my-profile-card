@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { showToast } from '@devvit/web/client';
 import type { Song } from '../../shared/profile';
 import { createLoopPlayer, type LoopPlayer } from './loopPlayer';
@@ -18,6 +18,16 @@ export type SongState = {
   toggleMute: () => void;
   /** For `animation-play-state` on spinning records and equalizers. */
   run: 'running' | 'paused';
+  /**
+   * Shown in place of the progress line until the song has started:
+   * "Tap to play", or "Loading…" while it loads. Empty otherwise.
+   */
+  hint: string;
+  /**
+   * For the whole song bar: a tap anywhere on it starts the song. Taps on
+   * its own buttons are left to them, and a tap never pauses.
+   */
+  tapBar: (event: MouseEvent<HTMLElement>) => void;
 };
 
 /** Bare file names refer to files in public/audio. */
@@ -60,10 +70,10 @@ const useOnScreen = (): boolean => {
 const toastFailed = () => showToast('This song can’t be played here.');
 
 /**
- * The card's song. It only ever starts when someone taps play: never on load,
- * on scrolling into view or on a tap elsewhere on the card. It pauses when
- * the card scrolls away or the app goes to the background, and stays paused
- * until play is tapped again.
+ * The card's song. It only ever starts when someone taps the song bar or its
+ * play button: never on load, on scrolling into view or on a tap elsewhere on
+ * the card. It pauses when the card scrolls away or the app goes to the
+ * background, and stays paused until it's tapped again.
  */
 export const useSong = (song: Song | null): SongState | null => {
   const src = song?.src ?? '';
@@ -76,6 +86,8 @@ export const useSong = (song: Song | null): SongState | null => {
     playing: false,
     progress: 0,
   });
+  /** Set from a tap until the song starts (or can't), while it loads. */
+  const [loading, setLoading] = useState(false);
   const onScreen = useOnScreen();
   // Read when a new song's player is set up.
   const mutedRef = useRef(muted);
@@ -116,6 +128,17 @@ export const useSong = (song: Song | null): SongState | null => {
   const playing = hasAudio
     ? status.src === src && status.playing
     : visualPlaying;
+  const start = () => {
+    const player = playerRef.current;
+    if (!player || loading) return;
+    setLoading(true);
+    void player.play().then((result) => {
+      setLoading(false);
+      if (playerRef.current !== player) return;
+      if (result === 'blocked') showToast('Tap again to play the song.');
+      if (result === 'failed') toastFailed();
+    });
+  };
   const toggle = () => {
     const player = playerRef.current;
     if (!player) {
@@ -126,11 +149,15 @@ export const useSong = (song: Song | null): SongState | null => {
       player.pause();
       return;
     }
-    void player.play().then((result) => {
-      if (result === 'blocked') showToast('Tap again to play the song.');
-      if (result === 'failed') toastFailed();
-    });
+    start();
   };
+  const tapBar = (event: MouseEvent<HTMLElement>) => {
+    const target = event.target;
+    if (target instanceof Element && target.closest('button')) return;
+    if (playing || !hasAudio) return;
+    start();
+  };
+  const started = status.src === src && status.progress > 0;
 
   return {
     title: song.title,
@@ -143,5 +170,12 @@ export const useSong = (song: Song | null): SongState | null => {
     muted,
     toggleMute: () => setMuted((value) => !value),
     run: playing ? 'running' : 'paused',
+    hint:
+      !hasAudio || playing || started
+        ? ''
+        : loading
+          ? 'Loading…'
+          : 'Tap to play',
+    tapBar,
   };
 };

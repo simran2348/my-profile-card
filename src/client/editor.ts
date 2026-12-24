@@ -256,16 +256,17 @@ const itemFields = (item: Item | undefined): FormField[] => {
     },
     {
       type: 'string',
-      name: 'sub',
-      label: 'Short line',
-      helpText: 'Shown under the name, like “Puzzle · 1 player”',
-      defaultValue: item?.sub ?? '',
+      name: 'url',
+      label: 'Link',
+      helpText:
+        'Where Play / Open / Use goes: a Reddit post, a store page or a website',
+      defaultValue: item?.url ?? '',
     },
     {
       type: 'paragraph',
       name: 'desc',
-      label: 'Description',
-      helpText: `A sentence or two (up to ${LIMITS.desc} characters)`,
+      label: 'Short summary',
+      helpText: `A sentence or two, up to ${LIMITS.desc} characters. The list shows its first line under the name.`,
       defaultValue: item?.desc ?? '',
     },
     {
@@ -274,14 +275,6 @@ const itemFields = (item: Item | undefined): FormField[] => {
       label: 'Tags',
       helpText: `Up to ${LIMITS.tags}, separated by commas`,
       defaultValue: item?.tags.join(', ') ?? '',
-    },
-    {
-      type: 'string',
-      name: 'url',
-      label: 'Link',
-      helpText:
-        'Where Play / Open / Use goes: a Reddit post, a store page or a website',
-      defaultValue: item?.url ?? '',
     },
     {
       type: 'image',
@@ -307,7 +300,6 @@ const itemInput = (values: Record<string, unknown>, item: Item | undefined) => {
   return {
     kind: first(values.kind),
     name: text(values.name),
-    sub: text(values.sub),
     desc: text(values.desc),
     tags: text(values.tags),
     url: text(values.url),

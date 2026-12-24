@@ -744,3 +744,7 @@
   height: 24px;
   box-shadow: 0 0 0 2px #3a2a1f;
 }
+
+.vi-hint {
+  color: #f4a259;
+}

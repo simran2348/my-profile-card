@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import {
+  applyCommunityLookups,
+  cleanCommunityIcon,
+  communitiesToLookUp,
   cleanPostTitle,
   cleanAudioSrc,
   isRedditAvatar,
@@ -341,4 +344,66 @@ void test('cleanAudioSrc takes a file name or a full link only', () => {
   assert.equal(cleanAudioSrc('song.flac'), '');
   assert.equal(cleanAudioSrc('example.com/a.mp3'), '');
   assert.equal(cleanAudioSrc('javascript:alert(1)'), '');
+});
+
+void test('subreddit icons only come from Reddit’s own image hosts', () => {
+  assert.equal(
+    cleanCommunityIcon(
+      'https://styles.redditmedia.com/t5_1/styles/communityIcon_a.png?width=256&amp;s=x'
+    ),
+    'https://styles.redditmedia.com/t5_1/styles/communityIcon_a.png?width=256&s=x'
+  );
+  assert.equal(
+    cleanCommunityIcon('https://b.thumbs.redditmedia.com/icon.png'),
+    'https://b.thumbs.redditmedia.com/icon.png'
+  );
+  assert.equal(cleanCommunityIcon('https://evil.example/icon.png'), '');
+  assert.equal(cleanCommunityIcon('https://notredditmedia.com/i.png'), '');
+  assert.equal(cleanCommunityIcon('http://styles.redditmedia.com/i.png'), '');
+  assert.equal(cleanCommunityIcon(42), '');
+});
+
+void test('a new community is looked up once, then keeps its icon', () => {
+  const added = applyEdit(
+    blank(),
+    { op: 'addCommunity', name: 'r/devvit', desc: '' },
+    counter()
+  );
+  const [community] = added.communities;
+  assert.equal(community?.icon, null);
+  assert.equal(communitiesToLookUp(added).length, 1);
+
+  const found = new Map([
+    [
+      community?.id ?? '',
+      { name: 'Devvit', icon: 'https://styles.redditmedia.com/t5_1/i.png' },
+    ],
+  ]);
+  const looked = applyCommunityLookups(added, found);
+  assert.equal(looked.communities[0]?.name, 'Devvit');
+  assert.equal(
+    looked.communities[0]?.icon,
+    'https://styles.redditmedia.com/t5_1/i.png'
+  );
+  assert.equal(communitiesToLookUp(looked).length, 0);
+
+  // Stored and read back, the icon survives; a looked-up "none" stays ''.
+  const none = applyCommunityLookups(
+    added,
+    new Map([[community?.id ?? '', { name: 'devvit', icon: '' }]])
+  );
+  assert.equal(
+    parseProfile(JSON.parse(JSON.stringify(looked))).communities[0]?.icon,
+    looked.communities[0]?.icon
+  );
+  assert.equal(
+    parseProfile(JSON.parse(JSON.stringify(none))).communities[0]?.icon,
+    ''
+  );
+  // Older cards stored no icon at all: those still need a look-up.
+  assert.equal(
+    parseProfile({ communities: [{ id: 'a', name: 'devvit', desc: '' }] })
+      .communities[0]?.icon,
+    null
+  );
 });

@@ -7,6 +7,7 @@ import { SOCIAL_ICON } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
+  CommunityIcon,
   Facts,
   FlipButton,
   FlipCard,
@@ -396,7 +397,11 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
                 className="ar-cart-side"
                 style={{ background: tint(entry) }}
               >
-                <Pix d={PIX.community} size={14} color="#12122a" />
+                <CommunityIcon
+                  src={entry.icon}
+                  className="ar-sub-icon"
+                  fallback={<Pix d={PIX.community} size={14} color="#12122a" />}
+                />
               </span>
               <span className="ar-cart-body">
                 <span className="ar-cart-name ellipsis">{entry.name}</span>

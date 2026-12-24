@@ -1,6 +1,6 @@
 import { reddit } from '@devvit/web/server';
 import { sampleProfile, type Profile } from '../../shared/profile';
-import { redditAvatar, startCard } from './card';
+import { redditAvatar, startCard, withCommunityIcons } from './card';
 
 export type Owner = { id: string; name: string };
 
@@ -10,7 +10,9 @@ const cardText = (profile: Profile): string =>
 
 /** Posts a new card from the owner's own account, with the title they chose. */
 export const createPost = async (owner: Owner, title: string) => {
-  const profile = sampleProfile(owner.name, await redditAvatar(owner.name));
+  const profile = await withCommunityIcons(
+    sampleProfile(owner.name, await redditAvatar(owner.name))
+  );
   const post = await reddit.submitCustomPost({
     title,
     runAs: 'USER',

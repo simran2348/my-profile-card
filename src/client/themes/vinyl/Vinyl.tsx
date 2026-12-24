@@ -10,6 +10,7 @@ import type { Profile } from '../../../shared/profile';
 import {
   Avatar,
   BannerMedia,
+  CommunityIcon,
   Facts,
   FlipButton,
   FlipCard,
@@ -345,7 +346,11 @@ const Front = ({
             onClick={() => card.activate(entry)}
           >
             <span className="vi-track" aria-hidden>
-              <Icon d={ENTRY_ICON.community} size={16} width={2} />
+              <CommunityIcon
+                src={entry.icon}
+                className="vi-sub-icon"
+                fallback={<Icon d={ENTRY_ICON.community} size={16} width={2} />}
+              />
             </span>
             <span className="vi-row-text">
               <span className="vi-row-name ellipsis">{entry.name}</span>

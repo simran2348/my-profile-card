@@ -901,3 +901,10 @@
 .sw-flip-btn:hover {
   background: rgba(255, 47, 208, 0.24);
 }
+
+.sw-mod .sw-row-icon {
+  overflow: hidden;
+}
+.sw-mod .sw-row-icon > .sub-icon {
+  border-radius: 0;
+}

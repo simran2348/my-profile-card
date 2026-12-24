@@ -9,6 +9,7 @@ import type { Profile } from '../../../shared/profile';
 import {
   Avatar,
   BannerMedia,
+  CommunityIcon,
   Facts,
   FlipButton,
   FlipCard,
@@ -353,7 +354,12 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
             onClick={() => card.activate(entry)}
           >
             <span className="sb-row-icon k-community" aria-hidden>
-              <Icon d={ENTRY_ICON.community} size={13} width={2.4} />
+              <CommunityIcon
+                src={entry.icon}
+                fallback={
+                  <Icon d={ENTRY_ICON.community} size={13} width={2.4} />
+                }
+              />
             </span>
             <span className="sb-row-text">
               <span className="sb-row-name ellipsis">{entry.name}</span>

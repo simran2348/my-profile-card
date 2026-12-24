@@ -915,3 +915,7 @@
 .nt-mute {
   color: #b5bac1;
 }
+
+.nt-mod .nt-row-icon > .sub-icon {
+  border-radius: 7px;
+}

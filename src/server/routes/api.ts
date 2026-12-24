@@ -7,7 +7,14 @@ import {
   type Profile,
   type ProfileResponse,
 } from '../../shared/profile';
-import { loadCard, newId, redditAvatar, saveProfile } from '../core/card';
+import {
+  fillMissingIcons,
+  loadCard,
+  newId,
+  redditAvatar,
+  saveProfile,
+  withCommunityIcons,
+} from '../core/card';
 
 type ErrorResponse = { error: string };
 
@@ -18,8 +25,17 @@ api.get('/profile', async (c) => {
   if (!postId)
     return c.json<ErrorResponse>({ error: 'This card has no post.' }, 400);
   const card = await loadCard(postId);
+  let profile = card.profile;
+  try {
+    profile = await fillMissingIcons(postId, profile);
+  } catch (error) {
+    // The card still shows, with the theme's own community icons.
+    console.error(
+      `Could not fill community icons on ${postId}: ${String(error)}`
+    );
+  }
   return c.json<ProfileResponse>({
-    profile: card.profile,
+    profile,
     isOwner: Boolean(userId) && userId === card.ownerId,
   });
 });
@@ -60,6 +76,8 @@ api.post('/edit', async (c) => {
     } else {
       profile = applyEdit(card.profile, edit, newId);
     }
+    // A community just added gets its icon from Reddit before it's saved.
+    profile = await withCommunityIcons(profile);
     await saveProfile(postId, profile);
     return c.json<ProfileResponse>({ profile, isOwner: true });
   } catch (error) {

@@ -89,6 +89,11 @@ export type Community = {
   /** Subreddit name without the r/ prefix. */
   name: string;
   desc: string;
+  /**
+   * The subreddit's icon, looked up on Reddit when it's added. null: not
+   * looked up yet; '': looked up, and it has none (or couldn't be found).
+   */
+  icon: string | null;
 };
 
 export type Song = {
@@ -198,6 +203,54 @@ export const cleanAudioSrc = (value: unknown): string => {
  * A Reddit avatar (snoovatar): a full-body figure on a see-through
  * background, so themes show it whole instead of cropping it into a frame.
  */
+/** Hosts Reddit serves subreddit icons from. */
+const ICON_HOSTS = /(^|\.)(redditmedia\.com|redd\.it|redditstatic\.com)$/;
+
+/**
+ * A subreddit icon's address, or '' for anything that isn't an https image
+ * on one of Reddit's own hosts. Reddit sometimes sends the address with its
+ * ampersands escaped as `&amp;`.
+ */
+export const cleanCommunityIcon = (value: unknown): string => {
+  if (typeof value !== 'string') return '';
+  const text = value.trim().replaceAll('&amp;', '&');
+  if (!text || text.length > LIMITS.url) return '';
+  try {
+    const url = new URL(text);
+    if (url.protocol !== 'https:' || !ICON_HOSTS.test(url.hostname)) return '';
+    return url.toString();
+  } catch {
+    return '';
+  }
+};
+
+/** Communities whose icon hasn't been looked up yet. */
+export const communitiesToLookUp = (profile: Profile): Community[] =>
+  profile.communities.filter((community) => community.icon === null);
+
+export type CommunityLookup = { name: string; icon: string };
+
+/**
+ * Puts looked-up icons (and Reddit's spelling of each name) on the
+ * communities they belong to, by id. Communities that were removed in the
+ * meantime are skipped, and ones already looked up are left alone.
+ */
+export const applyCommunityLookups = (
+  profile: Profile,
+  found: ReadonlyMap<string, CommunityLookup>
+): Profile => ({
+  ...profile,
+  communities: profile.communities.map((community) => {
+    const lookup = found.get(community.id);
+    if (!lookup || community.icon !== null) return community;
+    return {
+      ...community,
+      name: cleanSubreddit(lookup.name) || community.name,
+      icon: cleanCommunityIcon(lookup.icon),
+    };
+  }),
+});
+
 export const isRedditAvatar = (src: string): boolean =>
   /^https:\/\/(i|preview)\.redd\.it\/snoovatar\//.test(src);
 
@@ -310,7 +363,15 @@ const parseCommunity = (value: unknown): Community | null => {
   const id = cleanText(value.id, 40);
   const name = cleanSubreddit(value.name);
   if (!id || !name) return null;
-  return { id, name, desc: cleanText(value.desc, LIMITS.sub) };
+  return {
+    id,
+    name,
+    desc: cleanText(value.desc, LIMITS.sub),
+    icon:
+      value.icon === null || value.icon === undefined
+        ? null
+        : cleanCommunityIcon(value.icon),
+  };
 };
 
 const parseSong = (value: unknown): Song | null => {
@@ -681,7 +742,12 @@ export const applyEdit = (
         ...profile,
         communities: [
           ...profile.communities,
-          { id: newId(), name, desc: cleanText(edit.desc, LIMITS.sub) },
+          {
+            id: newId(),
+            name,
+            desc: cleanText(edit.desc, LIMITS.sub),
+            icon: null,
+          },
         ],
       };
     }

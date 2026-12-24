@@ -8,6 +8,7 @@ import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
+  CommunityIcon,
   Eq,
   Facts,
   FlipButton,
@@ -300,7 +301,12 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
               onClick={() => card.activate(entry)}
             >
               <span className="sw-row-icon" aria-hidden>
-                <Icon d={ENTRY_ICON.community} size={16} width={2} />
+                <CommunityIcon
+                  src={entry.icon}
+                  fallback={
+                    <Icon d={ENTRY_ICON.community} size={16} width={2} />
+                  }
+                />
               </span>
               <span className="sw-row-text">
                 <span className="sw-row-name ellipsis">{entry.name}</span>

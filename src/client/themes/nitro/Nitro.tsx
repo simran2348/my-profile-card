@@ -9,6 +9,7 @@ import { ENTRY_ICON, PATHS, SHAPES, SOCIAL_ICON } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
+  CommunityIcon,
   Eq,
   Facts,
   FlipButton,
@@ -331,7 +332,10 @@ const Communities = ({ card }: { card: CardState }) => (
           onClick={() => card.activate(entry)}
         >
           <span className="nt-row-icon tint-community" aria-hidden>
-            <Icon d={ENTRY_ICON.community} size={16} />
+            <CommunityIcon
+              src={entry.icon}
+              fallback={<Icon d={ENTRY_ICON.community} size={16} />}
+            />
           </span>
           <span className="nt-row-text">
             <span className="nt-row-name ellipsis">{entry.name}</span>

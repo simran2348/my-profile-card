@@ -10,6 +10,7 @@ import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import {
   Avatar,
   BannerMedia,
+  CommunityIcon,
   Facts,
   FlipButton,
   FlipCard,
@@ -321,7 +322,10 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
               onClick={() => card.activate(entry)}
             >
               <span className="ho-move-icon tint-community" aria-hidden>
-                <Icon d={PATHS.sub} size={14} width={2.4} />
+                <CommunityIcon
+                  src={entry.icon}
+                  fallback={<Icon d={PATHS.sub} size={14} width={2.4} />}
+                />
               </span>
               <span className="ho-move-text">
                 <span className="ho-move-name ellipsis">{entry.name}</span>

@@ -1,7 +1,10 @@
 import { reddit, redis } from '@devvit/web/server';
 import {
+  applyCommunityLookups,
+  communitiesToLookUp,
   parseProfile,
   sampleProfile,
+  type CommunityLookup,
   type Profile,
 } from '../../shared/profile';
 
@@ -51,6 +54,61 @@ export const redditAvatar = async (username: string): Promise<string> => {
     );
     return '';
   }
+};
+
+/**
+ * Reddit's spelling of a subreddit's name and its icon. A subreddit that
+ * can't be looked up (private, banned, misspelt) keeps the name as typed and
+ * gets no icon, so the card shows the theme's own icon instead.
+ */
+const lookUpCommunity = async (name: string): Promise<CommunityLookup> => {
+  try {
+    const info = await reddit.getSubredditInfoByName(name);
+    if (!info.id) return { name, icon: '' };
+    const styles = await reddit.getSubredditStyles(info.id);
+    return { name: info.name ?? name, icon: styles.icon ?? '' };
+  } catch (error) {
+    console.error(`Could not look up r/${name}: ${String(error)}`);
+    return { name, icon: '' };
+  }
+};
+
+/** Looks up the icon of every community that doesn't have one yet. */
+export const withCommunityIcons = async (
+  profile: Profile
+): Promise<Profile> => {
+  const pending = communitiesToLookUp(profile);
+  if (pending.length === 0) return profile;
+  const found = await Promise.all(
+    pending.map(
+      async (community) =>
+        [community.id, await lookUpCommunity(community.name)] as const
+    )
+  );
+  return applyCommunityLookups(profile, new Map(found));
+};
+
+/**
+ * Cards made before icons existed: looks their communities up once and
+ * saves the icons. It re-reads the card just before saving and only fills in
+ * icons, so an edit the owner made in the meantime isn't lost.
+ */
+export const fillMissingIcons = async (
+  postId: string,
+  profile: Profile
+): Promise<Profile> => {
+  if (communitiesToLookUp(profile).length === 0) return profile;
+  const looked = await withCommunityIcons(profile);
+  const found = new Map(
+    looked.communities.map((community) => [
+      community.id,
+      { name: community.name, icon: community.icon ?? '' },
+    ])
+  );
+  const latest = (await loadCard(postId)).profile;
+  const merged = applyCommunityLookups(latest, found);
+  await saveProfile(postId, merged);
+  return merged;
 };
 
 /** Stores a new post's first profile and the user who may edit it. */

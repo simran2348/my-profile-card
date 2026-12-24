@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Banner } from '../../shared/profile';
 import { Icon } from './icons';
 import { FACT_ICON, PATHS } from './paths';
@@ -248,3 +248,30 @@ export const MiniPager = ({
       </button>
     </span>
   ) : null;
+
+/**
+ * A subreddit's own icon, round, filling its box (or sized by `className`).
+ * Falls back to the theme's icon when the subreddit has none or the picture
+ * won't load.
+ */
+export const CommunityIcon = ({
+  src,
+  fallback,
+  className = '',
+}: {
+  src: string;
+  fallback: ReactNode;
+  className?: string;
+}) => {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <>{fallback}</>;
+  return (
+    <img
+      className={`sub-icon ${className}`}
+      src={src}
+      alt=""
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  );
+};

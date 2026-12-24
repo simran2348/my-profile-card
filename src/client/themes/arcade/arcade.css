@@ -737,3 +737,11 @@
 .ar-mute {
   color: #ffd23f;
 }
+
+/* A subreddit's icon on its cartridge's coloured side. */
+.ar-sub-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  box-shadow: 0 0 0 2px #12122a;
+}

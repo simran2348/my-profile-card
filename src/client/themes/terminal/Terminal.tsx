@@ -6,6 +6,7 @@ import { ENTRY_ICON, SOCIAL_ICON } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
+  CommunityIcon,
   Facts,
   FlipButton,
   FlipCard,
@@ -363,6 +364,11 @@ const Front = ({ profile, card, user }: SideProps) => (
               <span className="te-prompt" aria-hidden>
                 &gt;
               </span>
+              <CommunityIcon
+                src={entry.icon}
+                className="te-sub-icon"
+                fallback={null}
+              />
               <span className="te-row-text">
                 <span className="te-row-name ellipsis">{entry.name}</span>
               </span>

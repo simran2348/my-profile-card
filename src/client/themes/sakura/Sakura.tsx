@@ -10,6 +10,7 @@ import { ENTRY_ICON, PATHS, SOCIAL_ICON } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
+  CommunityIcon,
   Facts,
   FlipButton,
   FlipCard,
@@ -287,7 +288,12 @@ const Front = ({ profile, card, seal }: SideProps) => (
             onClick={() => card.activate(entry)}
           >
             <span className="sk-row-icon" aria-hidden>
-              <Icon d={ENTRY_ICON.community} size={14} width={2.2} />
+              <CommunityIcon
+                src={entry.icon}
+                fallback={
+                  <Icon d={ENTRY_ICON.community} size={14} width={2.2} />
+                }
+              />
             </span>
             <span className="sk-row-text">
               <span className="sk-row-name ellipsis">{entry.name}</span>

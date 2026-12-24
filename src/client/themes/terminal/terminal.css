@@ -798,3 +798,12 @@
 .te-flip-btn:hover {
   background: rgba(57, 255, 136, 0.12);
 }
+
+/* A subreddit's icon after the prompt. */
+.te-sub-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #1f3a2a;
+}

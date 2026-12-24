@@ -38,6 +38,8 @@ export type Entry = {
   tags: string[];
   url: string;
   preview: string;
+  /** A subreddit's own icon; '' for everything else, or when it has none. */
+  icon: string;
   /** Button text: Open, Play, Use or Visit. */
   cta: string;
   /** Caption for the live preview box when there is no screenshot. */
@@ -157,6 +159,7 @@ const itemEntry = (item: Item): Entry => {
     tags: item.tags,
     url: item.url,
     preview: item.preview,
+    icon: '',
     cta: item.url ? text.cta : 'Soon',
     hint: item.url ? text.hint : 'Link coming soon',
   };
@@ -176,6 +179,7 @@ const communityEntry = (community: Community): Entry => {
     tags: ['Reddit'],
     url: `https://www.reddit.com/r/${community.name}/`,
     preview: '',
+    icon: community.icon ?? '',
     cta: text.cta,
     hint: text.hint,
   };

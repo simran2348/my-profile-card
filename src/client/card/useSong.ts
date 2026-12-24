@@ -34,7 +34,8 @@ const HIDDEN = 0.25;
 
 /**
  * Whether the card is on screen. Inside Reddit's post frame this measures
- * against the visible page, so scrolling the post away turns it off.
+ * against the visible page, so scrolling the post away turns it off. Used
+ * only to pause the song; it never starts it.
  */
 const useOnScreen = (): boolean => {
   const [onScreen, setOnScreen] = useState(
@@ -58,11 +59,17 @@ const useOnScreen = (): boolean => {
 
 const toastFailed = () => showToast('This song can’t be played here.');
 
+/**
+ * The card's song. It only ever starts when someone taps play: never on load,
+ * on scrolling into view or on a tap elsewhere on the card. It pauses when
+ * the card scrolls away or the app goes to the background, and stays paused
+ * until play is tapped again.
+ */
 export const useSong = (song: Song | null): SongState | null => {
   const src = song?.src ?? '';
   const playerRef = useRef<LoopPlayer | null>(null);
-  // A song without a file is shown as playing; the button just pauses the animation.
-  const [visualPlaying, setVisualPlaying] = useState(true);
+  // A song without a file has no sound; play / pause only runs the animation.
+  const [visualPlaying, setVisualPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [status, setStatus] = useState<AudioStatus>({
     src: '',
@@ -70,11 +77,8 @@ export const useSong = (song: Song | null): SongState | null => {
     progress: 0,
   });
   const onScreen = useOnScreen();
-  // Read by listeners that are set up once per song.
-  const onScreenRef = useRef(onScreen);
+  // Read when a new song's player is set up.
   const mutedRef = useRef(muted);
-  /** Set when someone pauses: the song then stays paused until they play it. */
-  const userPausedRef = useRef(false);
 
   useEffect(() => {
     if (!src) return;
@@ -83,58 +87,22 @@ export const useSong = (song: Song | null): SongState | null => {
     );
     player.setMuted(mutedRef.current);
     playerRef.current = player;
-    userPausedRef.current = false;
 
-    const autoplay = () => {
-      if (userPausedRef.current || !onScreenRef.current || document.hidden) {
-        return;
-      }
-      void player.play().then((result) => {
-        if (result === 'failed') toastFailed();
-      });
-    };
-    // Pause when the app goes to the background, and carry on when it's back.
+    // Pause when the app goes to the background. It doesn't resume by itself.
     const visibility = () => {
       if (document.hidden) player.pause();
-      else autoplay();
     };
-    // Browsers block sound until someone taps the card, so the first tap
-    // anywhere on it starts the music. Buttons marked data-skip-autoplay
-    // (play / pause, mute, Edit) are left to do their own thing.
-    const firstTap = (event: Event) => {
-      if (player.isPlaying() || userPausedRef.current) return;
-      const target = event.target;
-      if (target instanceof Element && target.closest('[data-skip-autoplay]')) {
-        return;
-      }
-      void player.play().then((result) => {
-        if (result === 'failed') toastFailed();
-      });
-    };
-
-    autoplay();
     document.addEventListener('visibilitychange', visibility);
-    document.addEventListener('click', firstTap, true);
     return () => {
       document.removeEventListener('visibilitychange', visibility);
-      document.removeEventListener('click', firstTap, true);
       player.destroy();
       playerRef.current = null;
     };
   }, [src]);
 
-  // Play while the card is on screen; pause when it scrolls away.
+  // Pause when the card scrolls away. It doesn't resume by itself.
   useEffect(() => {
-    onScreenRef.current = onScreen;
-    const player = playerRef.current;
-    if (!player) return;
-    if (!onScreen) {
-      player.pause();
-    } else if (!userPausedRef.current && !document.hidden) {
-      void player.play().then((result) => {
-        if (result === 'failed') toastFailed();
-      });
-    }
+    if (!onScreen) playerRef.current?.pause();
   }, [onScreen]);
 
   useEffect(() => {
@@ -155,11 +123,9 @@ export const useSong = (song: Song | null): SongState | null => {
       return;
     }
     if (player.isPlaying()) {
-      userPausedRef.current = true;
       player.pause();
       return;
     }
-    userPausedRef.current = false;
     void player.play().then((result) => {
       if (result === 'blocked') showToast('Tap again to play the song.');
       if (result === 'failed') toastFailed();

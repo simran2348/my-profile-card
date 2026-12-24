@@ -141,12 +141,7 @@ const Song = ({ song }: { song: SongState }) => (
     </div>
     <Eq run={song.run} className="ds-eq" />
     <MuteButton song={song} className="ds-mute" />
-    <button
-      className="ds-play"
-      aria-label={song.label}
-      onClick={song.toggle}
-      data-skip-autoplay
-    >
+    <button className="ds-play" aria-label={song.label} onClick={song.toggle}>
       <span>
         <PlayPause playing={song.playing} size={13} color="#04223f" />
       </span>

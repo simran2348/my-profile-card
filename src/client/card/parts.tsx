@@ -99,7 +99,6 @@ export const MuteButton = ({
       aria-label="Mute music"
       aria-pressed={song.muted}
       onClick={song.toggleMute}
-      data-skip-autoplay
     >
       {icon ? (
         icon(song.muted)

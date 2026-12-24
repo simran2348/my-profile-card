@@ -124,12 +124,7 @@ const Song = ({ song }: { song: SongState }) => (
       </div>
     </div>
     <MuteButton song={song} className="sb-mute" />
-    <button
-      className="sb-play"
-      aria-label={song.label}
-      onClick={song.toggle}
-      data-skip-autoplay
-    >
+    <button className="sb-play" aria-label={song.label} onClick={song.toggle}>
       <span>
         <PlayPause playing={song.playing} size={13} color="#2b2a33" />
       </span>

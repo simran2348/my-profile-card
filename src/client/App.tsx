@@ -95,7 +95,6 @@ export const App = () => {
       {isOwner && (
         <button
           className="owner-edit"
-          data-skip-autoplay
           onClick={edit}
           disabled={editing}
           aria-label="Edit your card"

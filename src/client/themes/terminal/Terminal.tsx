@@ -87,12 +87,7 @@ const Song = ({ song }: { song: SongState }) => (
       ]
     </div>
     <MuteButton song={song} className="te-mute" />
-    <button
-      className="te-play"
-      aria-label={song.label}
-      onClick={song.toggle}
-      data-skip-autoplay
-    >
+    <button className="te-play" aria-label={song.label} onClick={song.toggle}>
       {song.playing ? '||' : '▶'}
     </button>
   </div>

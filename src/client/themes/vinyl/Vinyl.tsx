@@ -76,12 +76,7 @@ const Song = ({ song }: { song: SongState }) => (
       {song.playing ? 'ON AIR' : 'PAUSED'}
     </span>
     <MuteButton song={song} className="vi-mute" />
-    <button
-      className="vi-play"
-      aria-label={song.label}
-      onClick={song.toggle}
-      data-skip-autoplay
-    >
+    <button className="vi-play" aria-label={song.label} onClick={song.toggle}>
       <span>
         <PlayPause playing={song.playing} size={13} color="#17110d" />
       </span>

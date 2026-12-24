@@ -112,12 +112,7 @@ const Song = ({ song }: { song: SongState }) => (
     </div>
     <Eq run={song.run} className="nt-eq" />
     <MuteButton song={song} className="nt-mute" />
-    <button
-      className="nt-play"
-      aria-label={song.label}
-      onClick={song.toggle}
-      data-skip-autoplay
-    >
+    <button className="nt-play" aria-label={song.label} onClick={song.toggle}>
       <span>
         <PlayPause playing={song.playing} color="#17181d" />
       </span>

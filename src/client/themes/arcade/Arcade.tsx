@@ -154,12 +154,7 @@ const Song = ({ song }: { song: SongState }) => (
         <Pix d={muted ? PIX_MUTED : PIX_SOUND} size={16} color="#ffd23f" />
       )}
     />
-    <button
-      className="ar-play"
-      aria-label={song.label}
-      onClick={song.toggle}
-      data-skip-autoplay
-    >
+    <button className="ar-play" aria-label={song.label} onClick={song.toggle}>
       <Pix d={song.playing ? PIX_PAUSE : PIX_PLAY} size={14} color="#ffd23f" />
     </button>
   </div>

@@ -54,7 +54,6 @@ const PIX_MUTED =
 const PIX_LEFT = 'M5 0h1v8H5V7H4V6H3V5H2V3h1V2h1V1h1z';
 const PIX_RIGHT = 'M2 0h1v1h1v1h1v1h1v2H5v1H4v1H3v1H2z';
 const PIX_FACT: Record<FactKind, string> = {
-  pronouns: 'M3 0h2v1h1v2H5v1H3V3H2V1h1zM1 5h6v1h1v2H0V6h1z',
   age: 'M3 0h1v2H3zM1 3h6v1H1zM0 4h8v4H0z',
   gender:
     'M0 0h1v1H0zM7 0h1v1H7zM1 1h1v1H1zM6 1h1v1H6zM2 2h4v1H2zM2 3h1v2H2zM5 3h1v2H5zM2 5h4v1H2zM3 6h2v1H3zM2 7h4v1H2z',
@@ -508,6 +507,7 @@ export const Arcade = ({ profile, mobile, control }: ThemeProps) => {
       <FlipCard
         className="ar-flip"
         flipped={card.flipped}
+        fit={card.fit}
         front={<Front profile={profile} card={card} />}
         back={card.canFlip ? <Back profile={profile} card={card} /> : null}
       />

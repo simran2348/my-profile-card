@@ -143,11 +143,12 @@
   animation: sb-draw 0.3s ease-out 1.3s backwards;
 }
 
-/* Both sides are the same fixed size, whatever the card holds. */
+/* Both sides share the card's full size. A card with no back can be shorter. */
 .sb-flip {
   z-index: 2;
   width: 440px;
-  height: 476px;
+  --card-full: 476px;
+  height: var(--card-full);
   transform: translateX(var(--sb-shift));
 }
 .is-mobile .sb-flip {

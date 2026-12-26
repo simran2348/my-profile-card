@@ -1,14 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { navigateTo } from '@devvit/web/client';
 import {
   PLACEHOLDER_SOCIALS,
   PLACEHOLDER_TEXT,
   SOCIAL_LABELS,
+  fitsContent,
   showsPlaceholder,
+  showsRedditStats,
   type Community,
   type Item,
   type ItemKind,
   type Profile,
+  type RedditStats,
   type Social,
   type SocialKind,
 } from '../../shared/profile';
@@ -20,6 +23,7 @@ import {
   type Noun,
 } from '../../shared/paging';
 import { copyHandle, openUrl } from './links';
+import { RedditStatsContext } from './stats';
 import { useSong, type SongState } from './useSong';
 
 // The card has two sides. The front shows who the owner is: their details,
@@ -107,6 +111,10 @@ export type CardState = {
   effects: boolean;
   /** Whether there's a back to flip to (any apps, games or tools). */
   canFlip: boolean;
+  /** The "Redditor since" panel's numbers, when the front has room for it. */
+  stats: RedditStats | null;
+  /** The card is only as tall as what's on it; see `fitsContent`. */
+  fit: boolean;
   flipped: boolean;
   flip: () => void;
   /** What the back holds, for the front's flip button: "Apps & games". */
@@ -311,6 +319,8 @@ export const useCard = (
     flipped: false,
   });
   const song = useSong(profile.song);
+  const loadedStats = useContext(RedditStatsContext);
+  const stats = loadedStats && showsRedditStats(profile) ? loadedStats : null;
   const sampleCommunity = showsPlaceholder(profile, 'communities');
   const sampleSocials = showsPlaceholder(profile, 'socials');
 
@@ -409,6 +419,8 @@ export const useCard = (
     song,
     effects: profile.effects,
     canFlip,
+    stats,
+    fit: fitsContent(profile, stats !== null),
     flipped,
     // Turning over closes any open item, so the back starts on its list.
     flip: () => {
@@ -424,12 +436,12 @@ export const useCard = (
 };
 
 /** A detail badge, or the sample one a new card shows instead of them. */
-export type FactKind = 'pronouns' | 'age' | 'gender' | 'placeholder';
+export type FactKind = 'age' | 'gender' | 'placeholder';
 
 /** One of the owner's optional details, shown as a badge. */
 export type Fact = {
   kind: FactKind;
-  /** "Pronouns", "Age" or "Gender". */
+  /** "Age" or "Gender". */
   title: string;
   /** The bare value, like "24". */
   value: string;
@@ -438,8 +450,8 @@ export type Fact = {
 };
 
 /**
- * Pronouns, age and gender, in that order, skipping the empty ones. A new
- * card with none of them shows one sample badge.
+ * Age and gender, in that order, skipping the empty ones. A new card with
+ * neither shows one sample badge.
  */
 export const profileFacts = (profile: Profile): Fact[] => {
   if (showsPlaceholder(profile, 'tags')) {
@@ -453,14 +465,6 @@ export const profileFacts = (profile: Profile): Fact[] => {
     ];
   }
   const facts: Fact[] = [];
-  if (profile.pronouns) {
-    facts.push({
-      kind: 'pronouns',
-      title: 'Pronouns',
-      value: profile.pronouns,
-      label: profile.pronouns,
-    });
-  }
   if (profile.age !== null) {
     const value = String(profile.age);
     facts.push({ kind: 'age', title: 'Age', value, label: `${value} y/o` });

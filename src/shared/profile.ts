@@ -117,7 +117,6 @@ export type Profile = {
   status: string;
   bio: string;
   /** Empty or null when the owner chose not to show it. */
-  pronouns: string;
   age: number | null;
   gender: string;
   avatar: string;
@@ -196,7 +195,6 @@ export const LIMITS = {
   tags: 4,
   bio: 120,
   status: 48,
-  pronouns: 24,
   gender: 24,
   ageMin: 13,
   ageMax: 120,
@@ -621,7 +619,6 @@ export const parseProfile = (value: unknown): Profile => {
     username,
     status: cleanText(source.status, LIMITS.status),
     bio: cleanText(source.bio, LIMITS.bio),
-    pronouns: cleanText(source.pronouns, LIMITS.pronouns),
     age: cleanAge(source.age),
     gender: cleanText(source.gender, LIMITS.gender),
     avatar: cleanUrl(source.avatar),
@@ -653,7 +650,7 @@ export const showsPlaceholder = (
     case 'bio':
       return !profile.bio;
     case 'tags':
-      return !profile.pronouns && profile.age === null && !profile.gender;
+      return profile.age === null && !profile.gender;
     case 'socials':
       return profile.socials.length === 0;
     case 'communities':
@@ -696,20 +693,35 @@ export const shownProfile = (profile: Profile): Profile => {
   });
 };
 
+/** Links on the card's front, a new card's sample links included. */
+const hasLinks = (shown: Profile) =>
+  shown.socials.length > 0 || showsPlaceholder(shown, 'socials');
+/** Communities on the card's front, the sample [My Community] included. */
+const hasCommunities = (shown: Profile) =>
+  shown.communities.length > 0 || showsPlaceholder(shown, 'communities');
+
 /**
- * Whether the card shows the "Redditor since" panel: there's nothing below
- * the song to fill its front with, no links, no communities, and no apps,
- * games or tools to flip to.
+ * Whether the card shows the "Redditor since" panel. It needs the space the
+ * communities would take: none on the card, and either no links or no song.
+ * Apps, games and tools don't matter; they're on the back.
  */
 export const showsRedditStats = (profile: Profile): boolean => {
   const shown = shownProfile(profile);
-  return (
-    shown.items.length === 0 &&
-    shown.socials.length === 0 &&
-    shown.communities.length === 0 &&
-    !showsPlaceholder(shown, 'socials') &&
-    !showsPlaceholder(shown, 'communities')
-  );
+  return !hasCommunities(shown) && (!hasLinks(shown) || shown.song === null);
+};
+
+/**
+ * Whether the card is only as tall as what's on it, instead of its theme's
+ * full height. It keeps the full height when it has apps, games or tools to
+ * flip to, when the "Redditor since" panel sits under a song, or when the
+ * song, links and communities are all there.
+ */
+export const fitsContent = (profile: Profile, showsStats: boolean): boolean => {
+  const shown = shownProfile(profile);
+  if (shown.items.length > 0) return false;
+  const song = shown.song !== null;
+  if (song && showsStats) return false;
+  return !(song && hasLinks(shown) && hasCommunities(shown));
 };
 
 /** "12.4k", "980", "1.2M": short enough for a badge. */
@@ -775,7 +787,6 @@ export const DETAIL_LABELS = {
   displayName: 'Display name',
   status: 'Status',
   bio: 'About you',
-  pronouns: 'Pronouns',
   age: 'Age',
   gender: 'Gender',
 } as const;
@@ -797,7 +808,7 @@ export const detailsProblems = (
   if (!squash(input.displayName)) {
     if (!nameOptional) problems.displayName = 'Can’t be empty.';
   } else if (name) problems.displayName = name;
-  for (const key of ['status', 'bio', 'pronouns', 'gender'] as const) {
+  for (const key of ['status', 'bio', 'gender'] as const) {
     const problem = tooLong(input[key], LIMITS[key]);
     if (problem) problems[key] = problem;
   }

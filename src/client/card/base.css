@@ -297,6 +297,29 @@
 .flip-back {
   transform: rotateY(180deg);
 }
+/*
+ * A card with no back that's only as tall as what's on it: the front sits in
+ * the flow instead of filling the theme's full height, which is the most it
+ * can grow to. A front with more than that shrinks back to it.
+ */
+.flip.is-fit {
+  height: auto;
+  max-height: var(--card-full, none);
+}
+.flip.is-fit .flip-turn {
+  height: auto;
+  max-height: inherit;
+}
+.flip.is-fit .flip-face {
+  position: relative;
+  inset: auto;
+  max-height: inherit;
+  display: flex;
+  flex-direction: column;
+}
+.flip.is-fit .flip-face > * {
+  min-height: 0;
+}
 
 /* The flip button: a small pill. Its touch area reaches past the pill so
    it's easy to tap. Themes set the colours and font. */

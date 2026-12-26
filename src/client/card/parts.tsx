@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   compactNumber,
   initialOf,
@@ -8,7 +8,6 @@ import {
 } from '../../shared/profile';
 import { Icon } from './icons';
 import { FACT_ICON, PATHS } from './paths';
-import { RedditStatsContext } from './stats';
 import type { CardState, Entry, Fact, FactKind, Pager } from './useCard';
 import type { SongState } from './useSong';
 
@@ -182,23 +181,25 @@ export const Facts = ({
 
 /**
  * The card's two sides, turning over around the vertical axis like a card
- * in the hand. The theme's `className` gives the card its fixed size, and
+ * in the hand. The theme's `className` gives the card its full size, and
  * each side fills it. The side facing away can't be reached by keyboard or
  * screen reader. With no back (no apps, games or tools) the front stands
- * alone.
+ * alone, and with `fit` it's only as tall as what's on it.
  */
 export const FlipCard = ({
   flipped,
+  fit,
   front,
   back,
   className,
 }: {
   flipped: boolean;
+  fit: boolean;
   front: ReactNode;
   back: ReactNode;
   className: string;
 }) => (
-  <div className={`flip ${className}`}>
+  <div className={`flip ${className}${fit ? ' is-fit' : ''}`}>
     <div className={`flip-turn${flipped ? ' is-flipped' : ''}`}>
       <div className="flip-face" aria-hidden={flipped} inert={flipped}>
         {front}
@@ -326,8 +327,8 @@ const TrophyIcon = ({ trophy }: { trophy: Trophy }) => {
 
 /**
  * The owner's Reddit account at a glance: when they joined, their karma and
- * their trophies. It fills the front of a card with nothing below its song
- * (no links, no communities, and no apps, games or tools to flip to), and
+ * their trophies. It goes where the communities would be, on a card with no
+ * communities and either no links or no song (`showsRedditStats`), and
  * shows nothing otherwise, or when Reddit's stats aren't known.
  */
 export const RedditStatsPanel = ({
@@ -342,15 +343,8 @@ export const RedditStatsPanel = ({
   title: string;
   maxTrophies?: number;
 }) => {
-  const stats = useContext(RedditStatsContext);
-  if (
-    !stats ||
-    card.canFlip ||
-    card.socials.all.length > 0 ||
-    card.communities.items.length > 0
-  ) {
-    return null;
-  }
+  const { stats } = card;
+  if (!stats) return null;
   const trophies = stats.trophies.slice(0, maxTrophies);
   const more = stats.trophies.length - trophies.length;
   return (

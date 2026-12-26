@@ -537,6 +537,7 @@ export const Nitro = ({ profile, mobile, control }: ThemeProps) => {
       <FlipCard
         className="nt-flip"
         flipped={card.flipped}
+        fit={card.fit}
         front={<Front profile={profile} card={card} fx={fx} />}
         back={
           card.canFlip ? <Back profile={profile} card={card} fx={fx} /> : null

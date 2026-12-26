@@ -741,28 +741,6 @@ textarea.ed-input {
   margin-top: 2px;
 }
 
-.ed-quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ed-quick button {
-  height: 28px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--panel-2);
-  font-weight: 800;
-  font-size: 13px;
-  transition: transform 0.15s;
-}
-.ed-quick button:hover {
-  transform: rotate(-3deg);
-}
-.ed-quick button.is-on {
-  background: var(--tone);
-  color: var(--ink);
-}
 .ed-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

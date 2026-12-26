@@ -62,11 +62,12 @@
   animation: vi-eq 1s ease-in-out infinite;
 }
 
-/* Both sides are the same fixed size, whatever the card holds. */
+/* Both sides share the card's full size. A card with no back can be shorter. */
 .vi-flip {
   z-index: 2;
   width: 440px;
-  height: 476px;
+  --card-full: 476px;
+  height: var(--card-full);
 }
 .is-mobile .vi-flip {
   width: calc(100% - 32px);

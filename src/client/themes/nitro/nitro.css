@@ -28,10 +28,11 @@
   animation: nt-rise linear infinite;
 }
 
-/* Both sides are the same fixed size, whatever the card holds. */
+/* Both sides share the card's full size. A card with no back can be shorter. */
 .nt-flip {
   width: 440px;
-  height: 500px;
+  --card-full: 500px;
+  height: var(--card-full);
   z-index: 2;
 }
 .is-mobile .nt-flip {
@@ -165,6 +166,10 @@
 .nt-body {
   padding: 10px 14px 0;
 }
+/* With no flip button below it, a card that fits its content needs a margin. */
+.nt-flip.is-fit .nt-body {
+  padding-bottom: 16px;
+}
 .nt-id {
   margin-left: 98px;
   min-height: 44px;
@@ -179,7 +184,7 @@
 .nt-name + .nt-facts {
   margin-top: -7px;
 }
-/* Shiny Discord-style badges for pronouns, age and gender. */
+/* Shiny Discord-style badges for age and gender. */
 .nt-facts {
   display: flex;
   gap: 6px;

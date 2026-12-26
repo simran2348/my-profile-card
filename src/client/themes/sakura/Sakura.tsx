@@ -413,6 +413,7 @@ export const Sakura = ({ profile, mobile, control }: ThemeProps) => {
       <FlipCard
         className="sk-flip"
         flipped={card.flipped}
+        fit={card.fit}
         front={<Front profile={profile} card={card} seal={seal} />}
         back={
           card.canFlip ? (

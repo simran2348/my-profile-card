@@ -453,6 +453,7 @@ export const Vinyl = ({ profile, mobile, control }: ThemeProps) => {
       <FlipCard
         className="vi-flip"
         flipped={card.flipped}
+        fit={card.fit}
         front={
           <Front profile={profile} card={card} spinning={spinning} run={run} />
         }

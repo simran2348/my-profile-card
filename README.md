@@ -10,7 +10,7 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
 2. On the post, tap **Edit** (top right). Only the person who created the card sees it. It opens **Card studio**, the card's editor, full screen.
 3. Change anything in its tabs:
    - **Vibe:** the theme, background effects and Nitro's sparkle style. This tab shows the card's front and back side by side.
-   - **You:** name, status, bio, pronouns, age and gender. Pronouns, age and gender show as badges under your name, styled to match the theme. Leave any of them empty to hide its badge.
+   - **You:** name, status, bio, age and gender. Age and gender show as badges under your name, styled to match the theme. Leave either empty to hide its badge.
    - **Pics:** avatar and banner. Uploads open Reddit's picture picker.
    - **Song**, **Stuff** (apps, games and tools), **Links** (socials) and **Mod of** (the communities you moderate). Communities and tags can be typed or pasted as a list, separated by commas.
 
@@ -18,19 +18,19 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
 
    Switches turn the links and the "Communities I moderate" section off and back on. They're all on for a new card and after **Reset**. A part that's turned off keeps what you typed, for when you turn it back on.
 
-   When a card has nothing below its song (no links, no communities, and no apps, games or tools), a **Redditor since** panel fills the space. It shows when you joined Reddit, your post and comment karma, and the trophies on your Reddit profile. It's read from Reddit, refreshed at most every 6 hours, and styled to match each theme.
+   When a card has no communities, and either no links or no song, a **Redditor since** panel takes their place, below the song or the links. Apps, games and tools don't affect it. It shows when you joined Reddit, your post and comment karma, and the trophies on your Reddit profile. It's read from Reddit, refreshed at most every 6 hours, and styled to match each theme.
 
    A placeholder stays on the card until you type in its part. After that, leaving the part empty hides it. **Reset**, the red tab at the end of the tab row, puts every part back to its placeholder after asking. It also sets the avatar back to your Reddit avatar and the song to Neo Synthwave, and removes the banner, apps, games and tools. The theme stays, and nothing changes on the post until you save.
 
 4. Tap **Save**. If something needs fixing, the studio jumps to it and marks it. Once saved, the studio closes and the post shows your new card. Closing without saving asks before throwing your changes away.
 
-There are 9 themes: Nitro, Arcade, Holo, Synthwave, Terminal, Scrapbook, Vinyl, Sakura and Deep Sea. The card always fills the post's full height (512 px, the most Reddit allows). Its width follows the post: posts narrower than 560 px get the phone layout, and wider ones get a wider card.
+There are 9 themes: Nitro, Arcade, Holo, Synthwave, Terminal, Scrapbook, Vinyl, Sakura and Deep Sea. The theme's scene always fills the post's full height (512 px, the most Reddit allows), with the card in the middle. Its width follows the post: posts narrower than 560 px get the phone layout, and wider ones get a wider card.
 
 ### Front and back
 
-The card has two sides and is the same size whatever it holds.
+The card has two sides. It keeps its theme's full height when it has apps, games or tools, when the Redditor since panel sits under a song, or when the song, links and communities are all on the front. Otherwise it's only as tall as what's on it, up to that full height.
 
-- **Front:** your details (name, handle and status, badges), your bio in a box styled to the theme, the song bar with its progress, your socials, and the communities you moderate. With no communities, only the socials show.
+- **Front:** your details (name, status and badges), your bio in a box styled to the theme, the song bar with its progress, your socials, and the communities you moderate. With no communities, only the socials show.
 - **Back:** your apps, games and tools, one tab for each kind you've added. Tap one to see its details and its preview picture, if it has one.
 - **Flip button:** a small button on each side turns the card over. It names what's on the other side ("Apps & games", or "Profile" on the back). With no apps, games or tools there's no back and no flip button.
 

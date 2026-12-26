@@ -188,31 +188,28 @@ void test('text over its limit is refused, not cut short', () => {
   assert.equal(save({ status: '🎮'.repeat(48) }).status, '🎮'.repeat(48));
 });
 
-void test('user details set pronouns, age and gender, and empty values hide them', () => {
+void test('user details set age and gender, and empty values hide them', () => {
   const profile = blank();
   const details = {
     displayName: 'Sam',
     status: 'Hello',
     bio: 'Bio',
-    pronouns: 'they/them',
     age: '21',
     gender: 'Non-binary',
   };
   const saved = applyDraft(profile, edit(profile, { details }), counter());
-  assert.equal(saved.pronouns, 'they/them');
   assert.equal(saved.age, 21);
   assert.equal(saved.gender, 'Non-binary');
   const hidden = applyDraft(
     saved,
     edit(saved, {
-      details: { ...details, pronouns: ' ', age: '', gender: '' },
+      details: { ...details, age: '', gender: ' ' },
     }),
     counter()
   );
-  assert.deepEqual(
-    [hidden.pronouns, hidden.age, hidden.gender],
-    ['', null, '']
-  );
+  assert.deepEqual([hidden.age, hidden.gender], [null, '']);
+  // Pronouns saved before the field was taken out aren't read any more.
+  assert.equal('pronouns' in parseProfile({ pronouns: 'they/them' }), false);
   for (const age of ['9', 'twenty']) {
     assert.throws(
       () =>

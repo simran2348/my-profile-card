@@ -93,7 +93,6 @@ export const toDraft = (profile: Profile): ProfileDraft => ({
     displayName: profile.displayName,
     status: profile.status,
     bio: profile.bio,
-    pronouns: profile.pronouns,
     age: profile.age === null ? '' : String(profile.age),
     gender: profile.gender,
   },
@@ -134,7 +133,6 @@ export const resetDraft = (draft: ProfileDraft): ProfileDraft => ({
     displayName: '',
     status: '',
     bio: '',
-    pronouns: '',
     age: '',
     gender: '',
   },
@@ -192,20 +190,18 @@ const parseDetails = (value: unknown): DetailsInput | null => {
   const displayName = text(value.displayName);
   const status = text(value.status);
   const bio = text(value.bio);
-  const pronouns = text(value.pronouns);
   const age = text(value.age);
   const gender = text(value.gender);
   if (
     displayName === null ||
     status === null ||
     bio === null ||
-    pronouns === null ||
     age === null ||
     gender === null
   ) {
     return null;
   }
-  return { displayName, status, bio, pronouns, age, gender };
+  return { displayName, status, bio, age, gender };
 };
 
 const parseSocials = (value: unknown): SocialInput[] | null => {
@@ -284,7 +280,6 @@ const DETAIL_FIELDS = [
   'displayName',
   'status',
   'bio',
-  'pronouns',
   'age',
   'gender',
 ] as const;
@@ -521,7 +516,6 @@ export const applyDraft = (
     displayName: cleanText(details.displayName, LIMITS.name),
     status: cleanText(details.status, LIMITS.status),
     bio: cleanText(details.bio, LIMITS.bio),
-    pronouns: cleanText(details.pronouns, LIMITS.pronouns),
     age: cleanAge(cleanText(details.age, 8)),
     gender: cleanText(details.gender, LIMITS.gender),
     avatar: cleanUrl(draft.avatar),
@@ -601,7 +595,6 @@ export const previewProfile = (
         : current.username || 'Redditor'),
     status: cleanText(details.status, LIMITS.status),
     bio: cleanText(details.bio, LIMITS.bio),
-    pronouns: cleanText(details.pronouns, LIMITS.pronouns),
     age: cleanAge(cleanText(details.age, 8)),
     gender: cleanText(details.gender, LIMITS.gender),
     avatar: cleanUrl(draft.avatar) || extras.redditAvatar,

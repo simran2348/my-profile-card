@@ -52,7 +52,6 @@ const DETAIL_SLOT: Record<keyof DetailsInput, PlaceholderSlot> = {
   displayName: 'displayName',
   status: 'status',
   bio: 'bio',
-  pronouns: 'tags',
   age: 'tags',
   gender: 'tags',
 };
@@ -60,7 +59,6 @@ const DETAIL_KEYS: ReadonlyArray<keyof DetailsInput> = [
   'displayName',
   'status',
   'bio',
-  'pronouns',
   'age',
   'gender',
 ];
@@ -364,7 +362,6 @@ const Studio = ({
       field === 'displayName' ||
       field === 'status' ||
       field === 'bio' ||
-      field === 'pronouns' ||
       field === 'age' ||
       field === 'gender'
     ) {

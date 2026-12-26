@@ -105,11 +105,12 @@
   }
 }
 
-/* Both sides are the same fixed size, whatever the card holds. */
+/* Both sides share the card's full size. A card with no back can be shorter. */
 .sw-flip {
   z-index: 2;
   width: 440px;
-  height: 472px;
+  --card-full: 472px;
+  height: var(--card-full);
 }
 .is-mobile .sw-flip {
   width: calc(100% - 32px);
@@ -265,7 +266,7 @@
   filter: drop-shadow(0 0 4px rgba(255, 47, 208, 0.45));
   margin-top: -7px;
 }
-/* The badge row: neon tubes for pronouns, age and gender. */
+/* The badge row: neon tubes for age and gender. */
 .sw-tags {
   display: flex;
   gap: 5px;

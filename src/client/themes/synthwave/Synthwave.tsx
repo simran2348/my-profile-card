@@ -414,6 +414,7 @@ export const Synthwave = ({ profile, mobile, control }: ThemeProps) => {
       <FlipCard
         className="sw-flip"
         flipped={card.flipped}
+        fit={card.fit}
         front={<Front profile={profile} card={card} />}
         back={card.canFlip ? <Back profile={profile} card={card} /> : null}
       />

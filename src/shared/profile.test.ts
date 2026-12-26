@@ -9,6 +9,7 @@ import {
   joinedLabel,
   parseProfileResponse,
   showsRedditStats,
+  fitsContent,
   initialOf,
   keptPlaceholders,
   showsPlaceholder,
@@ -450,15 +451,15 @@ void test('a part turned off is left off the card, placeholder and all', () => {
   const filled = {
     ...blank(),
     bio: 'Hi',
-    pronouns: 'she/her',
+    gender: 'Woman',
     socials: [{ id: 's', kind: 'github' as const, handle: 'octo', url: '' }],
     communities: [{ id: 'c', name: 'devvit', desc: '', icon: null }],
     hidden: ['socials' as const, 'communities' as const],
   };
   const shown = shownProfile(filled);
   assert.deepEqual(
-    [shown.bio, shown.pronouns, shown.socials, shown.communities],
-    ['Hi', 'she/her', [], []]
+    [shown.bio, shown.gender, shown.socials, shown.communities],
+    ['Hi', 'Woman', [], []]
   );
   // What's in a hidden part is kept, for turning it back on.
   assert.equal(
@@ -472,32 +473,66 @@ void test('a part turned off is left off the card, placeholder and all', () => {
   assert.ok(showsPlaceholder(quiet, 'communities'));
 });
 
-void test('the Redditor since panel fills a card with nothing below its song', () => {
+const link = { id: 's', kind: 'github' as const, handle: 'octo', url: '' };
+const community = { id: 'c', name: 'devvit', desc: '', icon: null };
+const app = {
+  id: 'i',
+  kind: 'app' as const,
+  name: 'A',
+  desc: '',
+  tags: [],
+  url: '',
+  preview: '',
+};
+const song = sampleProfile('tester', '').song;
+
+void test('the Redditor since panel takes the place of the communities', () => {
   assert.ok(showsRedditStats(blank()));
   // A new card has sample links and a sample community there.
   assert.ok(!showsRedditStats(sampleProfile('tester', '')));
-  const withLink = {
-    ...blank(),
-    socials: [{ id: 's', kind: 'github' as const, handle: 'octo', url: '' }],
-  };
-  assert.ok(!showsRedditStats(withLink));
+  // Any community, or links under a song, leave it no room.
+  assert.ok(!showsRedditStats({ ...blank(), communities: [community] }));
+  const linksAndSong = { ...blank(), socials: [link], song };
+  assert.ok(!showsRedditStats(linksAndSong));
+  // With no song it goes under the links.
+  assert.ok(showsRedditStats({ ...linksAndSong, song: null }));
   // Turning the links off frees the space again.
-  assert.ok(showsRedditStats({ ...withLink, hidden: ['socials'] }));
-  const withItem = {
-    ...blank(),
-    items: [
-      {
-        id: 'i',
-        kind: 'app' as const,
-        name: 'A',
-        desc: '',
-        tags: [],
-        url: '',
-        preview: '',
-      },
-    ],
-  };
-  assert.ok(!showsRedditStats(withItem));
+  assert.ok(showsRedditStats({ ...linksAndSong, hidden: ['socials'] }));
+  // Apps, games and tools are on the back, so they don't matter.
+  assert.ok(showsRedditStats({ ...blank(), song, items: [app] }));
+});
+
+void test('a card is only as tall as what is on it, unless it is full', () => {
+  const full = (profile: Profile) =>
+    !fitsContent(profile, showsRedditStats(profile));
+  // A song, links and communities fill it; so does a new card's samples.
+  assert.ok(
+    full({ ...blank(), song, socials: [link], communities: [community] })
+  );
+  assert.ok(full(sampleProfile('tester', '')));
+  // Apps, games or tools to flip to keep it full, whatever the front holds.
+  assert.ok(full({ ...blank(), items: [app] }));
+  // The panel under a song fills it.
+  assert.ok(full({ ...blank(), song }));
+  // Without Reddit's numbers there's no panel, so it shrinks.
+  assert.ok(fitsContent({ ...blank(), song }, false));
+  // The panel with no song, or only one or two of song, links and
+  // communities, and it shrinks.
+  assert.ok(!full(blank()));
+  assert.ok(!full({ ...blank(), socials: [link] }));
+  assert.ok(!full({ ...blank(), song, socials: [link] }));
+  assert.ok(!full({ ...blank(), socials: [link], communities: [community] }));
+  assert.ok(!full({ ...blank(), song, communities: [community] }));
+  // A part that's turned off counts as missing.
+  assert.ok(
+    !full({
+      ...blank(),
+      song,
+      socials: [link],
+      communities: [community],
+      hidden: ['communities'],
+    })
+  );
 });
 
 void test('Reddit stats are read safely and shown short', () => {

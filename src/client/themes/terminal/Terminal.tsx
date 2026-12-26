@@ -426,6 +426,7 @@ export const Terminal = ({ profile, mobile, control }: ThemeProps) => {
       <FlipCard
         className="te-flip"
         flipped={card.flipped}
+        fit={card.fit}
         front={<Front profile={profile} card={card} user={user} />}
         back={
           card.canFlip ? (

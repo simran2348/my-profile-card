@@ -15,8 +15,6 @@ type Props = {
   change: (update: Partial<DetailsInput>) => void;
 };
 
-const PRONOUNS = ['she/her', 'he/him', 'they/them'] as const;
-
 /** One step up or down from a typed age, kept inside the allowed range. */
 const stepAge = (typed: string, by: number): string => {
   const now = Number.parseInt(typed, 10);
@@ -88,27 +86,6 @@ export const DetailsSection = ({ draft, problems, change }: Props) => {
             : 'all optional: leave one empty to hide it'}
         </span>
       </p>
-      <TextField
-        label="Pronouns"
-        value={details.pronouns}
-        max={LIMITS.pronouns}
-        problem={problems.pronouns}
-        onChange={(pronouns) => change({ pronouns })}
-        hint={
-          <span className="ed-quick">
-            {PRONOUNS.map((pick) => (
-              <button
-                key={pick}
-                type="button"
-                className={details.pronouns === pick ? 'is-on' : ''}
-                onClick={() => change({ pronouns: pick })}
-              >
-                {pick}
-              </button>
-            ))}
-          </span>
-        }
-      />
       <div className="ed-pair">
         <TextField
           label="Age"

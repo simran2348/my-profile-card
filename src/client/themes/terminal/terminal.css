@@ -47,11 +47,12 @@
   animation: te-rise linear infinite;
 }
 
-/* Both sides are the same fixed size, whatever the card holds. */
+/* Both sides share the card's full size. A card with no back can be shorter. */
 .te-flip {
   z-index: 2;
   width: 440px;
-  height: 472px;
+  --card-full: 472px;
+  height: var(--card-full);
 }
 .is-mobile .te-flip {
   width: calc(100% - 32px);

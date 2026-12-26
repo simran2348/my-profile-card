@@ -45,10 +45,11 @@
   animation: ho-sparkle 2.4s ease-in-out infinite;
 }
 
-/* Both sides are the same fixed size, whatever the card holds. */
+/* Both sides share the card's full size. A card with no back can be shorter. */
 .ho-card {
   width: var(--ho-w);
-  height: 496px;
+  --card-full: 496px;
+  height: var(--card-full);
   z-index: 1;
 }
 .ho-face {
@@ -803,6 +804,13 @@
   --stats-accent: #9a7514;
   --stats-chip: #efe6cf;
   --stats-chip-text: #5d564a;
+}
+/* Holo's front is the fullest: a tighter panel leaves room for the flip button. */
+.ho .ho-stats.stats {
+  margin-top: 8px;
+  gap: 7px;
+  padding-top: 10px;
+  padding-bottom: 10px;
 }
 .ho-stats .stats-title {
   font:

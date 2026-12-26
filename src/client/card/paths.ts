@@ -99,11 +99,8 @@ export const BRAND: Record<Exclude<SocialKind, 'website'>, Brand> = {
   },
 };
 
-/** Badge icons: a speech bubble, a birthday cake and a person. */
+/** Badge icons: a birthday cake, the gender symbol and a price tag. */
 export const FACT_ICON: Record<FactKind, string> = {
-  // A person: the usual profile icon.
-  pronouns:
-    'M12 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-4.3 4-6.5 8-6.5s7 2.2 8 6.5',
   age: 'M12 3v4M6 11h12a2 2 0 0 1 2 2v7H4v-7a2 2 0 0 1 2-2zM4 16c2.7 1.3 5.3-1.3 8 0s5.3 1.3 8 0',
   // The inclusive gender symbol: a ring with arrows up both sides and a cross below.
   gender:

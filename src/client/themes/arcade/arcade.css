@@ -31,11 +31,12 @@
   animation: kf-blink 1.4s steps(1) infinite;
 }
 
-/* Both sides are the same fixed size, whatever the card holds. */
+/* Both sides share the card's full size. A card with no back can be shorter. */
 .ar-flip {
   z-index: 2;
   width: 440px;
-  height: 468px;
+  --card-full: 468px;
+  height: var(--card-full);
 }
 .is-mobile .ar-flip {
   width: calc(100% - 32px);

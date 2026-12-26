@@ -17,6 +17,7 @@ import {
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditStatsPanel,
   Tags,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
@@ -359,6 +360,11 @@ const Front = ({
         ))}
       </section>
     )}
+    <RedditStatsPanel
+      card={card}
+      className="vi-stats"
+      title="On Reddit since"
+    />
     <div className="vi-footer">
       <FlipButton card={card} side="front" className="vi-flip-btn" />
     </div>

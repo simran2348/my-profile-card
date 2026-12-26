@@ -463,6 +463,7 @@ void test('Reset puts every part back to its placeholder but keeps the look', ()
   const profile = { ...blank(), theme: 'holo' as const, effects: false };
   const draft = edit(profile, {
     details: { ...toDraft(profile).details, status: 'Hello', age: '30' },
+    hidden: ['socials', 'communities'],
     items: [item()],
     socials: links({ github: 'octo' }),
     communities: ['devvit'],
@@ -472,6 +473,7 @@ void test('Reset puts every part back to its placeholder but keeps the look', ()
   assert.equal(reset.theme, 'holo');
   assert.equal(reset.effects, false);
   assert.deepEqual(reset.placeholders, [...PLACEHOLDER_SLOTS]);
+  assert.deepEqual(reset.hidden, []);
   assert.equal(reset.song, 'neo-synthwave');
   assert.deepEqual(
     [reset.items, reset.communities, reset.avatar, reset.banner],
@@ -488,5 +490,28 @@ void test('a Reddit avatar opens in the editor as "use my Reddit avatar"', () =>
   assert.equal(
     toDraft(sampleProfile('sam', 'https://i.redd.it/upload.png')).avatar,
     'https://i.redd.it/upload.png'
+  );
+});
+
+void test('turning a part off is saved, and keeps what is in it', () => {
+  const profile = {
+    ...blank(),
+    communities: [{ id: 'c1', name: 'devvit', desc: '', icon: null }],
+  };
+  const saved = applyDraft(
+    profile,
+    edit(profile, { hidden: ['communities', 'socials'] }),
+    counter()
+  );
+  assert.deepEqual(saved.hidden, ['communities', 'socials']);
+  assert.equal(saved.communities.length, 1);
+  const draft = edit(profile, { hidden: ['socials'] });
+  assert.deepEqual(parseDraft(JSON.parse(JSON.stringify(draft)))?.hidden, [
+    'socials',
+  ]);
+  // Cards saved while About and badges could be turned off show them again.
+  assert.deepEqual(
+    parseProfile({ ...profile, hidden: ['bio', 'tags', 'socials'] }).hidden,
+    ['socials']
   );
 });

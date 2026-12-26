@@ -13,6 +13,106 @@
   opacity: 0.35;
   cursor: default;
 }
+/*
+ * The "Redditor since" panel. Its layout is shared; each theme colours it
+ * through these variables and its own fonts.
+ */
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border: var(--stats-border, 1px solid rgba(255, 255, 255, 0.12));
+  border-radius: var(--stats-radius, 14px);
+  background: var(--stats-bg, rgba(255, 255, 255, 0.05));
+  color: var(--stats-text, inherit);
+}
+.stats p {
+  margin: 0;
+}
+.stats-title {
+  color: var(--stats-label, inherit);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 14px;
+  text-transform: var(--stats-case, uppercase);
+}
+.stats-since {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--stats-value, inherit);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 24px;
+}
+.stats-since svg {
+  flex: none;
+  color: var(--stats-accent, currentColor);
+}
+.stats-karma {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stats-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--stats-chip-radius, 999px);
+  background: var(--stats-chip, rgba(255, 255, 255, 0.08));
+  color: var(--stats-chip-text, inherit);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.stats-num b {
+  color: var(--stats-accent, inherit);
+  font-size: 14px;
+}
+/* On a phone-width card, smaller chips keep both karma counts on one line. */
+.is-mobile .stats {
+  padding: 14px 12px;
+}
+.is-mobile .stats-karma {
+  gap: 5px;
+}
+.is-mobile .stats-num {
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.is-mobile .stats-num b {
+  font-size: 13px;
+}
+.stats-trophies {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+.stats-trophy {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 3px;
+  border-radius: var(--stats-chip-radius, 8px);
+  background: var(--stats-chip, rgba(255, 255, 255, 0.08));
+  object-fit: contain;
+}
+.stats-trophy.is-drawn {
+  color: var(--stats-accent, currentColor);
+}
+.stats-more {
+  color: var(--stats-label, inherit);
+  font-size: 12px;
+  font-weight: 800;
+}
+
 /* A new card's sample tags, links and community: dotted until filled in. */
 .card-board [data-placeholder] {
   border: 1.5px dotted color-mix(in srgb, currentColor 70%, transparent) !important;

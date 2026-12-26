@@ -5,7 +5,7 @@ import {
   type SocialKind,
 } from '../../../shared/profile';
 import { Icon, SocialIcon } from '../../card/icons';
-import { InfoNote, Problem, SectionHead } from '../controls';
+import { InfoNote, Problem, SectionHead, Toggle } from '../controls';
 import { GLYPHS } from '../glyphs';
 import { ShowAllProblems } from '../showAll';
 import { useContext, useState } from 'react';
@@ -31,6 +31,8 @@ const NOTES: Partial<Record<SocialKind, string>> = {
 type Props = {
   draft: ProfileDraft;
   change: (kind: SocialKind, value: string) => void;
+  /** Turns the links on the card on or off. */
+  onShow: (on: boolean) => void;
 };
 
 /** One site's row: its logo, a box, and a tick once it's a usable link. */
@@ -91,27 +93,43 @@ const LinkRow = ({
   );
 };
 
-export const LinksSection = ({ draft, change }: Props) => (
-  <section className="ed-section" aria-label="Social links">
-    <SectionHead
-      title="Where to find you"
-      aside="A username or a link for each. Empty ones stay off your card."
-    />
-    {draft.placeholders.includes('socials') && (
-      <InfoNote>
-        Until you add one, your card shows sample Discord, Instagram and GitHub
-        links with dotted borders. Nothing happens when they’re tapped.
-      </InfoNote>
-    )}
-    <div className="ed-links">
-      {draft.socials.map(({ kind, value }) => (
-        <LinkRow
-          key={kind}
-          kind={kind}
-          value={value}
-          change={(next) => change(kind, next)}
-        />
-      ))}
-    </div>
-  </section>
-);
+export const LinksSection = ({ draft, change, onShow }: Props) => {
+  const shown = !draft.hidden.includes('socials');
+  return (
+    <section className="ed-section" aria-label="Social links">
+      <SectionHead
+        title="Where to find you"
+        aside="A username or a link for each. Empty ones stay off your card."
+      />
+      <Toggle
+        label="Show links on my card"
+        hint={
+          shown
+            ? 'Your links sit under the song bar.'
+            : 'Hidden. Your links are kept for when you turn them back on.'
+        }
+        on={shown}
+        onChange={onShow}
+      />
+      <div className={shown ? undefined : 'ed-is-off'}>
+        {shown && draft.placeholders.includes('socials') && (
+          <InfoNote>
+            Until you add one, your card shows sample Discord, Instagram and
+            GitHub links with dotted borders. Nothing happens when they’re
+            tapped.
+          </InfoNote>
+        )}
+        <div className="ed-links">
+          {draft.socials.map(({ kind, value }) => (
+            <LinkRow
+              key={kind}
+              kind={kind}
+              value={value}
+              change={(next) => change(kind, next)}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};

@@ -3,6 +3,7 @@ import {
   DEFAULT_SONG_ID,
   DETAIL_LABELS,
   EditError,
+  HIDEABLE_SECTIONS,
   ITEM_KINDS,
   ITEM_LABELS,
   LIMITS,
@@ -29,6 +30,7 @@ import {
   socialProblem,
   type Community,
   type DetailsInput,
+  type HideableSection,
   type Item,
   type ItemKind,
   type NitroEffect,
@@ -78,6 +80,8 @@ export type ProfileDraft = {
   communities: string[];
   /** Parts showing their sample on the card until they're filled in. */
   placeholders: PlaceholderSlot[];
+  /** Parts turned off; what's in them is kept. */
+  hidden: HideableSection[];
 };
 
 /** The draft a card starts the editor with. */
@@ -114,12 +118,13 @@ export const toDraft = (profile: Profile): ProfileDraft => ({
   }),
   communities: profile.communities.map((community) => community.name),
   placeholders: [...profile.placeholders],
+  hidden: [...profile.hidden],
 });
 
 /**
- * The editor's Reset: every part back to its placeholder, the Reddit avatar,
- * the default song, and no banner, apps, games or tools. The look (theme
- * and effects) stays as it is.
+ * The editor's Reset: every part back to its placeholder and turned on, the
+ * Reddit avatar, the default song, and no banner, apps, games or tools. The
+ * look (theme and effects) stays as it is.
  */
 export const resetDraft = (draft: ProfileDraft): ProfileDraft => ({
   theme: draft.theme,
@@ -140,6 +145,7 @@ export const resetDraft = (draft: ProfileDraft): ProfileDraft => ({
   socials: SOCIAL_KINDS.map((kind) => ({ kind, value: '' })),
   communities: [],
   placeholders: [...PLACEHOLDER_SLOTS],
+  hidden: [],
 });
 
 // ---------------------------------------------------------------- reading
@@ -238,6 +244,8 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
   const placeholders = PLACEHOLDER_SLOTS.filter((slot) =>
     marked.includes(slot)
   );
+  const off = Array.isArray(value.hidden) ? value.hidden : [];
+  const hidden = HIDEABLE_SECTIONS.filter((section) => off.includes(section));
   if (!Array.isArray(value.items) || value.items.length > MAX_LIST) return null;
   const items: DraftItem[] = [];
   for (const entry of value.items) {
@@ -266,6 +274,7 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
     socials,
     communities,
     placeholders,
+    hidden,
   };
 };
 
@@ -522,6 +531,7 @@ export const applyDraft = (
     socials: socialsFromDraft(draft, current, newId),
     communities: communitiesFromDraft(draft, current, newId),
     placeholders: draft.placeholders,
+    hidden: draft.hidden,
   };
   // A part that's been filled in no longer shows its sample.
   return { ...profile, placeholders: keptPlaceholders(profile) };
@@ -615,5 +625,6 @@ export const previewProfile = (
     }),
     communities: communities.slice(0, LIMITS.communities),
     placeholders: draft.placeholders,
+    hidden: draft.hidden,
   };
 };

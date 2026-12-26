@@ -823,3 +823,18 @@
 .ds-hint {
   color: #5fd3f3;
 }
+
+/* "Redditor since": fills the front when nothing's below the song. */
+.ds-stats {
+  margin-top: 18px;
+  --stats-bg: rgba(255, 255, 255, 0.07);
+  --stats-border: 1px solid rgba(127, 227, 255, 0.25);
+  --stats-label: #7fe3ff;
+  --stats-value: #ffffff;
+  --stats-accent: #4de3b5;
+  --stats-chip: rgba(255, 255, 255, 0.08);
+  --stats-chip-text: #9cc3dc;
+}
+.ds-stats .stats-title {
+  letter-spacing: 0.1em;
+}

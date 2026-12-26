@@ -748,3 +748,28 @@
 .vi-hint {
   color: #f4a259;
 }
+
+/* "On Reddit since": fills the front when nothing's below the song. */
+.vi-stats {
+  margin-top: 17px;
+  --stats-bg: #2a1f18;
+  --stats-border: 0;
+  --stats-radius: 10px;
+  --stats-label: #f4c98a;
+  --stats-value: #fbead3;
+  --stats-accent: #f4a259;
+  --stats-chip: #33251c;
+  --stats-chip-text: #c4ad97;
+  --stats-case: none;
+}
+.vi-stats .stats-title {
+  font:
+    italic 600 14px/18px Fraunces,
+    Georgia,
+    serif;
+  letter-spacing: 0;
+}
+.vi-stats .stats-since {
+  font-family: Fraunces, Georgia, serif;
+  font-style: italic;
+}

@@ -16,6 +16,7 @@ import {
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditStatsPanel,
   Tags,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
@@ -372,6 +373,11 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
         ))}
       </section>
     )}
+    <RedditStatsPanel
+      card={card}
+      className="sb-stats"
+      title="on Reddit since"
+    />
     <div className="sb-footer">
       <FlipButton card={card} side="front" className="sb-flip-btn" />
     </div>

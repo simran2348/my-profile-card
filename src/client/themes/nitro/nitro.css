@@ -855,3 +855,18 @@
 .nt-hint {
   color: #ff6fa3;
 }
+
+/* "Redditor since": fills the front when nothing's below the song. */
+.nt-stats {
+  margin-top: 18px;
+  --stats-bg: #1f2027;
+  --stats-border: 1px dashed #4a4d5a;
+  --stats-label: #a3a6b1;
+  --stats-value: #f2f3f5;
+  --stats-accent: #c06cff;
+  --stats-chip: #272934;
+}
+.nt-stats .stats-title {
+  font-size: 10px;
+  line-height: 12px;
+}

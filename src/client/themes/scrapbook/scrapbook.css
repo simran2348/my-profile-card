@@ -897,3 +897,25 @@
   text-transform: none;
   color: #ff6b6b;
 }
+
+/* "on Reddit since": fills the front when nothing's below the song. */
+.sb-stats {
+  margin-top: 23px;
+  --stats-bg: #fffdf7;
+  --stats-border: 1.5px solid #2b2a33;
+  --stats-radius: 8px;
+  --stats-label: #2b2a33;
+  --stats-value: #2b2a33;
+  --stats-accent: #2f6fde;
+  --stats-chip: #fff3c4;
+  --stats-chip-text: #5f5a52;
+  --stats-case: none;
+  box-shadow: 3px 3px 0 #2b2a33;
+  transform: rotate(-0.6deg);
+}
+.sb-stats .stats-title {
+  font:
+    700 20px/24px Caveat,
+    cursive;
+  letter-spacing: 0;
+}

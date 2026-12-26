@@ -1,7 +1,14 @@
-import { useState, type ReactNode } from 'react';
-import { initialOf, type Banner } from '../../shared/profile';
+import { useContext, useState, type ReactNode } from 'react';
+import {
+  compactNumber,
+  initialOf,
+  joinedLabel,
+  type Banner,
+  type Trophy,
+} from '../../shared/profile';
 import { Icon } from './icons';
 import { FACT_ICON, PATHS } from './paths';
+import { RedditStatsContext } from './stats';
 import type { CardState, Entry, Fact, FactKind, Pager } from './useCard';
 import type { SongState } from './useSong';
 
@@ -295,5 +302,80 @@ export const CommunityIcon = ({
       draggable={false}
       onError={() => setFailed(true)}
     />
+  );
+};
+
+/** A trophy's own picture, or a trophy drawing if it won't load. */
+const TrophyIcon = ({ trophy }: { trophy: Trophy }) => {
+  const [broken, setBroken] = useState(false);
+  return trophy.icon && !broken ? (
+    <img
+      className="stats-trophy"
+      src={trophy.icon}
+      alt={trophy.name}
+      title={trophy.name}
+      draggable={false}
+      onError={() => setBroken(true)}
+    />
+  ) : (
+    <span className="stats-trophy is-drawn" title={trophy.name}>
+      <Icon d={PATHS.trophy} size={16} width={2} label={trophy.name} />
+    </span>
+  );
+};
+
+/**
+ * The owner's Reddit account at a glance: when they joined, their karma and
+ * their trophies. It fills the front of a card with nothing below its song
+ * (no links, no communities, and no apps, games or tools to flip to), and
+ * shows nothing otherwise, or when Reddit's stats aren't known.
+ */
+export const RedditStatsPanel = ({
+  card,
+  className,
+  title,
+  maxTrophies = 6,
+}: {
+  card: CardState;
+  className: string;
+  /** The panel's heading, in the theme's voice: "Redditor since". */
+  title: string;
+  maxTrophies?: number;
+}) => {
+  const stats = useContext(RedditStatsContext);
+  if (
+    !stats ||
+    card.canFlip ||
+    card.socials.all.length > 0 ||
+    card.communities.items.length > 0
+  ) {
+    return null;
+  }
+  const trophies = stats.trophies.slice(0, maxTrophies);
+  const more = stats.trophies.length - trophies.length;
+  return (
+    <section className={`stats ${className}`} aria-label="On Reddit">
+      <p className="stats-title">{title}</p>
+      <p className="stats-since">
+        <Icon d={PATHS.cake} size={18} width={2.2} />
+        <span>{joinedLabel(stats.joined)}</span>
+      </p>
+      <div className="stats-karma">
+        <span className="stats-num">
+          <b>{compactNumber(stats.postKarma)}</b> post karma
+        </span>
+        <span className="stats-num">
+          <b>{compactNumber(stats.commentKarma)}</b> comment karma
+        </span>
+      </div>
+      {trophies.length > 0 && (
+        <div className="stats-trophies" aria-label="Trophies">
+          {trophies.map((trophy, index) => (
+            <TrophyIcon key={`${index}-${trophy.name}`} trophy={trophy} />
+          ))}
+          {more > 0 && <span className="stats-more">+{more}</span>}
+        </div>
+      )}
+    </section>
   );
 };

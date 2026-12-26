@@ -17,6 +17,7 @@ import {
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditStatsPanel,
   Snoo,
   Tags,
 } from '../../card/parts';
@@ -331,6 +332,11 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
           ))}
         </section>
       )}
+      <RedditStatsPanel
+        card={card}
+        className="ho-stats"
+        title="Redditor since"
+      />
       {card.canFlip && (
         <div className="ho-footer">
           <FlipButton card={card} side="front" className="ho-flip-btn" />

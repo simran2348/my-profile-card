@@ -770,3 +770,38 @@
 .te-hint::after {
   content: ']';
 }
+
+/* "$ whoami --since": fills the front when nothing's below the song. */
+.te-stats {
+  margin-top: 17px;
+  --stats-bg: none;
+  --stats-border: 1px solid #1a2e22;
+  --stats-radius: 4px;
+  --stats-chip-radius: 2px;
+  --stats-label: #7fa58b;
+  --stats-value: #e8fff0;
+  --stats-accent: #4ade80;
+  --stats-chip: #0f1d15;
+  --stats-chip-text: #7fa58b;
+  --stats-case: none;
+}
+.te-stats .stats-title {
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.te-stats .stats-since {
+  font-size: 16px;
+  font-weight: 400;
+}
+/* The monospace font is wide: smaller chips keep both karma counts on one line. */
+.te-stats {
+  gap: 8px;
+  padding: 12px;
+}
+.te-stats .stats-num {
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.te-stats .stats-num b {
+  font-size: 12px;
+}

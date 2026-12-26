@@ -5,7 +5,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { withPlaceholderText, type Profile } from '../../shared/profile';
+import { shownProfile, type Profile } from '../../shared/profile';
 import { Icon } from '../card/icons';
 import { PATHS } from '../card/paths';
 import type { Theme } from '../prepare';
@@ -164,7 +164,7 @@ export const Preview = ({
   const { ref, w, h } = useSize();
   const wide = useWide();
   // Parts still waiting to be filled in show their sample text.
-  const shown = withPlaceholderText(profile);
+  const shown = shownProfile(profile);
   const [phone] = useState(phoneRoom);
   // Wide desktop cards always stack, the front above the back.
   const stack = device === 'desktop';

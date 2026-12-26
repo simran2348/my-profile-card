@@ -4,6 +4,7 @@ import { applyDraft, parseDraft } from '../../shared/draft';
 import {
   EditError,
   cleanSubreddit,
+  showsRedditStats,
   type ProfileResponse,
 } from '../../shared/profile';
 import {
@@ -12,6 +13,7 @@ import {
   lookUpCommunity,
   newId,
   redditAvatar,
+  redditStats,
   saveProfile,
   withCommunityIcons,
   type Card,
@@ -38,10 +40,14 @@ api.get('/profile', async (c) => {
       `Could not fill community icons on ${postId}: ${String(error)}`
     );
   }
-  return c.json<ProfileResponse>({
-    profile,
-    isOwner: Boolean(userId) && userId === card.ownerId,
-  });
+  const isOwner = Boolean(userId) && userId === card.ownerId;
+  // Visitors only need the stats when the card shows them; the owner gets
+  // them anyway, for the editor's preview.
+  const stats =
+    isOwner || showsRedditStats(profile)
+      ? await redditStats(profile.username)
+      : null;
+  return c.json<ProfileResponse>({ profile, isOwner, stats });
 });
 
 /** The card for an owner-only request, or why it can't be had. */
@@ -84,7 +90,11 @@ api.post('/save', async (c) => {
     // A community just added gets its icon from Reddit before it's saved.
     profile = await withCommunityIcons(profile);
     await saveProfile(postId, profile);
-    return c.json<ProfileResponse>({ profile, isOwner: true });
+    return c.json<ProfileResponse>({
+      profile,
+      isOwner: true,
+      stats: await redditStats(profile.username),
+    });
   } catch (error) {
     if (error instanceof EditError)
       return c.json<ErrorResponse>({ error: error.message }, 400);

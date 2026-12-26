@@ -13,6 +13,7 @@ import {
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditStatsPanel,
   Snoo,
   Tags,
 } from '../../card/parts';
@@ -395,6 +396,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
         </div>
       </section>
     )}
+    <RedditStatsPanel card={card} className="ar-stats" title="Player since" />
     <div className="ar-footer">
       <FlipButton card={card} side="front" className="ar-flip-btn" />
     </div>

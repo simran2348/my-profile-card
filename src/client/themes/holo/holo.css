@@ -792,3 +792,22 @@
 .ho-hint {
   color: #e0b93a;
 }
+
+/* "Redditor since": fills the front when nothing's below the song. */
+.ho-stats {
+  margin-top: 12px;
+  --stats-bg: #f6efdc;
+  --stats-border: 1.5px solid #c9a23a;
+  --stats-label: #9a7514;
+  --stats-value: #1d1a14;
+  --stats-accent: #9a7514;
+  --stats-chip: #efe6cf;
+  --stats-chip-text: #5d564a;
+}
+.ho-stats .stats-title {
+  font:
+    700 11px/14px 'Chakra Petch',
+    Inter,
+    sans-serif;
+  letter-spacing: 0.12em;
+}

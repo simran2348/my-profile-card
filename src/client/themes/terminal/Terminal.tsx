@@ -12,6 +12,7 @@ import {
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditStatsPanel,
   Snoo,
   Tags,
 } from '../../card/parts';
@@ -360,6 +361,11 @@ const Front = ({ profile, card, user }: SideProps) => (
           ))}
         </section>
       )}
+      <RedditStatsPanel
+        card={card}
+        className="te-stats"
+        title="$ whoami --since"
+      />
     </div>
     <StatusBar card={card} side="front" mode="PROFILE" path={`~/${user}`} />
   </div>

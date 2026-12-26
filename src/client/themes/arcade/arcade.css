@@ -751,3 +751,33 @@
   color: #ffd23f;
   animation: kf-blink 1s steps(1) infinite;
 }
+
+/* "Player since": fills the front when nothing's below the song. */
+.ar-stats {
+  margin-top: 17px;
+  --stats-bg: #1c1c3f;
+  --stats-border: 3px solid #3a3a6e;
+  --stats-radius: 0;
+  --stats-chip-radius: 0;
+  --stats-label: #ff3d81;
+  --stats-value: #ffffff;
+  --stats-accent: #ffd23f;
+  --stats-chip: #12122a;
+}
+.ar-stats .stats-title {
+  font:
+    8px/12px 'Press Start 2P',
+    monospace;
+  letter-spacing: 0;
+}
+.ar-stats .stats-since {
+  font:
+    12px/18px 'Press Start 2P',
+    monospace;
+}
+.ar-stats .stats-num {
+  font-size: 15px;
+}
+.ar-stats .stats-num b {
+  font-size: 17px;
+}

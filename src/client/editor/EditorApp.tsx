@@ -13,10 +13,12 @@ import {
 import {
   initialOf,
   labelled,
-  withPlaceholderText,
+  shownProfile,
   type DetailsInput,
+  type HideableSection,
   type PlaceholderSlot,
   type Problems,
+  type RedditStats,
   type Profile,
   type SocialKind,
   type ThemeId,
@@ -28,6 +30,7 @@ import {
   saveDraft,
 } from '../api';
 import { announceSaved } from '../cardChannel';
+import { RedditStatsContext } from '../card/stats';
 import { Icon, Shape } from '../card/icons';
 import { PATHS, SHAPES } from '../card/paths';
 import { loadTheme, type Theme } from '../prepare';
@@ -121,7 +124,14 @@ const Confetti = () => (
 type Status = 'idle' | 'saving' | 'saved' | 'done';
 
 /** The editor, once the card has loaded. */
-const Studio = ({ start }: { start: Profile }) => {
+const Studio = ({
+  start,
+  stats,
+}: {
+  start: Profile;
+  /** The owner's Reddit stats, for the preview's "Redditor since" panel. */
+  stats: RedditStats | null;
+}) => {
   const [base, setBase] = useState(start);
   const [draft, setDraft] = useState<ProfileDraft>(() => toDraft(start));
   const [savedJson, setSavedJson] = useState(() =>
@@ -230,6 +240,14 @@ const Studio = ({ start }: { start: Profile }) => {
         link.kind === kind ? { kind, value } : link
       ),
       placeholders: without(now.placeholders, ['socials']),
+    }));
+  /** Turns a part of the card off or back on; what's in it is kept. */
+  const showSection = (section: HideableSection, on: boolean) =>
+    setDraft((now) => ({
+      ...now,
+      hidden: on
+        ? now.hidden.filter((entry) => entry !== section)
+        : [...now.hidden.filter((entry) => entry !== section), section],
     }));
   /** Everything back to the placeholders; the look stays. Not saved yet. */
   const reset = () => {
@@ -356,7 +374,7 @@ const Studio = ({ start }: { start: Profile }) => {
   const badItems = new Set(
     problems.flatMap((problem) => (problem.itemId ? [problem.itemId] : []))
   );
-  const initial = initialOf(withPlaceholderText(preview).displayName);
+  const initial = initialOf(shownProfile(preview).displayName);
 
   return (
     <ShowAllProblems.Provider value={showAll}>
@@ -421,17 +439,19 @@ const Studio = ({ start }: { start: Profile }) => {
           onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 4)}
         >
           <aside className="ed-preview" aria-label="Live preview">
-            <Preview
-              profile={preview}
-              Theme={Theme}
-              loading={!themes[wanted]}
-              both={section === 'look'}
-              side={side}
-              onSide={setSide}
-              device={device}
-              onDevice={setDevice}
-              focus={section === 'stuff' ? editing : null}
-            />
+            <RedditStatsContext.Provider value={stats}>
+              <Preview
+                profile={preview}
+                Theme={Theme}
+                loading={!themes[wanted]}
+                both={section === 'look'}
+                side={side}
+                onSide={setSide}
+                device={device}
+                onDevice={setDevice}
+                focus={section === 'stuff' ? editing : null}
+              />
+            </RedditStatsContext.Provider>
           </aside>
 
           <nav className="ed-nav" aria-label="Sections" ref={nav}>
@@ -505,7 +525,11 @@ const Studio = ({ start }: { start: Profile }) => {
               />
             )}
             {section === 'links' && (
-              <LinksSection draft={draft} change={changeSocial} />
+              <LinksSection
+                draft={draft}
+                change={changeSocial}
+                onShow={(on) => showSection('socials', on)}
+              />
             )}
             {section === 'mods' && (
               <CommunitiesSection
@@ -513,6 +537,7 @@ const Studio = ({ start }: { start: Profile }) => {
                 icons={icons}
                 setCommunities={setCommunities}
                 lookUp={lookUp}
+                onShow={(on) => showSection('communities', on)}
               />
             )}
             <p className="ed-foot">
@@ -595,7 +620,7 @@ const Confirm = ({
 type Load =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; profile: Profile };
+  | { status: 'ready'; profile: Profile; stats: RedditStats | null };
 
 /** The editor page, opened in expanded view from the card's Edit button. */
 export const EditorApp = () => {
@@ -608,7 +633,7 @@ export const EditorApp = () => {
         if (!live) return;
         setLoad(
           data.isOwner
-            ? { status: 'ready', profile: data.profile }
+            ? { status: 'ready', profile: data.profile, stats: data.stats }
             : { status: 'error', message: 'Only the card’s owner can edit it.' }
         );
       })
@@ -625,7 +650,9 @@ export const EditorApp = () => {
     };
   }, []);
 
-  if (load.status === 'ready') return <Studio start={load.profile} />;
+  if (load.status === 'ready') {
+    return <Studio start={load.profile} stats={load.stats} />;
+  }
   return (
     <div className="ed-wait" role="status">
       {load.status === 'loading' ? (

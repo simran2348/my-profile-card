@@ -16,6 +16,7 @@ import {
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditStatsPanel,
   Snoo,
   Tags,
 } from '../../card/parts';
@@ -310,6 +311,11 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
           ))}
         </section>
       )}
+      <RedditStatsPanel
+        card={card}
+        className="sw-stats"
+        title="Redditor since"
+      />
       <div className="sw-footer">
         <FlipButton card={card} side="front" className="sw-flip-btn" />
       </div>

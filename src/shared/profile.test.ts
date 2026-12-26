@@ -5,10 +5,14 @@ import { existsSync } from 'node:fs';
 import {
   PLACEHOLDER_SLOTS,
   applyCommunityLookups,
+  compactNumber,
+  joinedLabel,
+  parseProfileResponse,
+  showsRedditStats,
   initialOf,
   keptPlaceholders,
   showsPlaceholder,
-  withPlaceholderText,
+  shownProfile,
   cleanCommunityIcon,
   communitiesToLookUp,
   communityListProblem,
@@ -94,7 +98,7 @@ void test('a new card starts with placeholders, its Reddit avatar and Neo Synthw
     [[], [], []]
   );
   assert.deepEqual(sample.placeholders, [...PLACEHOLDER_SLOTS]);
-  const shown = withPlaceholderText(sample);
+  const shown = shownProfile(sample);
   assert.deepEqual(
     [shown.displayName, shown.status, shown.bio],
     ['[Display Name]', '[Status]', '[About Text]']
@@ -108,7 +112,7 @@ void test('a card saved before placeholders existed shows none', () => {
   const old = parseProfile({ displayName: '', username: 'old', status: '' });
   assert.deepEqual(old.placeholders, []);
   assert.equal(old.displayName, 'old');
-  assert.equal(withPlaceholderText(old).status, '');
+  assert.equal(shownProfile(old).status, '');
 });
 
 void test('a filled-in part stops showing its placeholder', () => {
@@ -439,4 +443,89 @@ void test('an avatar with no picture shows the first character, capitalized', ()
   assert.equal(initialOf('🦊 fox'), '🦊');
   assert.equal(initialOf('[Display Name]'), 'D');
   assert.equal(initialOf('   '), '?');
+});
+
+void test('a part turned off is left off the card, placeholder and all', () => {
+  const sample = sampleProfile('tester', '');
+  const filled = {
+    ...blank(),
+    bio: 'Hi',
+    pronouns: 'she/her',
+    socials: [{ id: 's', kind: 'github' as const, handle: 'octo', url: '' }],
+    communities: [{ id: 'c', name: 'devvit', desc: '', icon: null }],
+    hidden: ['socials' as const, 'communities' as const],
+  };
+  const shown = shownProfile(filled);
+  assert.deepEqual(
+    [shown.bio, shown.pronouns, shown.socials, shown.communities],
+    ['Hi', 'she/her', [], []]
+  );
+  // What's in a hidden part is kept, for turning it back on.
+  assert.equal(
+    parseProfile(JSON.parse(JSON.stringify(filled))).socials[0]?.handle,
+    'octo'
+  );
+  // A new card's samples go too when their part is off.
+  const quiet = shownProfile({ ...sample, hidden: ['socials'] });
+  assert.equal(quiet.bio, '[About Text]');
+  assert.ok(!showsPlaceholder(quiet, 'socials'));
+  assert.ok(showsPlaceholder(quiet, 'communities'));
+});
+
+void test('the Redditor since panel fills a card with nothing below its song', () => {
+  assert.ok(showsRedditStats(blank()));
+  // A new card has sample links and a sample community there.
+  assert.ok(!showsRedditStats(sampleProfile('tester', '')));
+  const withLink = {
+    ...blank(),
+    socials: [{ id: 's', kind: 'github' as const, handle: 'octo', url: '' }],
+  };
+  assert.ok(!showsRedditStats(withLink));
+  // Turning the links off frees the space again.
+  assert.ok(showsRedditStats({ ...withLink, hidden: ['socials'] }));
+  const withItem = {
+    ...blank(),
+    items: [
+      {
+        id: 'i',
+        kind: 'app' as const,
+        name: 'A',
+        desc: '',
+        tags: [],
+        url: '',
+        preview: '',
+      },
+    ],
+  };
+  assert.ok(!showsRedditStats(withItem));
+});
+
+void test('Reddit stats are read safely and shown short', () => {
+  const { stats } = parseProfileResponse({
+    profile: {},
+    stats: {
+      joined: '2019-03-12T10:00:00.000Z',
+      postKarma: 12_449,
+      commentKarma: 980,
+      trophies: [
+        { name: 'Verified Email', icon: 'javascript:alert(1)' },
+        { nope: 1 },
+      ],
+    },
+  });
+  assert.deepEqual(stats, {
+    joined: '2019-03-12T10:00:00.000Z',
+    postKarma: 12_449,
+    commentKarma: 980,
+    trophies: [{ name: 'Verified Email', icon: '' }],
+  });
+  assert.equal(
+    parseProfileResponse({ profile: {}, stats: { joined: 'never' } }).stats,
+    null
+  );
+  assert.equal(joinedLabel('2019-03-12T23:30:00.000Z'), 'Mar 12, 2019');
+  assert.deepEqual(
+    [compactNumber(980), compactNumber(12_449), compactNumber(1_250_000)],
+    ['980', '12.4k', '1.3M']
+  );
 });

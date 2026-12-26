@@ -862,3 +862,30 @@
   color: #00e5ff;
   text-shadow: 0 0 6px rgba(0, 229, 255, 0.6);
 }
+
+/* "Redditor since": fills the front when nothing's below the song. */
+.sw-stats {
+  margin-top: 17px;
+  --stats-bg: rgba(255, 255, 255, 0.04);
+  --stats-border: 1px solid rgba(0, 229, 255, 0.4);
+  --stats-radius: 8px;
+  --stats-chip-radius: 6px;
+  --stats-label: #ff2fd0;
+  --stats-value: #ffffff;
+  --stats-accent: #00e5ff;
+  --stats-chip: rgba(255, 47, 208, 0.12);
+  --stats-chip-text: #c9b6ff;
+}
+.sw-stats .stats-title {
+  font:
+    11px/14px Audiowide,
+    Inter,
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 6px rgba(255, 47, 208, 0.7);
+}
+.sw-stats .stats-since {
+  font-family: Audiowide, Inter, sans-serif;
+  font-weight: 400;
+  text-shadow: 0 0 8px rgba(0, 229, 255, 0.5);
+}

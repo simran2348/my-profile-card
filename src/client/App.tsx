@@ -1,13 +1,15 @@
 import { requestExpandedMode, showToast } from '@devvit/web/client';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import {
-  withPlaceholderText,
+  shownProfile,
   type Profile,
   type ProfileResponse,
+  type RedditStats,
   type ThemeId,
 } from '../shared/profile';
 import { fetchProfile } from './api';
 import { listenForSaves } from './cardChannel';
+import { RedditStatsContext } from './card/stats';
 import { Icon } from './card/icons';
 import { PATHS } from './card/paths';
 import { prepareCard, type Theme } from './prepare';
@@ -53,6 +55,8 @@ export const App = () => {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   /** The profile on screen, to tell whether a fresh copy changed anything. */
   const shownJson = useRef('');
+  /** The owner's Reddit stats, kept for cards that arrive without them. */
+  const lastStats = useRef<RedditStats | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -62,6 +66,7 @@ export const App = () => {
         const Theme = await prepareCard(data.profile);
         if (!live) return;
         shownJson.current = JSON.stringify(data.profile);
+        lastStats.current = data.stats;
         setLoad({ status: 'ready', data, Theme });
       })
       .catch(
@@ -85,22 +90,32 @@ export const App = () => {
   // changes, in case the message was missed.
   useEffect(() => {
     let live = true;
-    const show = async (profile: Profile, isOwner: boolean) => {
+    const show = async (
+      profile: Profile,
+      isOwner: boolean,
+      stats: RedditStats | null
+    ) => {
       const json = JSON.stringify(profile);
-      if (json === shownJson.current) return;
+      const sameStats =
+        JSON.stringify(stats) === JSON.stringify(lastStats.current);
+      if (json === shownJson.current && sameStats) return;
       // The current card stays up until the new look has loaded.
       const Theme = await prepareCard(profile);
       if (!live) return;
       shownJson.current = json;
-      setLoad({ status: 'ready', data: { profile, isOwner }, Theme });
+      lastStats.current = stats;
+      setLoad({ status: 'ready', data: { profile, isOwner, stats }, Theme });
     };
+    // A save in the editor sends only the card; the stats stay as they were.
     const stop = listenForSaves((profile) => {
-      show(profile, true).catch((error: unknown) => console.error(error));
+      show(profile, true, lastStats.current).catch((error: unknown) =>
+        console.error(error)
+      );
     });
     const refresh = () => {
       if (document.hidden) return;
       fetchProfile()
-        .then((data) => show(data.profile, data.isOwner))
+        .then((data) => show(data.profile, data.isOwner, data.stats))
         .catch((error: unknown) => console.error(error));
     };
     window.addEventListener('focus', refresh);
@@ -116,7 +131,7 @@ export const App = () => {
   if (load.status === 'loading') return <Loading />;
   if (load.status === 'error') return <Message text={load.message} />;
 
-  const { profile, isOwner } = load.data;
+  const { profile, isOwner, stats } = load.data;
   const { Theme } = load;
 
   /** Opens the editor in expanded view. Must run straight from the tap. */
@@ -133,11 +148,13 @@ export const App = () => {
 
   return (
     <>
-      <Stage background={BACKGROUNDS[profile.theme]}>
-        {(mobile) => (
-          <Theme profile={withPlaceholderText(profile)} mobile={mobile} />
-        )}
-      </Stage>
+      <RedditStatsContext.Provider value={stats}>
+        <Stage background={BACKGROUNDS[profile.theme]}>
+          {(mobile) => (
+            <Theme profile={shownProfile(profile)} mobile={mobile} />
+          )}
+        </Stage>
+      </RedditStatsContext.Provider>
       {isOwner && (
         <button
           className="owner-edit"

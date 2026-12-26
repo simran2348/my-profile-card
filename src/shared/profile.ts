@@ -128,7 +128,27 @@ export type Profile = {
   communities: Community[];
   /** Parts still showing a sample because the owner hasn't filled them in. */
   placeholders: PlaceholderSlot[];
+  /** Parts the owner turned off; what's in them is kept for turning back on. */
+  hidden: HideableSection[];
 };
+
+/** The parts of the card the owner can turn off. Every one is on by default. */
+export const HIDEABLE_SECTIONS = ['socials', 'communities'] as const;
+export type HideableSection = (typeof HIDEABLE_SECTIONS)[number];
+
+/**
+ * The owner's Reddit account at a glance, for the "Redditor since" panel. It
+ * comes from Reddit, not from the card, and isn't stored with it.
+ */
+export type RedditStats = {
+  /** When the account was made, as an ISO date. */
+  joined: string;
+  postKarma: number;
+  commentKarma: number;
+  /** The trophies on their Reddit profile, newest first. */
+  trophies: Trophy[];
+};
+export type Trophy = { name: string; icon: string };
 
 /**
  * The parts of a card that show a sample until the owner fills them in: a
@@ -162,6 +182,8 @@ export const DEFAULT_SONG_ID = 'neo-synthwave';
 export type ProfileResponse = {
   profile: Profile;
   isOwner: boolean;
+  /** Sent when the card shows the "Redditor since" panel, or to its owner. */
+  stats: RedditStats | null;
 };
 
 export const LIMITS = {
@@ -573,17 +595,18 @@ const parseList = <T>(
   return list;
 };
 
-/** Each known slot once, in the usual order; anything else is dropped. */
-const parsePlaceholders = (value: unknown): PlaceholderSlot[] =>
-  Array.isArray(value)
-    ? PLACEHOLDER_SLOTS.filter((slot) => value.includes(slot))
-    : [];
+/** Each known entry once, in the usual order; anything else is dropped. */
+const parseSet = <T extends string>(
+  known: readonly T[],
+  value: unknown
+): T[] =>
+  Array.isArray(value) ? known.filter((entry) => value.includes(entry)) : [];
 
 /** Reads a stored or received profile. Missing or bad fields fall back. */
 export const parseProfile = (value: unknown): Profile => {
   const source = isRecord(value) ? value : {};
   const username = cleanText(source.username, 40).replace(/^u\//, '');
-  const placeholders = parsePlaceholders(source.placeholders);
+  const placeholders = parseSet(PLACEHOLDER_SLOTS, source.placeholders);
   // A display name still waiting to be filled in stays empty.
   const nameFallback = placeholders.includes('displayName')
     ? ''
@@ -612,6 +635,7 @@ export const parseProfile = (value: unknown): Profile => {
       LIMITS.communities
     ),
     placeholders,
+    hidden: parseSet(HIDEABLE_SECTIONS, source.hidden),
   };
 };
 
@@ -641,12 +665,8 @@ export const showsPlaceholder = (
 export const keptPlaceholders = (profile: Profile): PlaceholderSlot[] =>
   PLACEHOLDER_SLOTS.filter((slot) => showsPlaceholder(profile, slot));
 
-/**
- * The card as it's shown: a name, status or bio still waiting to be filled
- * in shows its sample text. The sample tags, socials and community are
- * drawn by the card itself.
- */
-export const withPlaceholderText = (profile: Profile): Profile => ({
+/** Sample text in a name, status or bio still waiting to be filled in. */
+const withPlaceholderText = (profile: Profile): Profile => ({
   ...profile,
   displayName: showsPlaceholder(profile, 'displayName')
     ? PLACEHOLDER_TEXT.displayName
@@ -656,6 +676,84 @@ export const withPlaceholderText = (profile: Profile): Profile => ({
     : profile.status,
   bio: showsPlaceholder(profile, 'bio') ? PLACEHOLDER_TEXT.bio : profile.bio,
 });
+
+/**
+ * The card as it's shown. Parts the owner turned off are emptied, so the
+ * card leaves them out, and a name, status or bio still waiting to be filled
+ * in shows its sample text. The sample tags, socials and community are
+ * drawn by the card itself.
+ */
+export const shownProfile = (profile: Profile): Profile => {
+  const off = (section: HideableSection) => profile.hidden.includes(section);
+  return withPlaceholderText({
+    ...profile,
+    socials: off('socials') ? [] : profile.socials,
+    communities: off('communities') ? [] : profile.communities,
+    placeholders: profile.placeholders.filter(
+      (slot) => !profile.hidden.some((section) => section === slot)
+    ),
+    hidden: [],
+  });
+};
+
+/**
+ * Whether the card shows the "Redditor since" panel: there's nothing below
+ * the song to fill its front with, no links, no communities, and no apps,
+ * games or tools to flip to.
+ */
+export const showsRedditStats = (profile: Profile): boolean => {
+  const shown = shownProfile(profile);
+  return (
+    shown.items.length === 0 &&
+    shown.socials.length === 0 &&
+    shown.communities.length === 0 &&
+    !showsPlaceholder(shown, 'socials') &&
+    !showsPlaceholder(shown, 'communities')
+  );
+};
+
+/** "12.4k", "980", "1.2M": short enough for a badge. */
+export const compactNumber = (value: number): string => {
+  const abs = Math.abs(value);
+  const round = (n: number) => String(Math.round(n * 10) / 10);
+  if (abs >= 1e6) return `${round(value / 1e6)}M`;
+  if (abs >= 1e3) return `${round(value / 1e3)}k`;
+  return String(value);
+};
+
+/** "Mar 12, 2019", in UTC so it's the same day for every visitor. */
+export const joinedLabel = (iso: string): string => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+};
+
+/** Reads Reddit stats sent by the server or kept in its cache. */
+export const parseStats = (value: unknown): RedditStats | null => {
+  if (!isRecord(value)) return null;
+  const { joined, postKarma, commentKarma, trophies } = value;
+  if (typeof joined !== 'string' || !joinedLabel(joined)) return null;
+  const karma = (n: unknown) =>
+    typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : 0;
+  return {
+    joined,
+    postKarma: karma(postKarma),
+    commentKarma: karma(commentKarma),
+    trophies: Array.isArray(trophies)
+      ? trophies.flatMap((entry): Trophy[] => {
+          if (!isRecord(entry)) return [];
+          const name = cleanText(entry.name, 60);
+          return name ? [{ name, icon: cleanUrl(entry.icon) }] : [];
+        })
+      : [],
+  };
+};
 
 // ---------------------------------------------------------------- checks
 
@@ -782,6 +880,7 @@ export const parseProfileResponse = (value: unknown): ProfileResponse => {
   return {
     profile: parseProfile(source.profile),
     isOwner: source.isOwner === true,
+    stats: parseStats(source.stats),
   };
 };
 

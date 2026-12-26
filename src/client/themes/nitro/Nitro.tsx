@@ -18,6 +18,7 @@ import {
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditStatsPanel,
   Tags,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
@@ -443,6 +444,11 @@ const Front = ({
           </div>
         )}
         {card.communities.items.length > 0 && <Communities card={card} />}
+        <RedditStatsPanel
+          card={card}
+          className="nt-stats"
+          title="Redditor since"
+        />
       </div>
       {card.canFlip && (
         <div className="nt-footer">

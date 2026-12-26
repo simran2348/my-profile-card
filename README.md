@@ -16,6 +16,10 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
 
    The preview at the top (on the left on wide screens) shows your card as you type, with a switch between the phone and desktop layouts. Every text box stops at its limit and shows a character count.
 
+   Switches turn the links and the "Communities I moderate" section off and back on. They're all on for a new card and after **Reset**. A part that's turned off keeps what you typed, for when you turn it back on.
+
+   When a card has nothing below its song (no links, no communities, and no apps, games or tools), a **Redditor since** panel fills the space. It shows when you joined Reddit, your post and comment karma, and the trophies on your Reddit profile. It's read from Reddit, refreshed at most every 6 hours, and styled to match each theme.
+
    A placeholder stays on the card until you type in its part. After that, leaving the part empty hides it. **Reset**, the red tab at the end of the tab row, puts every part back to its placeholder after asking. It also sets the avatar back to your Reddit avatar and the song to Neo Synthwave, and removes the banner, apps, games and tools. The theme stays, and nothing changes on the post until you save.
 
 4. Tap **Save**. If something needs fixing, the studio jumps to it and marks it. Once saved, the studio closes and the post shows your new card. Closing without saving asks before throwing your changes away.

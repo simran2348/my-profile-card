@@ -1,11 +1,15 @@
 import { reddit, redis } from '@devvit/web/server';
 import {
   applyCommunityLookups,
+  cleanText,
+  cleanUrl,
   communitiesToLookUp,
   parseProfile,
+  parseStats,
   sampleProfile,
   type CommunityLookup,
   type Profile,
+  type RedditStats,
 } from '../../shared/profile';
 
 // Each card post stores its profile as JSON, plus the id of the user who
@@ -42,6 +46,67 @@ export const saveProfile = async (
   profile: Profile
 ): Promise<void> => {
   await redis.set(profileKey(postId), JSON.stringify(profile));
+};
+
+const statsKey = (username: string) => `stats:${username.toLowerCase()}`;
+/** Reddit stats change slowly, so each account's are asked for at most this often. */
+const STATS_TTL_MS = 6 * 60 * 60 * 1000;
+/** The most trophies kept: more than any theme shows. */
+const MAX_TROPHIES = 12;
+
+const fetchRedditStats = async (
+  username: string
+): Promise<RedditStats | null> => {
+  const user = await reddit.getUserByUsername(username);
+  if (!user) return null;
+  const trophies = await user.getTrophies().catch((error: unknown) => {
+    console.error(
+      `Could not load trophies for u/${username}: ${String(error)}`
+    );
+    return [];
+  });
+  return {
+    joined: user.createdAt.toISOString(),
+    postKarma: user.linkKarma,
+    commentKarma: user.commentKarma,
+    trophies: [...trophies]
+      .sort((a, b) => (b.grantedAt ?? 0) - (a.grantedAt ?? 0))
+      .flatMap((trophy) => {
+        const name = cleanText(trophy.name, 60);
+        const icon = cleanUrl(trophy.iconUrl ?? trophy.iconSmallUrl);
+        return name ? [{ name, icon }] : [];
+      })
+      .slice(0, MAX_TROPHIES),
+  };
+};
+
+/**
+ * The owner's account age, karma and trophies, for the "Redditor since"
+ * panel. Kept for a few hours so busy posts don't ask Reddit every time.
+ * Null when they can't be had; the card then leaves the panel out.
+ */
+export const redditStats = async (
+  username: string
+): Promise<RedditStats | null> => {
+  if (!username) return null;
+  try {
+    const cached = await redis.get(statsKey(username));
+    if (cached) {
+      const parsed: unknown = JSON.parse(cached);
+      if (parsed === null) return null;
+      // Read back through the same checks the client uses.
+      const stats = parseStats(parsed);
+      if (stats) return stats;
+    }
+    const stats = await fetchRedditStats(username);
+    await redis.set(statsKey(username), JSON.stringify(stats), {
+      expiration: new Date(Date.now() + STATS_TTL_MS),
+    });
+    return stats;
+  } catch (error) {
+    console.error(`Could not load stats for u/${username}: ${String(error)}`);
+    return null;
+  }
 };
 
 export const redditAvatar = async (username: string): Promise<string> => {

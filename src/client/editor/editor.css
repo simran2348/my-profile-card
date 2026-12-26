@@ -791,6 +791,14 @@ textarea.ed-input {
 }
 
 /* Switch */
+/* A part turned off on the card: still editable, but faded. */
+.ed-is-off {
+  opacity: 0.45;
+  transition: opacity 0.2s;
+}
+.ed-is-off:focus-within {
+  opacity: 0.8;
+}
 .ed-toggle {
   display: flex;
   align-items: center;

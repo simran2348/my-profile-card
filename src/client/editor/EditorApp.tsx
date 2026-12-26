@@ -10,6 +10,7 @@ import {
   type ProfileDraft,
 } from '../../shared/draft';
 import {
+  initialOf,
   labelled,
   type DetailsInput,
   type Problems,
@@ -299,7 +300,7 @@ const Studio = ({ start }: { start: Profile }) => {
   const badItems = new Set(
     problems.flatMap((problem) => (problem.itemId ? [problem.itemId] : []))
   );
-  const initial = (draft.details.displayName.trim()[0] ?? '?').toUpperCase();
+  const initial = initialOf(draft.details.displayName);
 
   return (
     <ShowAllProblems.Provider value={showAll}>
@@ -422,7 +423,7 @@ const Studio = ({ start }: { start: Profile }) => {
             {section === 'pics' && (
               <PicturesSection
                 draft={draft}
-                redditAvatar={redditAvatar ?? ''}
+                redditAvatar={redditAvatar}
                 initial={initial}
                 change={change}
               />

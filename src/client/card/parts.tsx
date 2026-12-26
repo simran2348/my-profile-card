@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { Banner } from '../../shared/profile';
+import { initialOf, type Banner } from '../../shared/profile';
 import { Icon } from './icons';
 import { FACT_ICON, PATHS } from './paths';
 import type { CardState, Entry, Fact, FactKind, Pager } from './useCard';
@@ -53,7 +53,7 @@ export const Avatar = ({
     <img className={className} src={src} alt="" draggable={false} />
   ) : (
     <span className={className} aria-hidden>
-      {name.slice(0, 1).toUpperCase()}
+      {initialOf(name)}
     </span>
   );
 

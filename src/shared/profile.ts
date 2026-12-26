@@ -279,6 +279,13 @@ export const applyCommunityLookups = (
   }),
 });
 
+/**
+ * What an avatar shows with no picture: the display name's first character,
+ * capitalized. An emoji counts as one character and isn't cut in half.
+ */
+export const initialOf = (name: string): string =>
+  (Array.from(name.trim())[0] ?? '?').toUpperCase();
+
 export const isRedditAvatar = (src: string): boolean =>
   /^https:\/\/(i|preview)\.redd\.it\/snoovatar\//.test(src);
 

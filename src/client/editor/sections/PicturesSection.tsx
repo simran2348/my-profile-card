@@ -7,8 +7,8 @@ import { GUIDE, pickImage } from '../upload';
 
 type Props = {
   draft: ProfileDraft;
-  /** The owner's Reddit avatar, once it's been fetched; '' until then. */
-  redditAvatar: string;
+  /** The owner's Reddit avatar: null while it's fetched, '' if there's none. */
+  redditAvatar: string | null;
   /** The first letter of the display name, for an empty avatar. */
   initial: string;
   change: (update: Partial<ProfileDraft>) => void;
@@ -23,6 +23,13 @@ export const PicturesSection = ({
   const [problem, setProblem] = useState<string | null>(null);
   const avatar = draft.avatar || redditAvatar;
   const usingReddit = !draft.avatar;
+  const hint = !usingReddit
+    ? 'A picture you uploaded.'
+    : redditAvatar === null
+      ? 'Fetching your Reddit avatar…'
+      : redditAvatar
+        ? 'Your Reddit avatar.'
+        : `No Reddit avatar found, so your card shows “${initial}”.`;
 
   /** Opens Reddit's picture form; a picture that comes back goes in `field`. */
   const upload = (field: 'avatar' | 'banner') => {
@@ -54,13 +61,7 @@ export const PicturesSection = ({
         </div>
         <div className="ed-avatar-side">
           <p className="ed-label">Avatar</p>
-          <p className="ed-hint">
-            {usingReddit
-              ? redditAvatar
-                ? 'Your Reddit avatar.'
-                : 'Your Reddit avatar shows here once it loads.'
-              : 'A picture you uploaded.'}
-          </p>
+          <p className="ed-hint">{hint}</p>
           <div className="ed-row">
             <button
               type="button"
@@ -83,6 +84,17 @@ export const PicturesSection = ({
           </div>
         </div>
       </div>
+      {usingReddit && (
+        <p className="ed-info">
+          <Icon d={GLYPHS.info} size={16} width={2.4} />
+          <span>
+            Reddit only shares avatars made in its avatar builder. If your
+            Reddit picture is an uploaded PNG or photo, it comes through blank,
+            so your card shows the first letter of your display name instead:{' '}
+            <b>{initial}</b>. Upload the picture here to use it.
+          </span>
+        </p>
+      )}
       <p className="ed-hint ed-guide">{GUIDE.avatar}</p>
 
       <div className="ed-card">

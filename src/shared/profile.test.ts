@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import {
   applyCommunityLookups,
+  initialOf,
   cleanCommunityIcon,
   communitiesToLookUp,
   communityListProblem,
@@ -386,4 +387,11 @@ void test('a new community is looked up once, then keeps its icon', () => {
       .communities[0]?.icon,
     null
   );
+});
+
+void test('an avatar with no picture shows the first character, capitalized', () => {
+  assert.equal(initialOf('simran'), 'S');
+  assert.equal(initialOf('  émile'), 'É');
+  assert.equal(initialOf('🦊 fox'), '🦊');
+  assert.equal(initialOf('   '), '?');
 });

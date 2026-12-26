@@ -1,11 +1,12 @@
 import type { ProfileDraft } from '../../../shared/draft';
 import {
   LIMITS,
+  PLACEHOLDER_TEXT,
   cleanSubreddit,
   communityListProblem,
 } from '../../../shared/profile';
 import { Icon } from '../../card/icons';
-import { ChipInput, SectionHead, type Accepted } from '../controls';
+import { ChipInput, InfoNote, SectionHead, type Accepted } from '../controls';
 import { GLYPHS } from '../glyphs';
 
 type Props = {
@@ -64,6 +65,12 @@ export const CommunitiesSection = ({
         title="Communities you run"
         aside="They show on the front of your card, each with its own icon."
       />
+      {draft.placeholders.includes('communities') && (
+        <InfoNote>
+          Until you add one, your card shows {PLACEHOLDER_TEXT.community}. It
+          has no link, so nothing happens when it’s tapped.
+        </InfoNote>
+      )}
       <ChipInput
         label="Subreddits"
         chips={names}

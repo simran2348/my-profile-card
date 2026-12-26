@@ -1,6 +1,11 @@
 import { requestExpandedMode, showToast } from '@devvit/web/client';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import type { Profile, ProfileResponse, ThemeId } from '../shared/profile';
+import {
+  withPlaceholderText,
+  type Profile,
+  type ProfileResponse,
+  type ThemeId,
+} from '../shared/profile';
 import { fetchProfile } from './api';
 import { listenForSaves } from './cardChannel';
 import { Icon } from './card/icons';
@@ -29,6 +34,18 @@ type Load =
 const Message = ({ text }: { text: string }) => (
   <div className="app-message" role="status">
     {text}
+  </div>
+);
+
+/** Three bouncing dots, the same as the editor shows while it opens. */
+const Loading = () => (
+  <div className="app-message app-loading" role="status">
+    <span className="app-dots" aria-hidden>
+      <i />
+      <i />
+      <i />
+    </span>
+    Loading card…
   </div>
 );
 
@@ -96,7 +113,7 @@ export const App = () => {
     };
   }, []);
 
-  if (load.status === 'loading') return <Message text="Loading card…" />;
+  if (load.status === 'loading') return <Loading />;
   if (load.status === 'error') return <Message text={load.message} />;
 
   const { profile, isOwner } = load.data;
@@ -117,7 +134,9 @@ export const App = () => {
   return (
     <>
       <Stage background={BACKGROUNDS[profile.theme]}>
-        {(mobile) => <Theme profile={profile} mobile={mobile} />}
+        {(mobile) => (
+          <Theme profile={withPlaceholderText(profile)} mobile={mobile} />
+        )}
       </Stage>
       {isOwner && (
         <button

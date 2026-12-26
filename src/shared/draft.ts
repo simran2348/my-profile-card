@@ -1,11 +1,13 @@
 import { songByFile, songById } from './library.ts';
 import {
+  DEFAULT_SONG_ID,
   DETAIL_LABELS,
   EditError,
   ITEM_KINDS,
   ITEM_LABELS,
   LIMITS,
   NITRO_EFFECTS,
+  PLACEHOLDER_SLOTS,
   SOCIAL_KINDS,
   SOCIAL_LABELS,
   THEME_IDS,
@@ -18,7 +20,9 @@ import {
   detailsProblems,
   isOneOf,
   isRecord,
+  isRedditAvatar,
   itemProblems,
+  keptPlaceholders,
   labelled,
   socialInput,
   socialLink,
@@ -28,6 +32,7 @@ import {
   type Item,
   type ItemKind,
   type NitroEffect,
+  type PlaceholderSlot,
   type Profile,
   type Social,
   type SocialInput,
@@ -71,6 +76,8 @@ export type ProfileDraft = {
   socials: SocialInput[];
   /** Subreddit names as typed, in order. */
   communities: string[];
+  /** Parts showing their sample on the card until they're filled in. */
+  placeholders: PlaceholderSlot[];
 };
 
 /** The draft a card starts the editor with. */
@@ -86,7 +93,8 @@ export const toDraft = (profile: Profile): ProfileDraft => ({
     age: profile.age === null ? '' : String(profile.age),
     gender: profile.gender,
   },
-  avatar: profile.avatar,
+  // A Reddit avatar is fetched fresh on save, so it shows as "use my Reddit avatar".
+  avatar: isRedditAvatar(profile.avatar) ? '' : profile.avatar,
   banner: profile.banner?.src ?? '',
   song: profile.song
     ? (songByFile(profile.song.src)?.id ?? CURRENT_SONG)
@@ -105,6 +113,33 @@ export const toDraft = (profile: Profile): ProfileDraft => ({
     return { kind, value: social ? socialInput(social) : '' };
   }),
   communities: profile.communities.map((community) => community.name),
+  placeholders: [...profile.placeholders],
+});
+
+/**
+ * The editor's Reset: every part back to its placeholder, the Reddit avatar,
+ * the default song, and no banner, apps, games or tools. The look (theme
+ * and effects) stays as it is.
+ */
+export const resetDraft = (draft: ProfileDraft): ProfileDraft => ({
+  theme: draft.theme,
+  effects: draft.effects,
+  nitroEffect: draft.nitroEffect,
+  details: {
+    displayName: '',
+    status: '',
+    bio: '',
+    pronouns: '',
+    age: '',
+    gender: '',
+  },
+  avatar: '',
+  banner: '',
+  song: DEFAULT_SONG_ID,
+  items: [],
+  socials: SOCIAL_KINDS.map((kind) => ({ kind, value: '' })),
+  communities: [],
+  placeholders: [...PLACEHOLDER_SLOTS],
 });
 
 // ---------------------------------------------------------------- reading
@@ -199,6 +234,10 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
   const banner = text(value.banner);
   const socials = parseSocials(value.socials);
   const communities = strings(value.communities);
+  const marked = Array.isArray(value.placeholders) ? value.placeholders : [];
+  const placeholders = PLACEHOLDER_SLOTS.filter((slot) =>
+    marked.includes(slot)
+  );
   if (!Array.isArray(value.items) || value.items.length > MAX_LIST) return null;
   const items: DraftItem[] = [];
   for (const entry of value.items) {
@@ -226,6 +265,7 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
     items,
     socials,
     communities,
+    placeholders,
   };
 };
 
@@ -270,7 +310,10 @@ export const draftProblems = (
   current: Profile
 ): DraftProblem[] => {
   const problems: DraftProblem[] = [];
-  const details = detailsProblems(draft.details);
+  const details = detailsProblems(
+    draft.details,
+    draft.placeholders.includes('displayName')
+  );
   for (const field of DETAIL_FIELDS) {
     const message = details[field];
     if (message) {
@@ -461,7 +504,7 @@ export const applyDraft = (
   if (problem) throw new EditError(labelled(problem.label, problem.message));
   const { details } = draft;
   const banner = cleanUrl(draft.banner);
-  return {
+  const profile: Profile = {
     ...current,
     theme: draft.theme,
     effects: draft.effects,
@@ -478,7 +521,10 @@ export const applyDraft = (
     items: itemsFromDraft(draft, current, newId),
     socials: socialsFromDraft(draft, current, newId),
     communities: communitiesFromDraft(draft, current, newId),
+    placeholders: draft.placeholders,
   };
+  // A part that's been filled in no longer shows its sample.
+  return { ...profile, placeholders: keptPlaceholders(profile) };
 };
 
 // ---------------------------------------------------------------- preview
@@ -540,8 +586,9 @@ export const previewProfile = (
     nitroEffect: draft.nitroEffect,
     displayName:
       cleanText(details.displayName, LIMITS.name) ||
-      current.username ||
-      'Redditor',
+      (draft.placeholders.includes('displayName')
+        ? ''
+        : current.username || 'Redditor'),
     status: cleanText(details.status, LIMITS.status),
     bio: cleanText(details.bio, LIMITS.bio),
     pronouns: cleanText(details.pronouns, LIMITS.pronouns),
@@ -567,5 +614,6 @@ export const previewProfile = (
       return handle ? [{ id: `preview-${kind}`, kind, handle, url }] : [];
     }),
     communities: communities.slice(0, LIMITS.communities),
+    placeholders: draft.placeholders,
   };
 };

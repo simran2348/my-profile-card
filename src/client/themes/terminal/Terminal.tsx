@@ -303,6 +303,8 @@ const Front = ({ profile, card, user }: SideProps) => (
           {card.socials.visible.map((social) => (
             <button
               key={social.id}
+              disabled={social.placeholder}
+              data-placeholder={social.placeholder || undefined}
               className="te-social"
               aria-label={social.aria}
               title={social.aria}
@@ -337,6 +339,8 @@ const Front = ({ profile, card, user }: SideProps) => (
           {card.communities.items.map((entry) => (
             <button
               key={entry.id}
+              disabled={entry.placeholder}
+              data-placeholder={entry.placeholder || undefined}
               className="te-row te-mod k-community"
               onClick={() => card.activate(entry)}
             >
@@ -351,7 +355,7 @@ const Front = ({ profile, card, user }: SideProps) => (
               <span className="te-row-text">
                 <span className="te-row-name ellipsis">{entry.name}</span>
               </span>
-              <span className="te-cmd">cd ↵</span>
+              {!entry.placeholder && <span className="te-cmd">cd ↵</span>}
             </button>
           ))}
         </section>

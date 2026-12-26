@@ -312,6 +312,8 @@ const Communities = ({ card }: { card: CardState }) => (
       {card.communities.items.map((entry) => (
         <button
           key={entry.id}
+          disabled={entry.placeholder}
+          data-placeholder={entry.placeholder || undefined}
           className="nt-row nt-mod"
           onClick={() => card.activate(entry)}
         >
@@ -324,7 +326,9 @@ const Communities = ({ card }: { card: CardState }) => (
           <span className="nt-row-text">
             <span className="nt-row-name ellipsis">{entry.name}</span>
           </span>
-          <span className="nt-cta tint-community">{entry.cta}</span>
+          {!entry.placeholder && (
+            <span className="nt-cta tint-community">{entry.cta}</span>
+          )}
         </button>
       ))}
     </div>
@@ -417,6 +421,8 @@ const Front = ({
             {card.socials.visible.map((social) => (
               <button
                 key={social.id}
+                disabled={social.placeholder}
+                data-placeholder={social.placeholder || undefined}
                 className="nt-social"
                 aria-label={social.aria}
                 title={social.aria}

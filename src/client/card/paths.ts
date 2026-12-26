@@ -98,8 +98,13 @@ export const BRAND: Record<Exclude<SocialKind, 'website'>, Brand> = {
 
 /** Badge icons: a speech bubble, a birthday cake and a person. */
 export const FACT_ICON: Record<FactKind, string> = {
-  pronouns: 'M4 5h16v11H10l-5 4v-4H4zM8 10h8M8 13h5',
-  age: 'M12 3v4M6 11h12a2 2 0 0 1 2 2v7H4v-7a2 2 0 0 1 2-2zM4 16c2.7 1.3 5.3-1.3 8 0s5.3 1.3 8 0',
-  gender:
+  // A person: the usual profile icon.
+  pronouns:
     'M12 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-4.3 4-6.5 8-6.5s7 2.2 8 6.5',
+  age: 'M12 3v4M6 11h12a2 2 0 0 1 2 2v7H4v-7a2 2 0 0 1 2-2zM4 16c2.7 1.3 5.3-1.3 8 0s5.3 1.3 8 0',
+  // The inclusive gender symbol: a ring with arrows up both sides and a cross below.
+  gender:
+    'M12 9.5a3.8 3.8 0 1 0 0 7.6a3.8 3.8 0 1 0 0-7.6M12 17.1V23M9.4 20.3h5.2M14.7 10.8L20 5.5M16.5 5.5H20V9M9.3 10.8L4 5.5M4 9V5.5h3.5',
+  // A price tag.
+  placeholder: 'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01',
 };

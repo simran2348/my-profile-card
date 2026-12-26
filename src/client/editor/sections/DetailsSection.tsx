@@ -1,11 +1,12 @@
 import type { ProfileDraft } from '../../../shared/draft';
 import {
   LIMITS,
+  PLACEHOLDER_TEXT,
   type DetailsInput,
   type Problems,
 } from '../../../shared/profile';
 import { Icon } from '../../card/icons';
-import { SectionHead, TextField } from '../controls';
+import { InfoNote, SectionHead, TextField } from '../controls';
 import { GLYPHS } from '../glyphs';
 
 type Props = {
@@ -25,16 +26,33 @@ const stepAge = (typed: string, by: number): string => {
 
 export const DetailsSection = ({ draft, problems, change }: Props) => {
   const { details } = draft;
+  const waiting = (slot: 'displayName' | 'status' | 'bio' | 'tags') =>
+    draft.placeholders.includes(slot);
+  const anyWaiting =
+    waiting('displayName') ||
+    waiting('status') ||
+    waiting('bio') ||
+    waiting('tags');
   return (
     <section className="ed-section" aria-label="User details">
       <SectionHead
         title="All about you"
         aside="This is the top of your card, so make it sound like you."
       />
+      {anyWaiting && (
+        <InfoNote>
+          Boxes showing a [placeholder] are still samples: your card shows that
+          text until you fill them in. Once you’ve typed in one, leaving it
+          empty hides it from your card.
+        </InfoNote>
+      )}
       <TextField
         label="Display name"
         value={details.displayName}
         max={LIMITS.name}
+        placeholder={
+          waiting('displayName') ? PLACEHOLDER_TEXT.displayName : undefined
+        }
         problem={problems.displayName}
         onChange={(displayName) => change({ displayName })}
       />
@@ -42,7 +60,9 @@ export const DetailsSection = ({ draft, problems, change }: Props) => {
         label="Status"
         value={details.status}
         max={LIMITS.status}
-        placeholder="Building a new game"
+        placeholder={
+          waiting('status') ? PLACEHOLDER_TEXT.status : 'Building a new game'
+        }
         hint="A short line under your name. Leave it empty to hide it."
         problem={problems.status}
         onChange={(status) => change({ status })}
@@ -52,12 +72,21 @@ export const DetailsSection = ({ draft, problems, change }: Props) => {
         value={details.bio}
         max={LIMITS.bio}
         multiline
-        placeholder="I make cozy games and tiny tools for Reddit."
+        placeholder={
+          waiting('bio')
+            ? PLACEHOLDER_TEXT.bio
+            : 'I make cozy games and tiny tools for Reddit.'
+        }
         problem={problems.bio}
         onChange={(bio) => change({ bio })}
       />
       <p className="ed-subhead">
-        Badges <span>all optional: leave one empty to hide it</span>
+        Badges{' '}
+        <span>
+          {waiting('tags')
+            ? `your card shows a ${PLACEHOLDER_TEXT.tags} badge until you fill one in`
+            : 'all optional: leave one empty to hide it'}
+        </span>
       </p>
       <TextField
         label="Pronouns"

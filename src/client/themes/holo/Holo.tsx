@@ -276,6 +276,8 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
           {card.socials.visible.map((social) => (
             <button
               key={social.id}
+              disabled={social.placeholder}
+              data-placeholder={social.placeholder || undefined}
               className="ho-social"
               aria-label={social.aria}
               title={social.aria}
@@ -308,6 +310,8 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
           {card.communities.items.map((entry) => (
             <button
               key={entry.id}
+              disabled={entry.placeholder}
+              data-placeholder={entry.placeholder || undefined}
               className="ho-move ho-mod"
               onClick={() => card.activate(entry)}
             >
@@ -320,7 +324,9 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
               <span className="ho-move-text">
                 <span className="ho-move-name ellipsis">{entry.name}</span>
               </span>
-              <span className="ho-move-kind">VISIT</span>
+              {!entry.placeholder && (
+                <span className="ho-move-kind">VISIT</span>
+              )}
             </button>
           ))}
         </section>

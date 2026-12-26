@@ -42,6 +42,41 @@ body,
     sans-serif;
   color: #c9cbd6;
 }
+.app-loading {
+  flex-direction: column;
+  gap: 14px;
+  color: #f6f3ff;
+  font-weight: 700;
+}
+.app-dots {
+  display: flex;
+  gap: 8px;
+}
+.app-dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ff5fa2;
+  animation: app-bounce 0.9s ease-in-out infinite;
+}
+.app-dots i:nth-child(2) {
+  background: #ffd166;
+  animation-delay: 0.15s;
+}
+.app-dots i:nth-child(3) {
+  background: #4de3b5;
+  animation-delay: 0.3s;
+}
+@keyframes app-bounce {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-dots i {
+    animation: none;
+  }
+}
 
 /* Only the card's owner sees this. It sits outside the scaled board so it
    keeps the same size on every screen. */

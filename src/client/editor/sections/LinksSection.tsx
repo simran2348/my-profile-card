@@ -5,7 +5,7 @@ import {
   type SocialKind,
 } from '../../../shared/profile';
 import { Icon, SocialIcon } from '../../card/icons';
-import { Problem, SectionHead } from '../controls';
+import { InfoNote, Problem, SectionHead } from '../controls';
 import { GLYPHS } from '../glyphs';
 import { ShowAllProblems } from '../showAll';
 import { useContext, useState } from 'react';
@@ -97,6 +97,12 @@ export const LinksSection = ({ draft, change }: Props) => (
       title="Where to find you"
       aside="A username or a link for each. Empty ones stay off your card."
     />
+    {draft.placeholders.includes('socials') && (
+      <InfoNote>
+        Until you add one, your card shows sample Discord, Instagram and GitHub
+        links with dotted borders. Nothing happens when they’re tapped.
+      </InfoNote>
+    )}
     <div className="ed-links">
       {draft.socials.map(({ kind, value }) => (
         <LinkRow

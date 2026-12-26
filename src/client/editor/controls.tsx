@@ -26,6 +26,14 @@ const limit = (value: string, max: number | undefined) => {
     : { value, cut: false };
 };
 
+/** A dashed blue note: how something on the card works. */
+export const InfoNote = ({ children }: { children: ReactNode }) => (
+  <p className="ed-info">
+    <Icon d={GLYPHS.info} size={16} width={2.4} />
+    <span>{children}</span>
+  </p>
+);
+
 export const Problem = ({ text }: { text: string }) => (
   <p className="ed-problem" role="alert">
     <Icon d={GLYPHS.warn} size={14} width={2.4} />
@@ -41,7 +49,7 @@ type TextFieldProps = {
   max?: number;
   /** Whether to show the "12/48" count; off for tiny boxes like age. */
   counted?: boolean;
-  placeholder?: string;
+  placeholder?: string | undefined;
   hint?: ReactNode;
   problem?: string | undefined;
   multiline?: boolean;

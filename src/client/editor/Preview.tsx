@@ -5,7 +5,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import type { Profile } from '../../shared/profile';
+import { withPlaceholderText, type Profile } from '../../shared/profile';
 import { Icon } from '../card/icons';
 import { PATHS } from '../card/paths';
 import type { Theme } from '../prepare';
@@ -163,6 +163,8 @@ export const Preview = ({
 }: PreviewProps) => {
   const { ref, w, h } = useSize();
   const wide = useWide();
+  // Parts still waiting to be filled in show their sample text.
+  const shown = withPlaceholderText(profile);
   const [phone] = useState(phoneRoom);
   // Wide desktop cards always stack, the front above the back.
   const stack = device === 'desktop';
@@ -185,7 +187,7 @@ export const Preview = ({
           <Board at={board}>
             <Theme
               key="front"
-              profile={profile}
+              profile={shown}
               mobile={board.mobile}
               control={{ side: 'front', onFlip: noop }}
             />
@@ -197,7 +199,7 @@ export const Preview = ({
             <Board at={board}>
               <Theme
                 key="back"
-                profile={profile}
+                profile={shown}
                 mobile={board.mobile}
                 control={{ side: 'back', onFlip: noop }}
               />
@@ -216,7 +218,7 @@ export const Preview = ({
       <Board at={board}>
         <Theme
           key="single"
-          profile={profile}
+          profile={shown}
           mobile={board.mobile}
           control={{ side: canFlip ? side : 'front', onFlip: noop, focus }}
         />

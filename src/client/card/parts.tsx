@@ -159,7 +159,8 @@ export const Facts = ({
         <span
           key={fact.kind}
           className={`fact-${fact.kind}`}
-          title={`${fact.title}: ${fact.value}`}
+          title={fact.value ? `${fact.title}: ${fact.value}` : fact.label}
+          data-placeholder={fact.kind === 'placeholder' || undefined}
         >
           {icon ? (
             icon(fact.kind)

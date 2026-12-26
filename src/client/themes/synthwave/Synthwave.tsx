@@ -253,6 +253,8 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
           {card.socials.visible.map((social) => (
             <button
               key={social.id}
+              disabled={social.placeholder}
+              data-placeholder={social.placeholder || undefined}
               className="sw-social"
               aria-label={social.aria}
               title={social.aria}
@@ -285,6 +287,8 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
           {card.communities.items.map((entry) => (
             <button
               key={entry.id}
+              disabled={entry.placeholder}
+              data-placeholder={entry.placeholder || undefined}
               className="sw-row sw-mod k-community"
               onClick={() => card.activate(entry)}
             >
@@ -299,7 +303,9 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
               <span className="sw-row-text">
                 <span className="sw-row-name ellipsis">{entry.name}</span>
               </span>
-              <span className="sw-row-cta">VISIT ›</span>
+              {!entry.placeholder && (
+                <span className="sw-row-cta">VISIT ›</span>
+              )}
             </button>
           ))}
         </section>

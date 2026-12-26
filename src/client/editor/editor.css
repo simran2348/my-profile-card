@@ -357,6 +357,40 @@
   transform: rotate(-2deg) translateY(-1px);
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
 }
+/* Reset sits at the end of the tabs: red, with a shine running across it. */
+.ed-tab.ed-reset {
+  overflow: hidden;
+  background: linear-gradient(135deg, #ff6b78, #e3253f 55%, #b8152d);
+  color: #ffffff;
+  box-shadow:
+    0 3px 0 #8f1022,
+    0 0 16px rgba(255, 70, 92, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.ed-tab.ed-reset:hover {
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+.ed-tab.ed-reset::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.6) 48%,
+    transparent 66%
+  );
+  transform: translateX(-120%);
+  animation: ed-shine 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes ed-shine {
+  55%,
+  100% {
+    transform: translateX(120%);
+  }
+}
 .ed-tab-dot {
   position: absolute;
   top: -2px;

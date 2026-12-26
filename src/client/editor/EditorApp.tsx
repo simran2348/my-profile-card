@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
   draftProblems,
   previewProfile,
+  resetDraft,
   toDraft,
   type DraftArea,
   type DraftItem,
@@ -12,7 +13,9 @@ import {
 import {
   initialOf,
   labelled,
+  withPlaceholderText,
   type DetailsInput,
+  type PlaceholderSlot,
   type Problems,
   type Profile,
   type SocialKind,
@@ -40,6 +43,37 @@ import { StuffSection } from './sections/StuffSection';
 import { ShowAllProblems } from './showAll';
 
 type SectionId = 'look' | 'you' | 'pics' | 'song' | 'stuff' | 'links' | 'mods';
+
+/** The placeholder each details box fills in. */
+const DETAIL_SLOT: Record<keyof DetailsInput, PlaceholderSlot> = {
+  displayName: 'displayName',
+  status: 'status',
+  bio: 'bio',
+  pronouns: 'tags',
+  age: 'tags',
+  gender: 'tags',
+};
+const DETAIL_KEYS: ReadonlyArray<keyof DetailsInput> = [
+  'displayName',
+  'status',
+  'bio',
+  'pronouns',
+  'age',
+  'gender',
+];
+
+/**
+ * The placeholders left once `slots` are edited: a part the owner has
+ * typed in is theirs, so emptying it hides it instead of bringing the
+ * sample back.
+ */
+const without = (
+  placeholders: PlaceholderSlot[],
+  slots: readonly PlaceholderSlot[]
+): PlaceholderSlot[] =>
+  placeholders.some((slot) => slots.includes(slot))
+    ? placeholders.filter((slot) => !slots.includes(slot))
+    : placeholders;
 
 const SECTIONS: ReadonlyArray<{
   id: SectionId;
@@ -104,6 +138,7 @@ const Studio = ({ start }: { start: Profile }) => {
   const [status, setStatus] = useState<Status>('idle');
   const [alert, setAlert] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [redditAvatar, setRedditAvatar] = useState<string | null>(null);
   const [icons, setIcons] = useState<ReadonlyMap<string, string>>(
@@ -170,19 +205,40 @@ const Studio = ({ start }: { start: Profile }) => {
 
   const change = (update: Partial<ProfileDraft>) =>
     setDraft((now) => ({ ...now, ...update }));
-  const changeDetails = (update: Partial<DetailsInput>) =>
-    setDraft((now) => ({ ...now, details: { ...now.details, ...update } }));
+  const changeDetails = (update: Partial<DetailsInput>) => {
+    const slots = DETAIL_KEYS.filter((key) => key in update).map(
+      (key) => DETAIL_SLOT[key]
+    );
+    setDraft((now) => ({
+      ...now,
+      details: { ...now.details, ...update },
+      placeholders: without(now.placeholders, slots),
+    }));
+  };
   const setItems = (update: (items: DraftItem[]) => DraftItem[]) =>
     setDraft((now) => ({ ...now, items: update(now.items) }));
   const setCommunities = (update: (names: string[]) => string[]) =>
-    setDraft((now) => ({ ...now, communities: update(now.communities) }));
+    setDraft((now) => ({
+      ...now,
+      communities: update(now.communities),
+      placeholders: without(now.placeholders, ['communities']),
+    }));
   const changeSocial = (kind: SocialKind, value: string) =>
     setDraft((now) => ({
       ...now,
       socials: now.socials.map((link) =>
         link.kind === kind ? { kind, value } : link
       ),
+      placeholders: without(now.placeholders, ['socials']),
     }));
+  /** Everything back to the placeholders; the look stays. Not saved yet. */
+  const reset = () => {
+    setConfirmReset(false);
+    setDraft((now) => resetDraft(now));
+    setEditing(null);
+    setAlert(null);
+    setShowAll(false);
+  };
   const changeLook = (update: Partial<ProfileDraft>) => {
     // Keep showing the current theme until a newly picked one has loaded.
     if (update.theme && themes[draft.theme]) setShown(draft.theme);
@@ -300,7 +356,7 @@ const Studio = ({ start }: { start: Profile }) => {
   const badItems = new Set(
     problems.flatMap((problem) => (problem.itemId ? [problem.itemId] : []))
   );
-  const initial = initialOf(draft.details.displayName);
+  const initial = initialOf(withPlaceholderText(preview).displayName);
 
   return (
     <ShowAllProblems.Provider value={showAll}>
@@ -394,6 +450,14 @@ const Studio = ({ start }: { start: Profile }) => {
                 )}
               </button>
             ))}
+            <button
+              type="button"
+              className="ed-tab ed-reset"
+              onClick={() => setConfirmReset(true)}
+            >
+              <Icon d={GLYPHS.reset} size={16} width={2.4} />
+              <span>Reset</span>
+            </button>
           </nav>
 
           <main className={`ed-body tone-${section}`}>
@@ -458,42 +522,75 @@ const Studio = ({ start }: { start: Profile }) => {
         </div>
 
         {confirmClose && (
-          <div className="ed-dialog-back" role="presentation">
-            <div
-              className="ed-dialog"
-              role="alertdialog"
-              aria-modal
-              aria-labelledby="toss-title"
-            >
-              <span className="ed-dialog-art" aria-hidden>
-                <Icon d={GLYPHS.trash} size={26} width={2.2} />
-              </span>
-              <h2 id="toss-title">Toss your changes?</h2>
-              <p>You haven’t saved them yet. Closing now throws them away.</p>
-              <div className="ed-dialog-row">
-                <button
-                  type="button"
-                  className="ed-btn is-primary"
-                  onClick={() => setConfirmClose(false)}
-                  autoFocus
-                >
-                  Keep editing
-                </button>
-                <button
-                  type="button"
-                  className="ed-btn is-danger"
-                  onClick={toss}
-                >
-                  Toss them
-                </button>
-              </div>
-            </div>
-          </div>
+          <Confirm
+            icon={GLYPHS.trash}
+            title="Toss your changes?"
+            text="You haven’t saved them yet. Closing now throws them away."
+            act="Toss them"
+            onKeep={() => setConfirmClose(false)}
+            onAct={toss}
+          />
+        )}
+        {confirmReset && (
+          <Confirm
+            icon={GLYPHS.reset}
+            title="Start over?"
+            text="Your details, pictures, apps, games, tools, links and communities go back to placeholders, and the song to Neo Synthwave. Your theme stays. Nothing changes on your card until you save."
+            act="Reset it all"
+            onKeep={() => setConfirmReset(false)}
+            onAct={reset}
+          />
         )}
       </div>
     </ShowAllProblems.Provider>
   );
 };
+
+/** Asks before something that can't be undone; keeping on is the default. */
+const Confirm = ({
+  icon,
+  title,
+  text,
+  act,
+  onKeep,
+  onAct,
+}: {
+  icon: string;
+  title: string;
+  text: string;
+  act: string;
+  onKeep: () => void;
+  onAct: (event: MouseEvent<HTMLButtonElement>) => void;
+}) => (
+  <div className="ed-dialog-back" role="presentation">
+    <div
+      className="ed-dialog"
+      role="alertdialog"
+      aria-modal
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-text"
+    >
+      <span className="ed-dialog-art" aria-hidden>
+        <Icon d={icon} size={26} width={2.2} />
+      </span>
+      <h2 id="confirm-title">{title}</h2>
+      <p id="confirm-text">{text}</p>
+      <div className="ed-dialog-row">
+        <button
+          type="button"
+          className="ed-btn is-primary"
+          onClick={onKeep}
+          autoFocus
+        >
+          Keep editing
+        </button>
+        <button type="button" className="ed-btn is-danger" onClick={onAct}>
+          {act}
+        </button>
+      </div>
+    </div>
+  </div>
+);
 
 type Load =
   | { status: 'loading' }

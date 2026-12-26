@@ -6,6 +6,7 @@ import {
   draftProblems,
   parseDraft,
   previewProfile,
+  resetDraft,
   toDraft,
   type DraftItem,
   type ProfileDraft,
@@ -13,6 +14,7 @@ import {
 import { SONGS } from './library.ts';
 import {
   EditError,
+  PLACEHOLDER_SLOTS,
   SOCIAL_KINDS,
   parseProfile,
   sampleProfile,
@@ -26,13 +28,15 @@ const counter = () => {
   return () => `id-${++next}`;
 };
 
-/** A card with nothing in its lists. */
+/** A card its owner has already filled in, with nothing in its lists. */
 const blank = (): Profile => ({
   ...sampleProfile('tester', ''),
+  displayName: 'tester',
   items: [],
   socials: [],
   communities: [],
   song: null,
+  placeholders: [],
 });
 
 const item = (overrides: Partial<DraftItem> = {}): DraftItem => ({
@@ -401,5 +405,88 @@ void test('the preview shows a draft as it is typed, without refusing anything',
   assert.deepEqual(
     parseProfile(JSON.parse(JSON.stringify(shown))).items[0]?.name,
     'New tool'
+  );
+});
+
+void test('a new card saves with its placeholders until each part is filled in', () => {
+  const profile = sampleProfile('sam', '');
+  const draft = toDraft(profile);
+  // An empty display name is fine while it still shows its placeholder.
+  assert.deepEqual(draftProblems(draft, profile), []);
+  const saved = applyDraft(
+    profile,
+    {
+      ...draft,
+      details: { ...draft.details, status: 'Shipping things' },
+      socials: links({ github: 'octo' }),
+      placeholders: draft.placeholders.filter(
+        (slot) => slot !== 'status' && slot !== 'socials'
+      ),
+    },
+    counter()
+  );
+  assert.equal(saved.status, 'Shipping things');
+  assert.deepEqual(saved.placeholders, [
+    'displayName',
+    'tags',
+    'bio',
+    'communities',
+  ]);
+  // A slot that's been filled in is dropped even if the draft still marks it.
+  const filled = applyDraft(
+    profile,
+    { ...draft, details: { ...draft.details, bio: 'Hi there' } },
+    counter()
+  );
+  assert.ok(!filled.placeholders.includes('bio'));
+  // Once the name's placeholder is gone, the name can't be left empty.
+  assert.deepEqual(
+    draftProblems(
+      { ...draft, placeholders: draft.placeholders.slice(1) },
+      profile
+    ).map((problem) => problem.field),
+    ['displayName']
+  );
+});
+
+void test('the preview keeps a placeholder name empty, for the card to fill', () => {
+  const profile = sampleProfile('sam', '');
+  const shown = previewProfile(profile, toDraft(profile), {
+    redditAvatar: '',
+    icons: new Map(),
+  });
+  assert.equal(shown.displayName, '');
+  assert.deepEqual(shown.placeholders, [...PLACEHOLDER_SLOTS]);
+});
+
+void test('Reset puts every part back to its placeholder but keeps the look', () => {
+  const profile = { ...blank(), theme: 'holo' as const, effects: false };
+  const draft = edit(profile, {
+    details: { ...toDraft(profile).details, status: 'Hello', age: '30' },
+    items: [item()],
+    socials: links({ github: 'octo' }),
+    communities: ['devvit'],
+    banner: 'https://i.redd.it/banner.png',
+  });
+  const reset = resetDraft(draft);
+  assert.equal(reset.theme, 'holo');
+  assert.equal(reset.effects, false);
+  assert.deepEqual(reset.placeholders, [...PLACEHOLDER_SLOTS]);
+  assert.equal(reset.song, 'neo-synthwave');
+  assert.deepEqual(
+    [reset.items, reset.communities, reset.avatar, reset.banner],
+    [[], [], '', '']
+  );
+  assert.ok(Object.values(reset.details).every((value) => value === ''));
+  assert.ok(reset.socials.every((link) => link.value === ''));
+  assert.deepEqual(draftProblems(reset, profile), []);
+});
+
+void test('a Reddit avatar opens in the editor as "use my Reddit avatar"', () => {
+  const snoo = 'https://i.redd.it/snoovatar/avatars/me.png';
+  assert.equal(toDraft(sampleProfile('sam', snoo)).avatar, '');
+  assert.equal(
+    toDraft(sampleProfile('sam', 'https://i.redd.it/upload.png')).avatar,
+    'https://i.redd.it/upload.png'
   );
 });

@@ -20,7 +20,11 @@ import {
   Snoo,
   Tags,
 } from '../../card/parts';
-import { isRedditAvatar, type Profile } from '../../../shared/profile';
+import {
+  initialOf,
+  isRedditAvatar,
+  type Profile,
+} from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
 import {
   profileFacts,
@@ -243,6 +247,8 @@ const Front = ({ profile, card, seal }: SideProps) => (
         {card.socials.visible.map((social) => (
           <button
             key={social.id}
+            disabled={social.placeholder}
+            data-placeholder={social.placeholder || undefined}
             className="sk-social"
             aria-label={social.aria}
             title={social.aria}
@@ -275,6 +281,8 @@ const Front = ({ profile, card, seal }: SideProps) => (
         {card.communities.items.map((entry) => (
           <button
             key={entry.id}
+            disabled={entry.placeholder}
+            data-placeholder={entry.placeholder || undefined}
             className="sk-row sk-mod k-community"
             onClick={() => card.activate(entry)}
           >
@@ -289,7 +297,9 @@ const Front = ({ profile, card, seal }: SideProps) => (
             <span className="sk-row-text">
               <span className="sk-row-name ellipsis">{entry.name}</span>
             </span>
-            <span className="sk-row-cta">{entry.cta}</span>
+            {!entry.placeholder && (
+              <span className="sk-row-cta">{entry.cta}</span>
+            )}
           </button>
         ))}
       </section>
@@ -324,7 +334,7 @@ const Back = ({ profile, card, seal }: SideProps) => (
 
 export const Sakura = ({ profile, mobile, control }: ThemeProps) => {
   const card = useCard(profile, { pageSize: 4, control });
-  const seal = profile.displayName.slice(0, 1).toUpperCase();
+  const seal = initialOf(profile.displayName);
 
   return (
     <div className={`card-board sk${mobile ? ' is-mobile' : ''}`}>

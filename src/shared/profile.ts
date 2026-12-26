@@ -1,4 +1,4 @@
-import { songByFile, themeSong } from './library.ts';
+import { songByFile, songById } from './library.ts';
 
 // The profile card's data model, shared by the server (which stores and edits
 // it) and the client (which renders it). Everything that arrives as JSON goes
@@ -126,7 +126,38 @@ export type Profile = {
   items: Item[];
   socials: Social[];
   communities: Community[];
+  /** Parts still showing a sample because the owner hasn't filled them in. */
+  placeholders: PlaceholderSlot[];
 };
+
+/**
+ * The parts of a card that show a sample until the owner fills them in: a
+ * new card starts with all of them, and so does the editor's Reset.
+ */
+export const PLACEHOLDER_SLOTS = [
+  'displayName',
+  'status',
+  'tags',
+  'bio',
+  'socials',
+  'communities',
+] as const;
+export type PlaceholderSlot = (typeof PLACEHOLDER_SLOTS)[number];
+
+/** What the card shows in a slot meanwhile. */
+export const PLACEHOLDER_TEXT = {
+  displayName: '[Display Name]',
+  status: '[Status]',
+  tags: '[User Tags]',
+  bio: '[About Text]',
+  community: '[My Community]',
+} as const;
+
+/** The sample socials: dotted, and a tap does nothing. */
+export const PLACEHOLDER_SOCIALS = ['discord', 'instagram', 'github'] as const;
+
+/** The song a new card starts with. */
+export const DEFAULT_SONG_ID = 'neo-synthwave';
 
 export type ProfileResponse = {
   profile: Profile;
@@ -281,10 +312,13 @@ export const applyCommunityLookups = (
 
 /**
  * What an avatar shows with no picture: the display name's first character,
- * capitalized. An emoji counts as one character and isn't cut in half.
+ * capitalized. Spaces and punctuation are skipped, so "[Display Name]" gives
+ * "D". An emoji counts as one character and isn't cut in half.
  */
 export const initialOf = (name: string): string =>
-  (Array.from(name.trim())[0] ?? '?').toUpperCase();
+  (
+    Array.from(name).find((char) => !/[\s\p{P}]/u.test(char)) ?? '?'
+  ).toUpperCase();
 
 export const isRedditAvatar = (src: string): boolean =>
   /^https:\/\/(i|preview)\.redd\.it\/snoovatar\//.test(src);
@@ -539,18 +573,28 @@ const parseList = <T>(
   return list;
 };
 
+/** Each known slot once, in the usual order; anything else is dropped. */
+const parsePlaceholders = (value: unknown): PlaceholderSlot[] =>
+  Array.isArray(value)
+    ? PLACEHOLDER_SLOTS.filter((slot) => value.includes(slot))
+    : [];
+
 /** Reads a stored or received profile. Missing or bad fields fall back. */
 export const parseProfile = (value: unknown): Profile => {
   const source = isRecord(value) ? value : {};
   const username = cleanText(source.username, 40).replace(/^u\//, '');
+  const placeholders = parsePlaceholders(source.placeholders);
+  // A display name still waiting to be filled in stays empty.
+  const nameFallback = placeholders.includes('displayName')
+    ? ''
+    : username || 'Redditor';
   return {
     theme: isOneOf(THEME_IDS, source.theme) ? source.theme : 'nitro',
     effects: typeof source.effects === 'boolean' ? source.effects : true,
     nitroEffect: isOneOf(NITRO_EFFECTS, source.nitroEffect)
       ? source.nitroEffect
       : 'starfall',
-    displayName:
-      cleanText(source.displayName, LIMITS.name) || username || 'Redditor',
+    displayName: cleanText(source.displayName, LIMITS.name) || nameFallback,
     username,
     status: cleanText(source.status, LIMITS.status),
     bio: cleanText(source.bio, LIMITS.bio),
@@ -567,8 +611,51 @@ export const parseProfile = (value: unknown): Profile => {
       parseCommunity,
       LIMITS.communities
     ),
+    placeholders,
   };
 };
+
+/** Whether a slot shows its sample: it's still marked, and still empty. */
+export const showsPlaceholder = (
+  profile: Profile,
+  slot: PlaceholderSlot
+): boolean => {
+  if (!profile.placeholders.includes(slot)) return false;
+  switch (slot) {
+    case 'displayName':
+      return !profile.displayName;
+    case 'status':
+      return !profile.status;
+    case 'bio':
+      return !profile.bio;
+    case 'tags':
+      return !profile.pronouns && profile.age === null && !profile.gender;
+    case 'socials':
+      return profile.socials.length === 0;
+    case 'communities':
+      return profile.communities.length === 0;
+  }
+};
+
+/** The marked slots that are still empty; one that's been filled in is dropped. */
+export const keptPlaceholders = (profile: Profile): PlaceholderSlot[] =>
+  PLACEHOLDER_SLOTS.filter((slot) => showsPlaceholder(profile, slot));
+
+/**
+ * The card as it's shown: a name, status or bio still waiting to be filled
+ * in shows its sample text. The sample tags, socials and community are
+ * drawn by the card itself.
+ */
+export const withPlaceholderText = (profile: Profile): Profile => ({
+  ...profile,
+  displayName: showsPlaceholder(profile, 'displayName')
+    ? PLACEHOLDER_TEXT.displayName
+    : profile.displayName,
+  status: showsPlaceholder(profile, 'status')
+    ? PLACEHOLDER_TEXT.status
+    : profile.status,
+  bio: showsPlaceholder(profile, 'bio') ? PLACEHOLDER_TEXT.bio : profile.bio,
+});
 
 // ---------------------------------------------------------------- checks
 
@@ -603,12 +690,15 @@ export type DetailsInput = Record<keyof typeof DETAIL_LABELS, string>;
  * rather than cut short, so nothing is lost without the owner knowing.
  */
 export const detailsProblems = (
-  input: DetailsInput
+  input: DetailsInput,
+  /** The name may be left empty: the card shows its placeholder. */
+  nameOptional = false
 ): Problems<keyof DetailsInput> => {
   const problems: Problems<keyof DetailsInput> = {};
   const name = tooLong(input.displayName, LIMITS.name);
-  if (!squash(input.displayName)) problems.displayName = 'Can’t be empty.';
-  else if (name) problems.displayName = name;
+  if (!squash(input.displayName)) {
+    if (!nameOptional) problems.displayName = 'Can’t be empty.';
+  } else if (name) problems.displayName = name;
   for (const key of ['status', 'bio', 'pronouns', 'gender'] as const) {
     const problem = tooLong(input[key], LIMITS[key]);
     if (problem) problems[key] = problem;
@@ -658,155 +748,31 @@ export const itemProblems = (
 
 // ---------------------------------------------------------------- defaults
 
-/** A theme's suggested song from the library, as the card stores it. */
-export const songFor = (theme: ThemeId): Song | null => {
-  const pick = themeSong(theme);
+/** A new card's post title: one line, trimmed. Empty when nothing usable. */
+export const cleanPostTitle = (value: unknown): string =>
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+
+/** The default song, as the card stores it. */
+export const defaultSong = (): Song | null => {
+  const pick = songById(DEFAULT_SONG_ID);
   return pick
     ? { title: pick.title, artist: pick.artist, src: pick.file }
     : null;
 };
 
-/** A new card's post title: one line, trimmed. Empty when nothing usable. */
-export const cleanPostTitle = (value: unknown): string =>
-  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
-
-/** What a brand-new card shows, so every theme looks complete until edited. */
+/**
+ * What a brand-new card shows: the owner's Reddit avatar, the default song,
+ * and a placeholder in every other part until it's filled in. There are no
+ * apps, games or tools, so it has no back yet.
+ */
 export const sampleProfile = (username: string, avatar: string): Profile =>
   parseProfile({
     theme: 'nitro',
-    displayName: username || 'Redditor',
+    displayName: '',
     username,
     avatar,
-    status: 'Building my profile card',
-    bio: 'I build apps and games on Reddit. Tap anything below to take a look.',
-    song: songFor('nitro'),
-    items: [
-      {
-        id: 's-app-1',
-        kind: 'app',
-        name: 'My Profile Card',
-        desc: 'The card you’re looking at: an animated Reddit profile, built with Devvit.',
-        tags: ['Devvit', 'React'],
-        url: 'https://developers.reddit.com/',
-      },
-      {
-        id: 's-app-2',
-        kind: 'app',
-        name: 'Sample app',
-        desc: 'Describe what your app does in a sentence or two.',
-        tags: ['Sample'],
-      },
-      {
-        id: 's-app-3',
-        kind: 'app',
-        name: 'Another app',
-        desc: 'Replace these samples from the Edit button.',
-        tags: ['Sample'],
-      },
-      {
-        id: 's-app-4',
-        kind: 'app',
-        name: 'One more app',
-        desc: 'Lists page through three at a time.',
-        tags: ['Sample'],
-      },
-      {
-        id: 's-game-1',
-        kind: 'game',
-        name: 'Sample puzzle',
-        desc: 'A short pitch for your game.',
-        tags: ['Puzzle'],
-      },
-      {
-        id: 's-game-2',
-        kind: 'game',
-        name: 'Sample racer',
-        desc: 'Add a preview picture to show it here.',
-        tags: ['Racing'],
-      },
-      {
-        id: 's-game-3',
-        kind: 'game',
-        name: 'Sample quiz',
-        desc: 'Play links can point to a Reddit post.',
-        tags: ['Trivia'],
-      },
-      {
-        id: 's-game-4',
-        kind: 'game',
-        name: 'Sample idle',
-        desc: 'A short pitch for your game.',
-        tags: ['Idle'],
-      },
-      {
-        id: 's-game-5',
-        kind: 'game',
-        name: 'Sample arcade',
-        desc: 'A short pitch for your game.',
-        tags: ['Arcade'],
-      },
-      {
-        id: 's-tool-1',
-        kind: 'tool',
-        name: 'Sample tool',
-        desc: 'Something you made that helps people work.',
-        tags: ['Sample'],
-      },
-      {
-        id: 's-tool-2',
-        kind: 'tool',
-        name: 'Another tool',
-        desc: 'Something you made that helps people work.',
-        tags: ['Sample'],
-      },
-      {
-        id: 's-tool-3',
-        kind: 'tool',
-        name: 'One more tool',
-        desc: 'Something you made that helps people work.',
-        tags: ['Sample'],
-      },
-    ],
-    socials: [
-      {
-        id: 's-soc-1',
-        kind: 'github',
-        handle: 'github',
-        url: 'https://github.com/',
-      },
-      { id: 's-soc-2', kind: 'x', handle: 'username', url: 'https://x.com/' },
-      {
-        id: 's-soc-3',
-        kind: 'youtube',
-        handle: 'channel',
-        url: 'https://www.youtube.com/',
-      },
-      { id: 's-soc-4', kind: 'discord', handle: 'username', url: '' },
-      {
-        id: 's-soc-5',
-        kind: 'instagram',
-        handle: 'username',
-        url: 'https://www.instagram.com/',
-      },
-      {
-        id: 's-soc-6',
-        kind: 'twitch',
-        handle: 'username',
-        url: 'https://www.twitch.tv/',
-      },
-      {
-        id: 's-soc-7',
-        kind: 'website',
-        handle: 'reddit.com',
-        url: 'https://www.reddit.com/',
-      },
-    ],
-    communities: [
-      { id: 's-sub-1', name: 'Devvit', desc: 'Building on Reddit' },
-      { id: 's-sub-2', name: 'gamedev', desc: 'Game development' },
-      { id: 's-sub-3', name: 'webdev', desc: 'Web development' },
-      { id: 's-sub-4', name: 'reactjs', desc: 'React' },
-    ],
+    song: defaultSong(),
+    placeholders: [...PLACEHOLDER_SLOTS],
   });
 
 // ---------------------------------------------------------------- responses

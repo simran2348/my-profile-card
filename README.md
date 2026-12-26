@@ -6,7 +6,7 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
 
 ## Using it
 
-1. In the subreddit, open the subreddit menu and choose **Create a profile card**. Any member can do this. A form asks for a **Title for your profile card** (required, up to 300 characters); tap **Create**. The card is posted from your own account with that title and starts with sample content.
+1. In the subreddit, open the subreddit menu and choose **Create a profile card**. Any member can do this. A form asks for a **Title for your profile card** (required, up to 300 characters); tap **Create**. The card is posted from your own account with that title. It starts with your Reddit avatar, the Neo Synthwave song, and placeholders everywhere else: [Display Name], [Status], a [User Tags] badge, [About Text], dotted Discord, Instagram and GitHub links, and [My Community]. The sample links and community can't be tapped. There are no apps, games or tools yet, so the card has no back.
 2. On the post, tap **Edit** (top right). Only the person who created the card sees it. It opens **Card studio**, the card's editor, full screen.
 3. Change anything in its tabs:
    - **Vibe:** the theme, background effects and Nitro's sparkle style. This tab shows the card's front and back side by side.
@@ -15,6 +15,8 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
    - **Song**, **Stuff** (apps, games and tools), **Links** (socials) and **Mod of** (the communities you moderate). Communities and tags can be typed or pasted as a list, separated by commas.
 
    The preview at the top (on the left on wide screens) shows your card as you type, with a switch between the phone and desktop layouts. Every text box stops at its limit and shows a character count.
+
+   A placeholder stays on the card until you type in its part. After that, leaving the part empty hides it. **Reset**, the red tab at the end of the tab row, puts every part back to its placeholder after asking. It also sets the avatar back to your Reddit avatar and the song to Neo Synthwave, and removes the banner, apps, games and tools. The theme stays, and nothing changes on the post until you save.
 
 4. Tap **Save**. If something needs fixing, the studio jumps to it and marks it. Once saved, the studio closes and the post shows your new card. Closing without saving asks before throwing your changes away.
 
@@ -44,7 +46,7 @@ Banners and previews are pictures only: PNG, JPG or GIF, and GIFs stay animated.
 
 ### Music
 
-Songs come with the app. In the editor's **Song** tab, the owner picks one from a list, or **No song** to hide the song bar. The list starts on the song chosen for the card's theme, and new cards start with the Nitro song.
+Songs come with the app. In the editor's **Song** tab, the owner picks one from a list, or **No song** to hide the song bar. The list starts on the song chosen for the card's theme. New cards start with Neo Synthwave.
 
 The song only plays when someone taps the song bar, anywhere on it or on its play button. It never starts on its own, on scrolling into view, or on a tap elsewhere on the card. Until it starts, the bar shows **Tap to play** where its progress line goes (and **Loading…** while the song loads). A tap on the bar never pauses it; the pause and mute buttons work as usual. It pauses when the card scrolls away or the app goes to the background, and stays paused until it's tapped again.
 

@@ -3,8 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import {
+  PLACEHOLDER_SLOTS,
   applyCommunityLookups,
   initialOf,
+  keptPlaceholders,
+  showsPlaceholder,
+  withPlaceholderText,
   cleanCommunityIcon,
   communitiesToLookUp,
   communityListProblem,
@@ -26,13 +30,15 @@ import {
 } from './profile.ts';
 import { SONGS } from './library.ts';
 
-/** A card with nothing in its lists. */
+/** A card its owner has already filled in, with nothing in its lists. */
 const blank = (): Profile => ({
   ...sampleProfile('tester', ''),
+  displayName: 'tester',
   items: [],
   socials: [],
   communities: [],
   song: null,
+  placeholders: [],
 });
 
 void test('parseProfile fills in defaults for missing or broken data', () => {
@@ -77,7 +83,45 @@ void test('items saved with a short line load without it', () => {
 void test('parseProfile keeps a sample profile intact', () => {
   const sample = sampleProfile('tester', 'https://i.redd.it/a.png');
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(sample))), sample);
-  assert.ok(sample.items.some((item) => item.kind === 'game'));
+});
+
+void test('a new card starts with placeholders, its Reddit avatar and Neo Synthwave', () => {
+  const sample = sampleProfile('tester', 'https://i.redd.it/a.png');
+  assert.equal(sample.avatar, 'https://i.redd.it/a.png');
+  assert.equal(sample.song?.title, 'Neo Synthwave');
+  assert.deepEqual(
+    [sample.items, sample.socials, sample.communities],
+    [[], [], []]
+  );
+  assert.deepEqual(sample.placeholders, [...PLACEHOLDER_SLOTS]);
+  const shown = withPlaceholderText(sample);
+  assert.deepEqual(
+    [shown.displayName, shown.status, shown.bio],
+    ['[Display Name]', '[Status]', '[About Text]']
+  );
+  for (const slot of PLACEHOLDER_SLOTS) {
+    assert.ok(showsPlaceholder(sample, slot), slot);
+  }
+});
+
+void test('a card saved before placeholders existed shows none', () => {
+  const old = parseProfile({ displayName: '', username: 'old', status: '' });
+  assert.deepEqual(old.placeholders, []);
+  assert.equal(old.displayName, 'old');
+  assert.equal(withPlaceholderText(old).status, '');
+});
+
+void test('a filled-in part stops showing its placeholder', () => {
+  const sample = sampleProfile('tester', '');
+  const filled = { ...sample, status: 'Busy', age: 30 };
+  assert.ok(!showsPlaceholder(filled, 'status'));
+  assert.ok(!showsPlaceholder(filled, 'tags'));
+  assert.deepEqual(keptPlaceholders(filled), [
+    'displayName',
+    'bio',
+    'socials',
+    'communities',
+  ]);
 });
 
 void test('cleanUrl only allows web links', () => {
@@ -393,5 +437,6 @@ void test('an avatar with no picture shows the first character, capitalized', ()
   assert.equal(initialOf('simran'), 'S');
   assert.equal(initialOf('  émile'), 'É');
   assert.equal(initialOf('🦊 fox'), '🦊');
+  assert.equal(initialOf('[Display Name]'), 'D');
   assert.equal(initialOf('   '), '?');
 });

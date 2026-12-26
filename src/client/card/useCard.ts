@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import { navigateTo } from '@devvit/web/client';
 import {
+  PLACEHOLDER_SOCIALS,
+  PLACEHOLDER_TEXT,
   SOCIAL_LABELS,
+  showsPlaceholder,
   type Community,
   type Item,
   type ItemKind,
@@ -43,6 +46,8 @@ export type Entry = {
   icon: string;
   /** Button text: Open, Play, Use or Visit. */
   cta: string;
+  /** A new card's sample community: dotted, and a tap does nothing. */
+  placeholder: boolean;
 };
 
 export type SocialEntry = {
@@ -52,6 +57,8 @@ export type SocialEntry = {
   handle: string;
   aria: string;
   open: () => void;
+  /** A new card's sample link: dotted, and a tap does nothing. */
+  placeholder: boolean;
 };
 
 export type Pager<T> = {
@@ -172,6 +179,7 @@ const itemEntry = (item: Item): Entry => {
     preview: item.preview,
     icon: '',
     cta: item.url ? text.cta : 'Soon',
+    placeholder: false,
   };
 };
 
@@ -191,8 +199,40 @@ const communityEntry = (community: Community): Entry => {
     preview: '',
     icon: community.icon ?? '',
     cta: text.cta,
+    placeholder: false,
   };
 };
+
+/** The community a new card shows until the owner adds theirs. */
+const PLACEHOLDER_COMMUNITY: Entry = {
+  id: 'placeholder-community',
+  kind: 'community',
+  kindLabel: KIND_TEXT.community.label,
+  name: PLACEHOLDER_TEXT.community,
+  sub: '',
+  desc: '',
+  tags: [],
+  url: '',
+  preview: '',
+  icon: '',
+  cta: '',
+  placeholder: true,
+};
+
+const noop = () => undefined;
+
+/** The links a new card shows until the owner adds theirs. */
+const PLACEHOLDER_SOCIAL_ENTRIES: SocialEntry[] = PLACEHOLDER_SOCIALS.map(
+  (kind) => ({
+    id: `placeholder-${kind}`,
+    kind,
+    label: SOCIAL_LABELS[kind],
+    handle: '',
+    aria: `${SOCIAL_LABELS[kind]}: sample link`,
+    open: noop,
+    placeholder: true,
+  })
+);
 
 const socialEntry = (social: Social): SocialEntry => {
   const label = SOCIAL_LABELS[social.kind];
@@ -204,6 +244,7 @@ const socialEntry = (social: Social): SocialEntry => {
     aria: `${label}: ${social.handle}`,
     open: () =>
       social.url ? navigateTo(social.url) : copyHandle(label, social.handle),
+    placeholder: false,
   };
 };
 
@@ -270,6 +311,8 @@ export const useCard = (
     flipped: false,
   });
   const song = useSong(profile.song);
+  const sampleCommunity = showsPlaceholder(profile, 'communities');
+  const sampleSocials = showsPlaceholder(profile, 'socials');
 
   const entries = useMemo(
     () => ({
@@ -282,13 +325,18 @@ export const useCard = (
       tools: profile.items
         .filter((item) => item.kind === TAB_KIND.tools)
         .map(itemEntry),
-      communities: profile.communities.map(communityEntry),
+      communities: sampleCommunity
+        ? [PLACEHOLDER_COMMUNITY]
+        : profile.communities.map(communityEntry),
     }),
-    [profile.items, profile.communities]
+    [profile.items, profile.communities, sampleCommunity]
   );
   const socials = useMemo(
-    () => profile.socials.map(socialEntry),
-    [profile.socials]
+    () =>
+      sampleSocials
+        ? PLACEHOLDER_SOCIAL_ENTRIES
+        : profile.socials.map(socialEntry),
+    [profile.socials, sampleSocials]
   );
 
   // Only kinds with something in them get a tab; no tabs means no back.
@@ -375,7 +423,8 @@ export const useCard = (
   };
 };
 
-export type FactKind = 'pronouns' | 'age' | 'gender';
+/** A detail badge, or the sample one a new card shows instead of them. */
+export type FactKind = 'pronouns' | 'age' | 'gender' | 'placeholder';
 
 /** One of the owner's optional details, shown as a badge. */
 export type Fact = {
@@ -388,8 +437,21 @@ export type Fact = {
   label: string;
 };
 
-/** Pronouns, age and gender, in that order, skipping the empty ones. */
+/**
+ * Pronouns, age and gender, in that order, skipping the empty ones. A new
+ * card with none of them shows one sample badge.
+ */
 export const profileFacts = (profile: Profile): Fact[] => {
+  if (showsPlaceholder(profile, 'tags')) {
+    return [
+      {
+        kind: 'placeholder',
+        title: 'User tags',
+        value: '',
+        label: PLACEHOLDER_TEXT.tags,
+      },
+    ];
+  }
   const facts: Fact[] = [];
   if (profile.pronouns) {
     facts.push({

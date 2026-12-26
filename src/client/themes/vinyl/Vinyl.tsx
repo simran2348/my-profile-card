@@ -303,6 +303,8 @@ const Front = ({
         {card.socials.visible.map((social) => (
           <button
             key={social.id}
+            disabled={social.placeholder}
+            data-placeholder={social.placeholder || undefined}
             className="vi-social"
             aria-label={social.aria}
             title={social.aria}
@@ -335,6 +337,8 @@ const Front = ({
         {card.communities.items.map((entry) => (
           <button
             key={entry.id}
+            disabled={entry.placeholder}
+            data-placeholder={entry.placeholder || undefined}
             className="vi-row vi-mod k-community"
             onClick={() => card.activate(entry)}
           >
@@ -348,7 +352,9 @@ const Front = ({
             <span className="vi-row-text">
               <span className="vi-row-name ellipsis">{entry.name}</span>
             </span>
-            <span className="vi-row-cta">{entry.cta}</span>
+            {!entry.placeholder && (
+              <span className="vi-row-cta">{entry.cta}</span>
+            )}
           </button>
         ))}
       </section>

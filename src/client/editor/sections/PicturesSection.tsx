@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ProfileDraft } from '../../../shared/draft';
 import { Icon } from '../../card/icons';
-import { Problem, SectionHead } from '../controls';
+import { InfoNote, Problem, SectionHead } from '../controls';
 import { GLYPHS } from '../glyphs';
 import { GUIDE, pickImage } from '../upload';
 
@@ -85,15 +85,12 @@ export const PicturesSection = ({
         </div>
       </div>
       {usingReddit && (
-        <p className="ed-info">
-          <Icon d={GLYPHS.info} size={16} width={2.4} />
-          <span>
-            Reddit only shares avatars made in its avatar builder. If your
-            Reddit picture is an uploaded PNG or photo, it comes through blank,
-            so your card shows the first letter of your display name instead:{' '}
-            <b>{initial}</b>. Upload the picture here to use it.
-          </span>
-        </p>
+        <InfoNote>
+          Reddit only shares avatars made in its avatar builder. If your Reddit
+          picture is an uploaded PNG or photo, it comes through blank, so your
+          card shows the first letter of your display name instead:{' '}
+          <b>{initial}</b>. Upload the picture here to use it.
+        </InfoNote>
       )}
       <p className="ed-hint ed-guide">{GUIDE.avatar}</p>
 

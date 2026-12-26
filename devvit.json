@@ -7,6 +7,9 @@
       "default": {
         "entry": "splash.html",
         "height": "tall"
+      },
+      "editor": {
+        "entry": "editor.html"
       }
     }
   },

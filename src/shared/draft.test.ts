@@ -1,0 +1,405 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CURRENT_SONG,
+  applyDraft,
+  draftProblems,
+  parseDraft,
+  previewProfile,
+  toDraft,
+  type DraftItem,
+  type ProfileDraft,
+} from './draft.ts';
+import { SONGS } from './library.ts';
+import {
+  EditError,
+  SOCIAL_KINDS,
+  parseProfile,
+  sampleProfile,
+  socialInput,
+  type Profile,
+  type SocialKind,
+} from './profile.ts';
+
+const counter = () => {
+  let next = 0;
+  return () => `id-${++next}`;
+};
+
+/** A card with nothing in its lists. */
+const blank = (): Profile => ({
+  ...sampleProfile('tester', ''),
+  items: [],
+  socials: [],
+  communities: [],
+  song: null,
+});
+
+const item = (overrides: Partial<DraftItem> = {}): DraftItem => ({
+  id: 'new-1',
+  kind: 'game',
+  name: 'Snoo Run',
+  url: 'reddit.com/r/games',
+  desc: 'Jump over things.',
+  tags: ['Arcade', 'Runner', 'Arcade'],
+  preview: '',
+  ...overrides,
+});
+
+/** The draft of `profile` with some of it changed. */
+const edit = (
+  profile: Profile,
+  change: Partial<ProfileDraft> = {}
+): ProfileDraft => ({ ...toDraft(profile), ...change });
+
+const links = (values: Partial<Record<SocialKind, string>>) =>
+  SOCIAL_KINDS.map((kind) => ({ kind, value: values[kind] ?? '' }));
+
+void test('a card saved without changes comes back the same', () => {
+  const profile = sampleProfile('sam', 'https://i.redd.it/me.png');
+  assert.deepEqual(applyDraft(profile, toDraft(profile), counter()), profile);
+  // And a draft survives the trip to the server as JSON.
+  const draft = toDraft(profile);
+  assert.deepEqual(parseDraft(JSON.parse(JSON.stringify(draft))), draft);
+});
+
+void test('items are added, renamed, reordered and removed by the list sent', () => {
+  const newId = counter();
+  let profile = applyDraft(
+    blank(),
+    edit(blank(), {
+      items: [
+        item({ id: 'new-a', name: 'A' }),
+        item({ id: 'new-b', name: 'B', kind: 'app' }),
+        item({ id: 'new-c', name: 'C' }),
+      ],
+    }),
+    newId
+  );
+  const games = () =>
+    profile.items.filter((entry) => entry.kind === 'game').map((i) => i.name);
+  assert.deepEqual(games(), ['A', 'C']);
+  // New items get real ids; tags are cleaned and links get their https.
+  assert.deepEqual(
+    profile.items.map((entry) => entry.id),
+    ['id-1', 'id-2', 'id-3']
+  );
+  assert.deepEqual(profile.items[0]?.tags, ['Arcade', 'Runner']);
+  assert.equal(profile.items[0]?.url, 'https://reddit.com/r/games');
+
+  const draft = toDraft(profile);
+  const [a, b, c] = draft.items;
+  assert.ok(a && b && c);
+  profile = applyDraft(
+    profile,
+    { ...draft, items: [{ ...c, name: 'C2' }, b, a] },
+    newId
+  );
+  assert.deepEqual(games(), ['C2', 'A']);
+  // An item kept keeps its id.
+  assert.equal(profile.items[0]?.id, c.id);
+  profile = applyDraft(profile, { ...draft, items: [a] }, newId);
+  assert.deepEqual(games(), ['A']);
+  // The same id sent twice gets a new one the second time.
+  profile = applyDraft(profile, { ...draft, items: [a, a] }, newId);
+  assert.notEqual(profile.items[0]?.id, profile.items[1]?.id);
+});
+
+void test('a draft that can’t be saved is refused with a readable message', () => {
+  const profile = blank();
+  const refused = (change: Partial<ProfileDraft>, message: RegExp) =>
+    assert.throws(
+      () => applyDraft(profile, edit(profile, change), counter()),
+      (error: unknown) =>
+        error instanceof EditError && message.test(error.message)
+    );
+  refused({ items: [item({ name: '  ' })] }, /Name: can’t be empty/);
+  refused({ items: [item({ url: 'nope' })] }, /Link: use a web address/);
+  refused(
+    { items: [item({ desc: 'd'.repeat(221) })] },
+    /Short summary: it’s 221 characters; the limit is 220/
+  );
+  refused(
+    { items: [item({ tags: ['a', 'b', 'c', 'd', 'e'] })] },
+    /5 tags; the limit is 4/
+  );
+  refused(
+    { items: Array.from({ length: 31 }, (_, n) => item({ id: `n${n}` })) },
+    /that’s 31; the limit is 30/
+  );
+  refused({ communities: ['two words'] }, /“two words” isn’t a subreddit name/);
+  refused({ banner: 'javascript:1' }, /Banner: upload an image/);
+  refused({ song: 'not-a-song' }, /pick a song/);
+  // An older card's own song can only be kept if it has one.
+  refused({ song: CURRENT_SONG }, /pick a song/);
+});
+
+void test('every problem is listed with where it is, for the editor', () => {
+  const profile = blank();
+  const draft = edit(profile, {
+    details: { ...toDraft(profile).details, displayName: ' ', age: '9' },
+    items: [item({ id: 'x', name: '', url: 'nope' })],
+    socials: links({ website: 'not a site' }),
+    communities: ['devvit', 'Devvit'],
+  });
+  assert.deepEqual(
+    draftProblems(draft, profile).map(({ area, field, itemId }) => [
+      area,
+      field,
+      itemId ?? '',
+    ]),
+    [
+      ['details', 'displayName', ''],
+      ['details', 'age', ''],
+      ['items', 'name', 'x'],
+      ['items', 'url', 'x'],
+      ['socials', 'website', ''],
+      ['communities', 'list', ''],
+    ]
+  );
+  assert.deepEqual(draftProblems(toDraft(profile), profile), []);
+});
+
+void test('text over its limit is refused, not cut short', () => {
+  const profile = blank();
+  const save = (change: Partial<ProfileDraft['details']>) =>
+    applyDraft(
+      profile,
+      edit(profile, {
+        details: { ...toDraft(profile).details, ...change },
+      }),
+      counter()
+    );
+  const longest = 'x'.repeat(48);
+  assert.equal(save({ status: longest }).status, longest);
+  assert.equal(save({ status: '   ' }).status, '');
+  assert.equal(save({ status: `  ${longest}  ` }).status, longest);
+  assert.throws(
+    () => save({ status: `${longest}y` }),
+    /^Error: Status: it’s 49 characters; the limit is 48\.$/
+  );
+  assert.throws(() => save({ displayName: 'n'.repeat(41) }), /Display name/);
+  assert.throws(() => save({ bio: 'b'.repeat(121) }), /About you/);
+  // An emoji counts as one character.
+  assert.equal(save({ status: '🎮'.repeat(48) }).status, '🎮'.repeat(48));
+});
+
+void test('user details set pronouns, age and gender, and empty values hide them', () => {
+  const profile = blank();
+  const details = {
+    displayName: 'Sam',
+    status: 'Hello',
+    bio: 'Bio',
+    pronouns: 'they/them',
+    age: '21',
+    gender: 'Non-binary',
+  };
+  const saved = applyDraft(profile, edit(profile, { details }), counter());
+  assert.equal(saved.pronouns, 'they/them');
+  assert.equal(saved.age, 21);
+  assert.equal(saved.gender, 'Non-binary');
+  const hidden = applyDraft(
+    saved,
+    edit(saved, {
+      details: { ...details, pronouns: ' ', age: '', gender: '' },
+    }),
+    counter()
+  );
+  assert.deepEqual(
+    [hidden.pronouns, hidden.age, hidden.gender],
+    ['', null, '']
+  );
+  for (const age of ['9', 'twenty']) {
+    assert.throws(
+      () =>
+        applyDraft(
+          saved,
+          edit(saved, { details: { ...details, age } }),
+          counter()
+        ),
+      /Age/
+    );
+  }
+});
+
+void test('social links are set all at once; blank ones are left off', () => {
+  const newId = counter();
+  let profile = applyDraft(
+    blank(),
+    edit(blank(), {
+      socials: links({ twitch: 'streamer', website: 'my.site', github: '  ' }),
+    }),
+    newId
+  );
+  assert.deepEqual(
+    profile.socials.map((social) => [social.kind, social.url]),
+    [
+      ['twitch', 'https://www.twitch.tv/streamer'],
+      ['website', 'https://my.site/'],
+    ]
+  );
+  const twitchId = profile.socials[0]?.id;
+  profile = applyDraft(
+    profile,
+    edit(profile, { socials: links({ twitch: 'other' }) }),
+    newId
+  );
+  assert.equal(profile.socials.length, 1);
+  assert.equal(profile.socials[0]?.id, twitchId);
+  const [twitch] = profile.socials;
+  assert.ok(twitch);
+  assert.equal(socialInput(twitch), 'other');
+  assert.throws(
+    () =>
+      applyDraft(
+        profile,
+        edit(profile, { socials: links({ x: 'x'.repeat(61) }) }),
+        newId
+      ),
+    /^Error: X: that username is 61 characters/
+  );
+});
+
+void test('communities keep their ids and icons; new ones are looked up later', () => {
+  const newId = counter();
+  const icon = 'https://styles.redditmedia.com/t5_1/i.png';
+  const start: Profile = {
+    ...blank(),
+    communities: [{ id: 'c1', name: 'Devvit', desc: '', icon }],
+  };
+  const saved = applyDraft(
+    start,
+    edit(start, {
+      communities: ['r/gamedev', 'devvit', 'reddit.com/r/webdev/'],
+    }),
+    newId
+  );
+  assert.deepEqual(
+    saved.communities.map(({ id, name, icon: shown }) => [id, name, shown]),
+    [
+      ['id-1', 'gamedev', null],
+      ['c1', 'Devvit', icon],
+      ['id-2', 'webdev', null],
+    ]
+  );
+  assert.throws(
+    () =>
+      applyDraft(
+        start,
+        edit(start, {
+          communities: Array.from({ length: 13 }, (_, n) => `sub${n}x`),
+        }),
+        newId
+      ),
+    /13 subreddits; the limit is 12/
+  );
+});
+
+void test('songs come from the app’s library, and an older card keeps its own', () => {
+  const pick = SONGS[0];
+  assert.ok(pick);
+  const profile = blank();
+  const withSong = applyDraft(
+    profile,
+    edit(profile, { song: pick.id }),
+    counter()
+  );
+  assert.deepEqual(withSong.song, {
+    title: pick.title,
+    artist: pick.artist,
+    src: pick.file,
+  });
+  assert.equal(
+    applyDraft(withSong, edit(withSong, { song: null }), counter()).song,
+    null
+  );
+  const own = {
+    ...blank(),
+    song: { title: 'Mine', artist: 'Me', src: 'mine.mp3' },
+  };
+  assert.equal(toDraft(own).song, CURRENT_SONG);
+  assert.deepEqual(applyDraft(own, toDraft(own), counter()).song, own.song);
+});
+
+void test('banners are an uploaded picture or nothing', () => {
+  const profile = blank();
+  const image = applyDraft(
+    profile,
+    edit(profile, { banner: 'https://i.redd.it/b.gif' }),
+    counter()
+  );
+  assert.deepEqual(image.banner, { src: 'https://i.redd.it/b.gif' });
+  assert.equal(
+    applyDraft(image, edit(image, { banner: '' }), counter()).banner,
+    null
+  );
+});
+
+void test('parseDraft only reads well-formed drafts', () => {
+  const good = JSON.parse(JSON.stringify(toDraft(blank())));
+  assert.ok(parseDraft(good));
+  assert.equal(parseDraft(null), null);
+  assert.equal(parseDraft({ ...good, theme: 'unknown' }), null);
+  assert.equal(parseDraft({ ...good, effects: 'yes' }), null);
+  assert.equal(parseDraft({ ...good, song: 3 }), null);
+  assert.equal(parseDraft({ ...good, items: [{ kind: 'game' }] }), null);
+  assert.equal(parseDraft({ ...good, communities: 'devvit' }), null);
+  assert.equal(
+    parseDraft({ ...good, socials: [{ kind: 'myspace', value: 'me' }] }),
+    null
+  );
+  assert.equal(
+    parseDraft({
+      ...good,
+      socials: [
+        { kind: 'x', value: 'a' },
+        { kind: 'x', value: 'b' },
+      ],
+    }),
+    null
+  );
+  assert.equal(
+    parseDraft({ ...good, items: Array.from({ length: 101 }, () => item()) }),
+    null
+  );
+});
+
+void test('the preview shows a draft as it is typed, without refusing anything', () => {
+  const profile = blank();
+  const draft = edit(profile, {
+    details: {
+      ...toDraft(profile).details,
+      displayName: '',
+      status: 'x'.repeat(60),
+    },
+    avatar: '',
+    items: [item({ id: 'new-9', name: '', kind: 'tool' })],
+    socials: links({ github: 'octo', website: 'not a site' }),
+    communities: ['r/devvit', 'game dev'],
+  });
+  const shown = previewProfile(profile, draft, {
+    redditAvatar: 'https://i.redd.it/snoovatar/avatars/me.png',
+    icons: new Map([['devvit', 'https://styles.redditmedia.com/t5_1/i.png']]),
+  });
+  assert.equal(shown.displayName, 'tester');
+  assert.equal(shown.status.length, 48);
+  assert.equal(shown.avatar, 'https://i.redd.it/snoovatar/avatars/me.png');
+  assert.deepEqual(
+    shown.items.map((entry) => [entry.id, entry.name]),
+    [['new-9', 'New tool']]
+  );
+  // Only usable links show; a bad one waits until it's fixed.
+  assert.deepEqual(
+    shown.socials.map((social) => social.kind),
+    ['github']
+  );
+  assert.deepEqual(
+    shown.communities.map((community) => [community.name, community.icon]),
+    [['devvit', 'https://styles.redditmedia.com/t5_1/i.png']]
+  );
+  // What the preview builds is a card the themes can draw.
+  assert.deepEqual(
+    parseProfile(JSON.parse(JSON.stringify(shown))).items[0]?.name,
+    'New tool'
+  );
+});

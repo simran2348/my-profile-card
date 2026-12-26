@@ -61,7 +61,9 @@ export const redditAvatar = async (username: string): Promise<string> => {
  * can't be looked up (private, banned, misspelt) keeps the name as typed and
  * gets no icon, so the card shows the theme's own icon instead.
  */
-const lookUpCommunity = async (name: string): Promise<CommunityLookup> => {
+export const lookUpCommunity = async (
+  name: string
+): Promise<CommunityLookup> => {
   try {
     const info = await reddit.getSubredditInfoByName(name);
     if (!info.id) return { name, icon: '' };

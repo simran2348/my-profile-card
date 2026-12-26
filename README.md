@@ -7,8 +7,16 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
 ## Using it
 
 1. In the subreddit, open the subreddit menu and choose **Create a profile card**. Any member can do this. A form asks for a **Title for your profile card** (required, up to 300 characters); tap **Create**. The card is posted from your own account with that title and starts with sample content.
-2. On the post, tap **Edit** (top right). Only the person who created the card sees it.
-3. Pick what to change: user details (name, status, bio, pronouns, age, gender), avatar, banner, theme, song, apps/games/tools, socials or the communities you moderate. Pronouns, age and gender show as badges under your name, styled to match the theme. Leave any of them empty to hide its badge.
+2. On the post, tap **Edit** (top right). Only the person who created the card sees it. It opens **Card studio**, the card's editor, full screen.
+3. Change anything in its tabs:
+   - **Vibe:** the theme, background effects and Nitro's sparkle style. This tab shows the card's front and back side by side.
+   - **You:** name, status, bio, pronouns, age and gender. Pronouns, age and gender show as badges under your name, styled to match the theme. Leave any of them empty to hide its badge.
+   - **Pics:** avatar and banner. Uploads open Reddit's picture picker.
+   - **Song**, **Stuff** (apps, games and tools), **Links** (socials) and **Mod of** (the communities you moderate). Communities and tags can be typed or pasted as a list, separated by commas.
+
+   The preview at the top (on the left on wide screens) shows your card as you type, with a switch between the phone and desktop layouts. Every text box stops at its limit and shows a character count.
+
+4. Tap **Save**. If something needs fixing, the studio jumps to it and marks it. Once saved, the studio closes and the post shows your new card. Closing without saving asks before throwing your changes away.
 
 There are 9 themes: Nitro, Arcade, Holo, Synthwave, Terminal, Scrapbook, Vinyl, Sakura and Deep Sea. The card always fills the post's full height (512 px, the most Reddit allows). Its width follows the post: posts narrower than 560 px get the phone layout, and wider ones get a wider card.
 
@@ -36,7 +44,7 @@ Banners and previews are pictures only: PNG, JPG or GIF, and GIFs stay animated.
 
 ### Music
 
-Songs come with the app. In **Edit → Song**, the owner picks one from a list, or **No song** to hide the song bar. The list starts on the song chosen for the card's theme, and new cards start with the Nitro song.
+Songs come with the app. In the editor's **Song** tab, the owner picks one from a list, or **No song** to hide the song bar. The list starts on the song chosen for the card's theme, and new cards start with the Nitro song.
 
 The song only plays when someone taps the song bar, anywhere on it or on its play button. It never starts on its own, on scrolling into view, or on a tap elsewhere on the card. Until it starts, the bar shows **Tap to play** where its progress line goes (and **Loading…** while the song loads). A tap on the bar never pauses it; the pause and mute buttons work as usual. It pauses when the card scrolls away or the app goes to the background, and stays paused until it's tapped again.
 

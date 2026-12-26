@@ -322,8 +322,8 @@ const Back = ({ profile, card, seal }: SideProps) => (
   </div>
 );
 
-export const Sakura = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4 });
+export const Sakura = ({ profile, mobile, control }: ThemeProps) => {
+  const card = useCard(profile, { pageSize: 4, control });
   const seal = profile.displayName.slice(0, 1).toUpperCase();
 
   return (

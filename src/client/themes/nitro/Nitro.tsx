@@ -491,8 +491,8 @@ const Back = ({
   </div>
 );
 
-export const Nitro = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4 });
+export const Nitro = ({ profile, mobile, control }: ThemeProps) => {
+  const card = useCard(profile, { pageSize: 4, control });
   const fx = EFFECTS[profile.nitroEffect];
 
   return (

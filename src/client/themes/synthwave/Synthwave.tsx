@@ -331,8 +331,8 @@ const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
   </div>
 );
 
-export const Synthwave = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4 });
+export const Synthwave = ({ profile, mobile, control }: ThemeProps) => {
+  const card = useCard(profile, { pageSize: 4, control });
 
   return (
     <div className={`card-board sw${mobile ? ' is-mobile' : ''}`}>

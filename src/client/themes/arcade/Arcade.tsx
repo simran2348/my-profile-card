@@ -413,8 +413,8 @@ const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
   </div>
 );
 
-export const Arcade = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 6, socialPageSize: 5 });
+export const Arcade = ({ profile, mobile, control }: ThemeProps) => {
+  const card = useCard(profile, { pageSize: 6, socialPageSize: 5, control });
   const keep = <T extends { m: boolean }>(list: readonly T[]) =>
     list.filter((entry) => !mobile || entry.m);
 

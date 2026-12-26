@@ -106,10 +106,24 @@ export type CardState = {
   backLabel: string;
 };
 
+/**
+ * Lets a page around the card turn it over and open an item: the editor's
+ * preview, which follows what's being edited. Without it the card keeps
+ * its own state.
+ */
+export type CardControl = {
+  side: 'front' | 'back';
+  /** The card's own flip button was pressed. */
+  onFlip: () => void;
+  /** An app, game or tool to show open on the back. */
+  focus?: string | null;
+};
+
 export type CardOptions = {
   pageSize?: number;
   communityPageSize?: number;
   socialPageSize?: number;
+  control?: CardControl | undefined;
 };
 
 export const TAB_LABELS: Record<Tab, string> = {
@@ -130,6 +144,11 @@ const TAB_KIND: Record<Tab, ItemKind> = {
   apps: 'app',
   games: 'game',
   tools: 'tool',
+};
+const KIND_TAB: Record<ItemKind, Tab> = {
+  app: 'apps',
+  game: 'games',
+  tool: 'tools',
 };
 
 const KIND_TEXT: Record<EntryKind, { label: string; cta: string }> = {
@@ -236,7 +255,12 @@ export const useCard = (
   profile: Profile,
   options: CardOptions = {}
 ): CardState => {
-  const { pageSize = 3, communityPageSize = 2, socialPageSize = 5 } = options;
+  const {
+    pageSize = 3,
+    communityPageSize = 2,
+    socialPageSize = 5,
+    control,
+  } = options;
   const [view, setView] = useState<View>({
     tab: 'apps',
     page: 0,
@@ -270,8 +294,17 @@ export const useCard = (
   // Only kinds with something in them get a tab; no tabs means no back.
   const tabIds = TABS.filter((id) => entries[id].length > 0);
   const canFlip = tabIds.length > 0;
-  const tab = tabIds.includes(view.tab) ? view.tab : (tabIds[0] ?? 'apps');
-  const flipped = canFlip && view.flipped;
+  const all = [...entries.apps, ...entries.games, ...entries.tools];
+  // An item the page around the card points at opens on its own tab.
+  const focused = control?.focus
+    ? all.find((entry) => entry.id === control.focus)
+    : undefined;
+  const focusedTab =
+    focused && focused.kind !== 'community' ? KIND_TAB[focused.kind] : null;
+  const tab =
+    focusedTab ??
+    (tabIds.includes(view.tab) ? view.tab : (tabIds[0] ?? 'apps'));
+  const flipped = canFlip && (control ? control.side === 'back' : view.flipped);
 
   const rows = makePager(
     entries[tab],
@@ -292,8 +325,7 @@ export const useCard = (
   const socialPage = clampPage(view.socialPage, socials.length, socialPageSize);
   const socialsLeft = socials.length - (socialPage + 1) * socialPageSize;
 
-  const all = [...entries.apps, ...entries.games, ...entries.tools];
-  const detail = all.find((entry) => entry.id === view.open) ?? null;
+  const detail = focused ?? all.find((entry) => entry.id === view.open) ?? null;
 
   return {
     tabs: tabIds.map((id) => ({
@@ -331,12 +363,14 @@ export const useCard = (
     canFlip,
     flipped,
     // Turning over closes any open item, so the back starts on its list.
-    flip: () =>
+    flip: () => {
       setView((current) => ({
         ...current,
         flipped: !current.flipped,
         open: null,
-      })),
+      }));
+      control?.onFlip();
+    },
     backLabel: backLabelFor(tabIds),
   };
 };

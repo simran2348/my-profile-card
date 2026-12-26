@@ -49,6 +49,16 @@ const loadFonts = async (): Promise<void> => {
   await Promise.all(loading);
 };
 
+/**
+ * A theme's code, styles and fonts, for the editor's preview. Pictures
+ * aren't waited for: the preview shows them as they arrive.
+ */
+export const loadTheme = async (id: ThemeId): Promise<Theme> => {
+  const theme = await THEMES[id]();
+  await Promise.race([loadFonts(), wait(ASSET_WAIT_MS)]);
+  return theme;
+};
+
 /** The pictures on the front of the card. The back's previews load when it's turned over. */
 const frontImages = (profile: Profile): string[] =>
   [

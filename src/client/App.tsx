@@ -1,10 +1,10 @@
-import { showToast } from '@devvit/web/client';
-import { useEffect, useState } from 'react';
-import type { ProfileResponse, ThemeId } from '../shared/profile';
+import { requestExpandedMode, showToast } from '@devvit/web/client';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import type { Profile, ProfileResponse, ThemeId } from '../shared/profile';
 import { fetchProfile } from './api';
+import { listenForSaves } from './cardChannel';
 import { Icon } from './card/icons';
 import { PATHS } from './card/paths';
-import { editCard } from './editor';
 import { prepareCard, type Theme } from './prepare';
 import { Stage } from './Stage';
 
@@ -34,7 +34,8 @@ const Message = ({ text }: { text: string }) => (
 
 export const App = () => {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const [editing, setEditing] = useState(false);
+  /** The profile on screen, to tell whether a fresh copy changed anything. */
+  const shownJson = useRef('');
 
   useEffect(() => {
     let live = true;
@@ -42,7 +43,9 @@ export const App = () => {
     fetchProfile()
       .then(async (data) => {
         const Theme = await prepareCard(data.profile);
-        if (live) setLoad({ status: 'ready', data, Theme });
+        if (!live) return;
+        shownJson.current = JSON.stringify(data.profile);
+        setLoad({ status: 'ready', data, Theme });
       })
       .catch(
         (error: unknown) =>
@@ -60,31 +63,55 @@ export const App = () => {
     };
   }, []);
 
+  // The editor opens in expanded view, in a frame of its own. A save there
+  // reaches this card straight away; coming back to the post also checks for
+  // changes, in case the message was missed.
+  useEffect(() => {
+    let live = true;
+    const show = async (profile: Profile, isOwner: boolean) => {
+      const json = JSON.stringify(profile);
+      if (json === shownJson.current) return;
+      // The current card stays up until the new look has loaded.
+      const Theme = await prepareCard(profile);
+      if (!live) return;
+      shownJson.current = json;
+      setLoad({ status: 'ready', data: { profile, isOwner }, Theme });
+    };
+    const stop = listenForSaves((profile) => {
+      show(profile, true).catch((error: unknown) => console.error(error));
+    });
+    const refresh = () => {
+      if (document.hidden) return;
+      fetchProfile()
+        .then((data) => show(data.profile, data.isOwner))
+        .catch((error: unknown) => console.error(error));
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      live = false;
+      stop();
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+
   if (load.status === 'loading') return <Message text="Loading card…" />;
   if (load.status === 'error') return <Message text={load.message} />;
 
   const { profile, isOwner } = load.data;
   const { Theme } = load;
 
-  const edit = () => {
-    if (editing) return;
-    setEditing(true);
-    void editCard(profile)
-      .then(async (saved) => {
-        if (!saved) return;
-        // The current card stays up until the new look has loaded.
-        const Next = await prepareCard(saved);
-        setLoad({
-          status: 'ready',
-          data: { profile: saved, isOwner },
-          Theme: Next,
-        });
-      })
-      .catch((error: unknown) => {
-        console.error(error);
-        showToast('Saved, but the card couldn’t refresh. Open the post again.');
-      })
-      .finally(() => setEditing(false));
+  /** Opens the editor in expanded view. Must run straight from the tap. */
+  const edit = (event: MouseEvent<HTMLButtonElement>) => {
+    try {
+      requestExpandedMode(event.nativeEvent, 'editor', {
+        title: 'Edit your card',
+      });
+    } catch (error) {
+      console.error(error);
+      showToast('The editor couldn’t open. Try again.');
+    }
   };
 
   return (
@@ -96,7 +123,6 @@ export const App = () => {
         <button
           className="owner-edit"
           onClick={edit}
-          disabled={editing}
           aria-label="Edit your card"
         >
           <Icon d={PATHS.edit} size={14} width={2.2} />

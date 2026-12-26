@@ -1,8 +1,8 @@
-import { songByFile, songById, themeSong } from './library.ts';
+import { songByFile, themeSong } from './library.ts';
 
 // The profile card's data model, shared by the server (which stores and edits
 // it) and the client (which renders it). Everything that arrives as JSON goes
-// through `parseProfile` / `parseEdit`, so neither side trusts raw input.
+// through `parseProfile` / `parseDraft`, so neither side trusts raw input.
 
 export const THEME_IDS = [
   'nitro',
@@ -158,19 +158,48 @@ export const LIMITS = {
 
 type JsonRecord = { [key: string]: unknown };
 
-const isRecord = (value: unknown): value is JsonRecord =>
+export const isRecord = (value: unknown): value is JsonRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const isOneOf = <T extends string>(
+export const isOneOf = <T extends string>(
   list: readonly T[],
   value: unknown
 ): value is T => list.some((entry) => entry === value);
 
-/** Trims, collapses whitespace and cuts a value down to `max` characters. */
+/** Collapses runs of whitespace into one space and trims the ends. */
+const squash = (value: string): string => value.replace(/\s+/g, ' ').trim();
+
+/**
+ * Trims, collapses whitespace and cuts a value down to `max` characters.
+ * Characters are counted as people see them, so an emoji counts as one.
+ */
 export const cleanText = (value: unknown, max: number): string => {
   if (typeof value !== 'string') return '';
-  return value.replace(/\s+/g, ' ').trim().slice(0, max);
+  const text = squash(value);
+  return text.length <= max ? text : Array.from(text).slice(0, max).join('');
 };
+
+/** How many characters `value` has once saved, the way `cleanText` counts. */
+export const textLength = (value: unknown): number =>
+  typeof value === 'string' ? Array.from(squash(value)).length : 0;
+
+/** Why `value` is too long to save, or null when it fits in `max`. */
+const tooLong = (value: unknown, max: number): string | null => {
+  const length = textLength(value);
+  return length > max
+    ? `It’s ${length} characters; the limit is ${max}.`
+    : null;
+};
+
+/**
+ * What's wrong with a form's answers, by field name: a sentence for each
+ * field that can't be saved as typed. Empty when everything can.
+ */
+export type Problems<K extends string = string> = Partial<Record<K, string>>;
+
+/** A problem with its field's label in front, for lists and errors. */
+export const labelled = (label: string, problem: string): string =>
+  `${label}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`;
 
 /** Keeps only http(s) URLs; anything else becomes an empty string. */
 export const cleanUrl = (value: unknown): string => {
@@ -281,50 +310,35 @@ export const splitCommunities = (value: unknown): string[] =>
     : [];
 
 /**
- * The subreddits from `names` that aren't on the card yet, cleaned, in the
- * order typed, each once.
+ * Why a list of subreddits can't be saved, or null when it can: each must be
+ * a subreddit name, on the list once, and there can be LIMITS.communities.
  */
-export const newCommunities = (
-  profile: Profile,
-  names: readonly string[]
-): string[] => {
-  const seen = new Set(
-    profile.communities.map((community) => community.name.toLowerCase())
-  );
-  const fresh: string[] = [];
-  for (const typed of names) {
-    const name = cleanSubreddit(typed);
-    if (!name || seen.has(name.toLowerCase())) continue;
-    seen.add(name.toLowerCase());
-    fresh.push(name);
-  }
-  return fresh;
-};
-
-/** Why these subreddits can't be added, or null when they can. */
-export const communitiesProblem = (
-  profile: Profile,
+export const communityListProblem = (
   names: readonly string[]
 ): string | null => {
-  if (names.length === 0) return 'Add a subreddit name, like r/devvit.';
-  const bad = names.filter((name) => !cleanSubreddit(name));
-  if (bad.length > 0) {
-    const list = bad.map((name) => `“${name}”`).join(', ');
-    return `${list} ${bad.length === 1 ? 'isn’t a subreddit name' : 'aren’t subreddit names'}. Use names like r/devvit, separated by commas.`;
+  const seen = new Set<string>();
+  for (const typed of names) {
+    const name = cleanSubreddit(typed);
+    if (!name) return `“${squash(typed)}” isn’t a subreddit name.`;
+    if (seen.has(name.toLowerCase())) return `r/${name} is on the list twice.`;
+    seen.add(name.toLowerCase());
   }
-  const fresh = newCommunities(profile, names);
-  if (fresh.length === 0) {
-    return names.length === 1
-      ? `r/${cleanSubreddit(names[0])} is already on your card.`
-      : 'Those are all on your card already.';
+  return names.length > LIMITS.communities
+    ? `That’s ${names.length} subreddits; the limit is ${LIMITS.communities}.`
+    : null;
+};
+
+/** Why tags can't be saved, or null when they can: typed with commas, or a list. */
+const tagsProblem = (value: string | readonly string[]): string | null => {
+  const typed = typeof value === 'string' ? value.split(',') : value;
+  const tags = [...new Set(typed.map(squash).filter(Boolean))];
+  const long = tags.find((tag) => textLength(tag) > LIMITS.tag);
+  if (long) {
+    return `“${long}” is ${textLength(long)} characters; each tag can be up to ${LIMITS.tag}.`;
   }
-  const room = LIMITS.communities - profile.communities.length;
-  if (fresh.length > room) {
-    return room <= 0
-      ? `You can link up to ${LIMITS.communities} subreddits. Remove one to add another.`
-      : `You can link up to ${LIMITS.communities} subreddits, so there’s room for ${room} more.`;
-  }
-  return null;
+  return tags.length > LIMITS.tags
+    ? `That’s ${tags.length} tags; the limit is ${LIMITS.tags}.`
+    : null;
 };
 
 export const cleanTags = (value: unknown): string[] => {
@@ -365,14 +379,16 @@ const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
  * turned into the site's profile URL. Discord usernames have no public page,
  * so they keep an empty URL and the card copies the name instead.
  */
+/** A pasted link, as opposed to a username. */
+const looksLikeUrl = (input: string): boolean =>
+  /^https?:\/\//i.test(input) || /^[\w-]+(\.[\w-]+)+\//.test(input);
+
 export const socialLink = (
   kind: SocialKind,
   handleOrUrl: string
 ): { handle: string; url: string } => {
   const input = cleanText(handleOrUrl, LIMITS.url);
-  const looksLikeUrl =
-    /^https?:\/\//i.test(input) || /^[\w-]+(\.[\w-]+)+\//.test(input);
-  if (looksLikeUrl || kind === 'website') {
+  if (looksLikeUrl(input) || kind === 'website') {
     const url = cleanUrl(input);
     if (!url) return { handle: cleanHandle(input), url: '' };
     const parsed = new URL(url);
@@ -403,13 +419,32 @@ export const socialProblem = (
   kind: SocialKind,
   value: string
 ): string | null => {
-  if (!cleanText(value, LIMITS.url)) return null;
-  const { handle, url } = socialLink(kind, value);
-  if (!handle) return `${SOCIAL_LABELS[kind]}: add a username or a link.`;
-  if (kind === 'website' && !url) {
-    return 'Website: that needs a web address, like mysite.com.';
+  const input = squash(value);
+  if (!input) return null;
+  const long = tooLong(input, LIMITS.url);
+  if (long) return long;
+  if (kind !== 'website' && !looksLikeUrl(input)) {
+    const typed = input.replace(/^@+/, '').replace(/\s/g, '');
+    if (textLength(typed) > LIMITS.handle) {
+      return `That username is ${textLength(typed)} characters; the limit is ${LIMITS.handle}.`;
+    }
   }
+  const { handle, url } = socialLink(kind, input);
+  if (!handle) return 'Add a username or a link.';
+  if (kind === 'website' && !url) return 'Use a web address, like mysite.com.';
   return null;
+};
+
+/** What's wrong with each box of the social links form. */
+export const socialsProblems = (
+  links: readonly SocialInput[]
+): Problems<SocialKind> => {
+  const problems: Problems<SocialKind> = {};
+  for (const { kind, value } of links) {
+    const problem = socialProblem(kind, value);
+    if (problem) problems[kind] = problem;
+  }
+  return problems;
 };
 
 /**
@@ -528,328 +563,90 @@ export const parseProfile = (value: unknown): Profile => {
   };
 };
 
-// ---------------------------------------------------------------- edits
+// ---------------------------------------------------------------- checks
 
-export type ItemInput = {
-  kind: ItemKind;
-  name: string;
-  desc: string;
-  tags: string;
-  url: string;
-  preview: string;
-};
-
-export type ProfileEdit =
-  | {
-      op: 'details';
-      displayName: string;
-      status: string;
-      bio: string;
-      pronouns: string;
-      /** As typed; checked by `applyEdit`. Empty hides it. */
-      age: string;
-      gender: string;
-    }
-  | { op: 'avatar'; avatar: string }
-  | { op: 'banner'; banner: string | null }
-  | { op: 'look'; theme: ThemeId; effects: boolean; nitroEffect: NitroEffect }
-  /** A song from the app's library (`SONGS`), or null to hide the song bar. */
-  | { op: 'song'; songId: string | null }
-  | { op: 'addItem'; item: ItemInput }
-  | { op: 'updateItem'; id: string; item: ItemInput }
-  | { op: 'removeItem'; id: string }
-  | { op: 'moveItem'; id: string; to: 'up' | 'down' | 'top' }
-  | { op: 'socials'; links: SocialInput[] }
-  | { op: 'addCommunities'; names: string[] }
-  | { op: 'removeCommunity'; id: string }
-  | { op: 'clearAll' };
-
-/** Thrown by `applyEdit` with a message that is safe to show the user. */
+/** Thrown when a change can't be saved, with a message that is safe to show. */
 export class EditError extends Error {}
 
-/**
- * Why a status can't be used, or null when it can. Longer than
- * LIMITS.status is refused rather than cut short, so nothing is lost
- * without the owner knowing. Empty is fine: it hides the status.
- */
-export const statusProblem = (value: unknown): string | null =>
-  cleanText(value, LIMITS.status + 1).length > LIMITS.status
-    ? `Your status can be up to ${LIMITS.status} characters. Shorten it, or leave it empty to hide it.`
-    : null;
-
-const parseItemInput = (value: unknown): ItemInput | null => {
-  if (!isRecord(value) || !isOneOf(ITEM_KINDS, value.kind)) return null;
-  return {
-    kind: value.kind,
-    name: typeof value.name === 'string' ? value.name : '',
-    desc: typeof value.desc === 'string' ? value.desc : '',
-    tags: typeof value.tags === 'string' ? value.tags : '',
-    url: typeof value.url === 'string' ? value.url : '',
-    preview: typeof value.preview === 'string' ? value.preview : '',
-  };
-};
-
-const str = (value: unknown): string =>
-  typeof value === 'string' ? value : '';
-
-/** Reads an edit request. Returns null when it is not a known edit. */
-export const parseEdit = (value: unknown): ProfileEdit | null => {
-  if (!isRecord(value)) return null;
-  const id = cleanText(value.id, 40);
-  switch (value.op) {
-    case 'details':
-      return {
-        op: 'details',
-        displayName: str(value.displayName),
-        status: str(value.status),
-        bio: str(value.bio),
-        pronouns: str(value.pronouns),
-        age: typeof value.age === 'number' ? String(value.age) : str(value.age),
-        gender: str(value.gender),
-      };
-    case 'avatar':
-      return { op: 'avatar', avatar: str(value.avatar) };
-    case 'banner':
-      if (value.banner === null) return { op: 'banner', banner: null };
-      return typeof value.banner === 'string'
-        ? { op: 'banner', banner: value.banner }
-        : null;
-    case 'look':
-      if (!isOneOf(THEME_IDS, value.theme)) return null;
-      return {
-        op: 'look',
-        theme: value.theme,
-        effects: value.effects !== false,
-        nitroEffect: isOneOf(NITRO_EFFECTS, value.nitroEffect)
-          ? value.nitroEffect
-          : 'starfall',
-      };
-    case 'song':
-      if (value.songId === null) return { op: 'song', songId: null };
-      return typeof value.songId === 'string'
-        ? { op: 'song', songId: value.songId }
-        : null;
-    case 'addItem': {
-      const item = parseItemInput(value.item);
-      return item ? { op: 'addItem', item } : null;
-    }
-    case 'updateItem': {
-      const item = parseItemInput(value.item);
-      return item && id ? { op: 'updateItem', id, item } : null;
-    }
-    case 'removeItem':
-      return id ? { op: 'removeItem', id } : null;
-    case 'moveItem':
-      if (
-        !id ||
-        (value.to !== 'up' && value.to !== 'down' && value.to !== 'top')
-      )
-        return null;
-      return { op: 'moveItem', id, to: value.to };
-    case 'socials': {
-      if (!Array.isArray(value.links)) return null;
-      const links: SocialInput[] = [];
-      for (const entry of value.links) {
-        if (!isRecord(entry)) return null;
-        const kind = entry.kind;
-        if (!isOneOf(SOCIAL_KINDS, kind)) return null;
-        if (links.some((link) => link.kind === kind)) return null;
-        links.push({ kind, value: str(entry.value) });
-      }
-      return { op: 'socials', links };
-    }
-    case 'addCommunities':
-      if (!Array.isArray(value.names)) return null;
-      return { op: 'addCommunities', names: value.names.map(str) };
-    case 'removeCommunity':
-      return id ? { op: 'removeCommunity', id } : null;
-    case 'clearAll':
-      return { op: 'clearAll' };
-    default:
-      return null;
+/** Throws the first problem, with its field's label, as an `EditError`. */
+export const refuse = (
+  problems: Readonly<Record<string, string | undefined>>,
+  labels: Readonly<Record<string, string>>
+): void => {
+  for (const [key, problem] of Object.entries(problems)) {
+    if (problem) throw new EditError(labelled(labels[key] ?? key, problem));
   }
 };
 
-const buildItem = (id: string, input: ItemInput): Item => {
-  const name = cleanText(input.name, LIMITS.name);
-  if (!name) throw new EditError('Give it a name.');
-  const url = cleanUrl(input.url);
-  if (cleanText(input.url, LIMITS.url) && !url) {
-    throw new EditError('The link must be a web address, like https://…');
-  }
-  return {
-    id,
-    kind: input.kind,
-    name,
-    desc: cleanText(input.desc, LIMITS.desc),
-    tags: cleanTags(input.tags),
-    url,
-    preview: cleanUrl(input.preview),
-  };
-};
+/** The user details fields, as the card owner sees them. */
+export const DETAIL_LABELS = {
+  displayName: 'Display name',
+  status: 'Status',
+  bio: 'About you',
+  pronouns: 'Pronouns',
+  age: 'Age',
+  gender: 'Gender',
+} as const;
 
-const requireIndex = <T extends { id: string }>(
-  list: readonly T[],
-  id: string
-): number => {
-  const index = list.findIndex((entry) => entry.id === id);
-  if (index < 0)
-    throw new EditError('That entry no longer exists. Reload the card.');
-  return index;
-};
+/** User details as typed. Age is text until it's checked. */
+export type DetailsInput = Record<keyof typeof DETAIL_LABELS, string>;
 
 /**
- * Returns a new profile with the edit applied. `newId` makes ids for new
- * entries. Throws `EditError` when the edit can't be made.
+ * What's wrong with typed user details. Text over its limit is refused
+ * rather than cut short, so nothing is lost without the owner knowing.
  */
-export const applyEdit = (
-  profile: Profile,
-  edit: ProfileEdit,
-  newId: () => string
-): Profile => {
-  switch (edit.op) {
-    case 'details': {
-      const displayName = cleanText(edit.displayName, LIMITS.name);
-      if (!displayName)
-        throw new EditError('Your display name can’t be empty.');
-      const ageText = cleanText(edit.age, 8);
-      const age = cleanAge(ageText);
-      if (ageText && age === null) {
-        throw new EditError(
-          `Age must be a whole number from ${LIMITS.ageMin} to ${LIMITS.ageMax}. Leave it empty to hide it.`
-        );
-      }
-      const problem = statusProblem(edit.status);
-      if (problem) throw new EditError(problem);
-      return {
-        ...profile,
-        displayName,
-        status: cleanText(edit.status, LIMITS.status),
-        bio: cleanText(edit.bio, LIMITS.bio),
-        pronouns: cleanText(edit.pronouns, LIMITS.pronouns),
-        age,
-        gender: cleanText(edit.gender, LIMITS.gender),
-      };
-    }
-    case 'avatar':
-      return { ...profile, avatar: cleanUrl(edit.avatar) };
-    case 'banner': {
-      if (edit.banner === null) return { ...profile, banner: null };
-      const src = cleanUrl(edit.banner);
-      if (!src) throw new EditError('Upload an image or GIF for the banner.');
-      return { ...profile, banner: { src } };
-    }
-    case 'look':
-      return {
-        ...profile,
-        theme: edit.theme,
-        effects: edit.effects,
-        nitroEffect: edit.nitroEffect,
-      };
-    case 'song': {
-      if (edit.songId === null) return { ...profile, song: null };
-      const pick = songById(edit.songId);
-      if (!pick) throw new EditError('Pick a song from the list.');
-      return {
-        ...profile,
-        song: { title: pick.title, artist: pick.artist, src: pick.file },
-      };
-    }
-    case 'addItem': {
-      if (profile.items.length >= LIMITS.items) {
-        throw new EditError(
-          `You can show up to ${LIMITS.items} apps, games and tools.`
-        );
-      }
-      return {
-        ...profile,
-        items: [...profile.items, buildItem(newId(), edit.item)],
-      };
-    }
-    case 'updateItem': {
-      const index = requireIndex(profile.items, edit.id);
-      const items = [...profile.items];
-      items[index] = buildItem(edit.id, edit.item);
-      return { ...profile, items };
-    }
-    case 'removeItem':
-      requireIndex(profile.items, edit.id);
-      return {
-        ...profile,
-        items: profile.items.filter((item) => item.id !== edit.id),
-      };
-    case 'moveItem': {
-      const index = requireIndex(profile.items, edit.id);
-      const item = profile.items[index];
-      if (!item) return profile;
-      const rest = profile.items.filter((entry) => entry.id !== edit.id);
-      // Move among items of the same kind, since each kind is its own list.
-      const sameKind = rest
-        .map((entry, at) => ({ entry, at }))
-        .filter(({ entry }) => entry.kind === item.kind);
-      const position = profile.items
-        .slice(0, index)
-        .filter((entry) => entry.kind === item.kind).length;
-      const target =
-        edit.to === 'top'
-          ? 0
-          : edit.to === 'up'
-            ? Math.max(0, position - 1)
-            : position + 1;
-      const anchor = sameKind[target];
-      const last = sameKind[sameKind.length - 1];
-      const insertAt = anchor ? anchor.at : last ? last.at + 1 : rest.length;
-      rest.splice(insertAt, 0, item);
-      return { ...profile, items: rest };
-    }
-    case 'socials': {
-      // Every social at once, in the form's order. A blank box leaves that
-      // site off the card; one that's filled in keeps the id it had.
-      const socials: Social[] = [];
-      for (const { kind, value } of edit.links) {
-        const problem = socialProblem(kind, value);
-        if (problem) throw new EditError(problem);
-        if (!cleanText(value, LIMITS.url)) continue;
-        const { handle, url } = socialLink(kind, value);
-        const id =
-          profile.socials.find((social) => social.kind === kind)?.id ?? newId();
-        socials.push({ id, kind, handle, url });
-      }
-      return { ...profile, socials };
-    }
-    case 'addCommunities': {
-      const problem = communitiesProblem(profile, edit.names);
-      if (problem) throw new EditError(problem);
-      return {
-        ...profile,
-        communities: [
-          ...profile.communities,
-          ...newCommunities(profile, edit.names).map((name) => ({
-            id: newId(),
-            name,
-            desc: '',
-            icon: null,
-          })),
-        ],
-      };
-    }
-    case 'removeCommunity':
-      requireIndex(profile.communities, edit.id);
-      return {
-        ...profile,
-        communities: profile.communities.filter(
-          (entry) => entry.id !== edit.id
-        ),
-      };
-    case 'clearAll':
-      return {
-        ...profile,
-        items: [],
-        socials: [],
-        communities: [],
-        song: null,
-      };
+export const detailsProblems = (
+  input: DetailsInput
+): Problems<keyof DetailsInput> => {
+  const problems: Problems<keyof DetailsInput> = {};
+  const name = tooLong(input.displayName, LIMITS.name);
+  if (!squash(input.displayName)) problems.displayName = 'Can’t be empty.';
+  else if (name) problems.displayName = name;
+  for (const key of ['status', 'bio', 'pronouns', 'gender'] as const) {
+    const problem = tooLong(input[key], LIMITS[key]);
+    if (problem) problems[key] = problem;
   }
+  const age = squash(input.age);
+  if (age && cleanAge(age) === null) {
+    problems.age = `Use a whole number from ${LIMITS.ageMin} to ${LIMITS.ageMax}, or leave it empty.`;
+  }
+  return problems;
+};
+
+/** An app, game or tool's text fields, as the card owner sees them. */
+export const ITEM_LABELS = {
+  name: 'Name',
+  url: 'Link',
+  desc: 'Short summary',
+  tags: 'Tags',
+} as const;
+
+/** An item's text as typed. Tags are typed with commas, or a list. */
+export type ItemText = {
+  name: string;
+  url: string;
+  desc: string;
+  tags: string | readonly string[];
+};
+
+/** What's wrong with a typed app, game or tool. */
+export const itemProblems = (
+  input: ItemText
+): Problems<keyof typeof ITEM_LABELS> => {
+  const problems: Problems<keyof typeof ITEM_LABELS> = {};
+  const name = tooLong(input.name, LIMITS.name);
+  if (!squash(input.name)) problems.name = 'Can’t be empty.';
+  else if (name) problems.name = name;
+  const url = tooLong(input.url, LIMITS.url);
+  if (url) problems.url = url;
+  else if (squash(input.url) && !cleanUrl(input.url)) {
+    problems.url = 'Use a web address, like https://…';
+  }
+  const desc = tooLong(input.desc, LIMITS.desc);
+  if (desc) problems.desc = desc;
+  const tags = tagsProblem(input.tags);
+  if (tags) problems.tags = tags;
+  return problems;
 };
 
 // ---------------------------------------------------------------- defaults

@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { HEIGHT } from './board';
 
-/** Every board is 512 design pixels tall, the tallest a Reddit post can be. */
-const HEIGHT = 512;
 /** Boards narrower than this use the phone layout. */
 const MOBILE_BELOW = 560;
 /** The narrowest board the phone layout fits in; narrower posts scale it down. */

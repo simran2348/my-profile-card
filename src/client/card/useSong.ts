@@ -31,7 +31,7 @@ export type SongState = {
 };
 
 /** Bare file names refer to files in public/audio. */
-const resolveSrc = (src: string): string =>
+export const resolveSrc = (src: string): string =>
   /^https?:\/\//i.test(src)
     ? src
     : new URL(`audio/${src}`, document.baseURI).toString();

@@ -17,12 +17,13 @@ forms.post('/create-card', async (c) => {
   const title = cleanPostTitle(raw);
   // Reddit's form marks the field required, but check here too.
   if (!title) {
-    return c.json<UiResponse>(askForTitle('Your card needs a title.'));
+    return c.json<UiResponse>(askForTitle('Can’t be empty.'));
   }
+  // Counted in UTF-16 units, where an emoji is 2: the stricter way to count.
   if (title.length > LIMITS.postTitle) {
     return c.json<UiResponse>(
       askForTitle(
-        `Keep the title to ${LIMITS.postTitle} characters or fewer.`,
+        `It’s ${title.length} characters; the limit is ${LIMITS.postTitle}.`,
         title
       )
     );

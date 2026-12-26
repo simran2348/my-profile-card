@@ -414,8 +414,8 @@ const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
   </div>
 );
 
-export const DeepSea = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4 });
+export const DeepSea = ({ profile, mobile, control }: ThemeProps) => {
+  const card = useCard(profile, { pageSize: 4, control });
   const bubbles = BUBBLES.filter(
     ([x, , , , front]) => !mobile || x < 8 || x > 92 || front
   );

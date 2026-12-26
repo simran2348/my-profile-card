@@ -1,22 +1,26 @@
 import { Hono } from 'hono';
 import { context } from '@devvit/web/server';
+import { applyDraft, parseDraft } from '../../shared/draft';
 import {
   EditError,
-  applyEdit,
-  parseEdit,
-  type Profile,
+  cleanSubreddit,
   type ProfileResponse,
 } from '../../shared/profile';
 import {
   fillMissingIcons,
   loadCard,
+  lookUpCommunity,
   newId,
   redditAvatar,
   saveProfile,
   withCommunityIcons,
+  type Card,
 } from '../core/card';
 
 type ErrorResponse = { error: string };
+
+type SubredditResponse = { name: string; icon: string };
+type AvatarResponse = { avatar: string };
 
 export const api = new Hono();
 
@@ -40,42 +44,43 @@ api.get('/profile', async (c) => {
   });
 });
 
-api.post('/edit', async (c) => {
+/** The card for an owner-only request, or why it can't be had. */
+const ownCard = async (): Promise<
+  { card: Card; postId: string } | { error: string; status: 400 | 403 }
+> => {
   const { postId, userId } = context;
-  if (!postId)
-    return c.json<ErrorResponse>({ error: 'This card has no post.' }, 400);
+  if (!postId) return { error: 'This card has no post.', status: 400 };
   const card = await loadCard(postId);
   if (!userId || userId !== card.ownerId) {
-    return c.json<ErrorResponse>(
-      { error: 'Only the card’s owner can edit it.' },
-      403
-    );
+    return { error: 'Only the card’s owner can edit it.', status: 403 };
   }
+  return { card, postId };
+};
+
+/** Saves everything the editor sends, checked with the editor's own rules. */
+api.post('/save', async (c) => {
+  const owned = await ownCard();
+  if ('error' in owned)
+    return c.json<ErrorResponse>({ error: owned.error }, owned.status);
+  const { card, postId } = owned;
 
   let body: unknown = null;
   try {
     body = await c.req.json();
   } catch {
-    // Falls through to the "not a known edit" answer below.
+    // Falls through to the "couldn't read" answer below.
   }
-  const edit = parseEdit(body);
-  if (!edit)
+  const draft = parseDraft(body);
+  if (!draft)
     return c.json<ErrorResponse>(
-      { error: 'That change isn’t supported.' },
+      { error: 'Those changes couldn’t be read. Reload and try again.' },
       400
     );
 
   try {
-    let profile: Profile;
-    if (edit.op === 'avatar' && !edit.avatar) {
-      // An empty upload means "go back to my Reddit avatar".
-      profile = {
-        ...card.profile,
-        avatar: await redditAvatar(card.profile.username),
-      };
-    } else {
-      profile = applyEdit(card.profile, edit, newId);
-    }
+    // An empty avatar means "use my Reddit avatar".
+    const avatar = draft.avatar || (await redditAvatar(card.profile.username));
+    let profile = applyDraft(card.profile, { ...draft, avatar }, newId);
     // A community just added gets its icon from Reddit before it's saved.
     profile = await withCommunityIcons(profile);
     await saveProfile(postId, profile);
@@ -83,10 +88,31 @@ api.post('/edit', async (c) => {
   } catch (error) {
     if (error instanceof EditError)
       return c.json<ErrorResponse>({ error: error.message }, 400);
-    console.error(`Edit failed on ${postId}: ${String(error)}`);
+    console.error(`Save failed on ${postId}: ${String(error)}`);
     return c.json<ErrorResponse>(
       { error: 'Something went wrong. Try again.' },
       500
     );
   }
+});
+
+/** A subreddit's name as Reddit spells it, and its icon, for the editor. */
+api.get('/subreddit', async (c) => {
+  const owned = await ownCard();
+  if ('error' in owned)
+    return c.json<ErrorResponse>({ error: owned.error }, owned.status);
+  const name = cleanSubreddit(c.req.query('name'));
+  if (!name)
+    return c.json<ErrorResponse>({ error: 'That isn’t a subreddit.' }, 400);
+  return c.json<SubredditResponse>(await lookUpCommunity(name));
+});
+
+/** The owner's Reddit avatar, for the editor's "use my Reddit avatar". */
+api.get('/reddit-avatar', async (c) => {
+  const owned = await ownCard();
+  if ('error' in owned)
+    return c.json<ErrorResponse>({ error: owned.error }, owned.status);
+  return c.json<AvatarResponse>({
+    avatar: await redditAvatar(owned.card.profile.username),
+  });
 });

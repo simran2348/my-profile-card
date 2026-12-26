@@ -6,43 +6,32 @@ import {
   applyCommunityLookups,
   cleanCommunityIcon,
   communitiesToLookUp,
+  communityListProblem,
   cleanPostTitle,
+  cleanText,
   cleanAudioSrc,
   isRedditAvatar,
-  EditError,
-  applyEdit,
   cleanSubreddit,
   cleanUrl,
-  parseEdit,
   parseProfile,
   sampleProfile,
   socialInput,
   socialLink,
   splitCommunities,
-  statusProblem,
-  SOCIAL_KINDS,
-  type SocialKind,
-  type ItemInput,
+  itemProblems,
+  socialProblem,
+  textLength,
   type Profile,
 } from './profile.ts';
 import { SONGS } from './library.ts';
 
-const counter = () => {
-  let next = 0;
-  return () => `id-${++next}`;
-};
-
-const blank = (): Profile =>
-  applyEdit(sampleProfile('tester', ''), { op: 'clearAll' }, counter());
-
-const input = (overrides: Partial<ItemInput> = {}): ItemInput => ({
-  kind: 'game',
-  name: 'Snoo Run',
-  desc: 'Jump over things.',
-  tags: 'Arcade, Runner, Arcade',
-  url: 'reddit.com/r/games',
-  preview: '',
-  ...overrides,
+/** A card with nothing in its lists. */
+const blank = (): Profile => ({
+  ...sampleProfile('tester', ''),
+  items: [],
+  socials: [],
+  communities: [],
+  song: null,
 });
 
 void test('parseProfile fills in defaults for missing or broken data', () => {
@@ -169,170 +158,37 @@ void test('an older card keeps its Bluesky link as a website', () => {
   ]);
 });
 
-void test('items can be added, updated, moved and removed', () => {
-  const newId = counter();
-  let profile = blank();
-  profile = applyEdit(
-    profile,
-    { op: 'addItem', item: input({ name: 'A' }) },
-    newId
-  );
-  profile = applyEdit(
-    profile,
-    { op: 'addItem', item: input({ name: 'B', kind: 'app' }) },
-    newId
-  );
-  profile = applyEdit(
-    profile,
-    { op: 'addItem', item: input({ name: 'C' }) },
-    newId
-  );
-  const games = () =>
-    profile.items.filter((item) => item.kind === 'game').map((i) => i.name);
-  assert.deepEqual(games(), ['A', 'C']);
-  assert.deepEqual(profile.items[0]?.tags, ['Arcade', 'Runner']);
-  assert.equal(profile.items[0]?.url, 'https://reddit.com/r/games');
-
-  const c = profile.items.find((item) => item.name === 'C');
-  assert.ok(c);
-  profile = applyEdit(profile, { op: 'moveItem', id: c.id, to: 'top' }, newId);
-  assert.deepEqual(games(), ['C', 'A']);
-  profile = applyEdit(profile, { op: 'moveItem', id: c.id, to: 'down' }, newId);
-  assert.deepEqual(games(), ['A', 'C']);
-
-  profile = applyEdit(
-    profile,
-    { op: 'updateItem', id: c.id, item: input({ name: 'C2' }) },
-    newId
-  );
-  assert.deepEqual(games(), ['A', 'C2']);
-  profile = applyEdit(profile, { op: 'removeItem', id: c.id }, newId);
-  assert.deepEqual(games(), ['A']);
-});
-
-void test('bad edits are refused with a readable message', () => {
-  const profile = blank();
-  assert.throws(
-    () =>
-      applyEdit(
-        profile,
-        { op: 'addItem', item: input({ name: '  ' }) },
-        counter()
-      ),
-    EditError
-  );
-  assert.throws(
-    () =>
-      applyEdit(
-        profile,
-        { op: 'addItem', item: input({ url: 'nope' }) },
-        counter()
-      ),
-    /web address/
-  );
-  assert.throws(
-    () => applyEdit(profile, { op: 'removeItem', id: 'missing' }, counter()),
-    EditError
-  );
-  assert.throws(
-    () =>
-      applyEdit(
-        profile,
-        { op: 'addCommunities', names: ['two words'] },
-        counter()
-      ),
-    /subreddit name/
-  );
-});
-
-void test('several subreddits are added at once, each only once', () => {
-  const newId = counter();
+void test('a typed list of subreddits is split on commas and checked', () => {
   assert.deepEqual(
     splitCommunities(' r/Devvit, gamedev,,reddit.com/r/webdev/ '),
     ['r/Devvit', 'gamedev', 'reddit.com/r/webdev/']
   );
-  let profile = applyEdit(
-    blank(),
-    { op: 'addCommunities', names: splitCommunities('r/Devvit, gamedev') },
-    newId
-  );
-  assert.deepEqual(
-    profile.communities.map((community) => community.name),
-    ['Devvit', 'gamedev']
-  );
-  // Ones already on the card, or typed twice, are skipped.
-  profile = applyEdit(
-    profile,
-    { op: 'addCommunities', names: ['devvit', 'webdev', 'r/WebDev'] },
-    newId
-  );
-  assert.deepEqual(
-    profile.communities.map((community) => community.name),
-    ['Devvit', 'gamedev', 'webdev']
-  );
-  assert.throws(
-    () =>
-      applyEdit(profile, { op: 'addCommunities', names: ['devvit'] }, newId),
-    /r\/devvit is already/
-  );
-  assert.throws(
-    () =>
-      applyEdit(
-        profile,
-        { op: 'addCommunities', names: ['devvit', 'webdev'] },
-        newId
-      ),
-    /all on your card/
-  );
-  // One bad name stops the whole lot, and says which.
-  assert.throws(
-    () =>
-      applyEdit(
-        profile,
-        { op: 'addCommunities', names: ['reactjs', 'game dev'] },
-        newId
-      ),
+  assert.equal(communityListProblem(['r/Devvit', 'gamedev']), null);
+  assert.match(
+    communityListProblem(['devvit', 'game dev']) ?? '',
     /“game dev” isn’t a subreddit name/
   );
-  assert.equal(profile.communities.length, 3);
-  const many = Array.from({ length: 10 }, (_, n) => `sub${n}x`);
-  assert.throws(
-    () => applyEdit(profile, { op: 'addCommunities', names: many }, newId),
-    /room for 9 more/
+  assert.match(
+    communityListProblem(['devvit', 'r/Devvit']) ?? '',
+    /r\/Devvit is on the list twice/
   );
-  assert.equal(parseEdit({ op: 'addCommunities', names: 'devvit' }), null);
+  assert.match(
+    communityListProblem(Array.from({ length: 13 }, (_, n) => `sub${n}x`)) ??
+      '',
+    /13 subreddits; the limit is 12/
+  );
 });
 
-void test('the social links form sets every site at once; blank ones are left off', () => {
-  const newId = counter();
-  const links = (values: Partial<Record<SocialKind, string>>) =>
-    SOCIAL_KINDS.map((kind) => ({ kind, value: values[kind] ?? '' }));
-  let profile = applyEdit(
-    blank(),
-    {
-      op: 'socials',
-      links: links({ twitch: 'streamer', website: 'my.site', github: '  ' }),
-    },
-    newId
+void test('a social link shows in its box as it was typed', () => {
+  assert.equal(
+    socialInput({
+      id: 'a',
+      kind: 'twitch',
+      handle: 'other',
+      url: 'https://www.twitch.tv/other',
+    }),
+    'other'
   );
-  assert.deepEqual(
-    profile.socials.map((social) => [social.kind, social.url]),
-    [
-      ['twitch', 'https://www.twitch.tv/streamer'],
-      ['website', 'https://my.site/'],
-    ]
-  );
-  const twitchId = profile.socials[0]?.id;
-  profile = applyEdit(
-    profile,
-    { op: 'socials', links: links({ twitch: 'other' }) },
-    newId
-  );
-  assert.equal(profile.socials.length, 1);
-  assert.equal(profile.socials[0]?.id, twitchId);
-  const [twitch] = profile.socials;
-  assert.ok(twitch);
-  assert.equal(socialInput(twitch), 'other');
   assert.equal(
     socialInput({
       id: 'a',
@@ -342,51 +198,6 @@ void test('the social links form sets every site at once; blank ones are left of
     }),
     'https://gist.github.com/me'
   );
-  assert.throws(
-    () =>
-      applyEdit(
-        profile,
-        { op: 'socials', links: links({ website: 'not a site' }) },
-        newId
-      ),
-    /Website/
-  );
-  assert.ok(parseEdit({ op: 'socials', links: links({ x: 'me' }) }));
-  assert.equal(
-    parseEdit({ op: 'socials', links: [{ kind: 'myspace', value: 'me' }] }),
-    null
-  );
-  assert.equal(
-    parseEdit({
-      op: 'socials',
-      links: [
-        { kind: 'x', value: 'a' },
-        { kind: 'x', value: 'b' },
-      ],
-    }),
-    null
-  );
-});
-
-void test('songs come from the app’s library', () => {
-  const newId = counter();
-  const pick = SONGS[0];
-  assert.ok(pick);
-  const withSong = applyEdit(blank(), { op: 'song', songId: pick.id }, newId);
-  assert.deepEqual(withSong.song, {
-    title: pick.title,
-    artist: pick.artist,
-    src: pick.file,
-  });
-  assert.throws(
-    () => applyEdit(blank(), { op: 'song', songId: 'not-a-song' }, newId),
-    /Pick a song/
-  );
-  assert.equal(
-    applyEdit(withSong, { op: 'song', songId: null }, newId).song,
-    null
-  );
-  assert.equal(parseEdit({ op: 'song', songId: 3 }), null);
 });
 
 void test('every library song is in public/audio, and new cards get one', () => {
@@ -416,24 +227,49 @@ void test('a bundled song shows its library title and artist', () => {
   assert.deepEqual(parseProfile({ song: other }).song, other);
 });
 
-void test('a status over 48 characters is refused, not cut short', () => {
-  const newId = counter();
-  const details = {
-    displayName: 'Sam',
-    bio: '',
-    pronouns: '',
-    age: '',
-    gender: '',
-  };
-  const withStatus = (status: string) =>
-    applyEdit(blank(), { op: 'details', ...details, status }, newId).status;
-  const longest = 'x'.repeat(48);
-  assert.equal(withStatus(longest), longest);
-  assert.equal(withStatus('   '), '');
-  assert.equal(withStatus(`  ${longest}  `), longest);
-  assert.throws(() => withStatus(`${longest}y`), /up to 48 characters/);
-  assert.equal(statusProblem('a   b'), null);
-  assert.equal(statusProblem(undefined), null);
+void test('an emoji counts as one character and is never cut in half', () => {
+  const games = '🎮'.repeat(48);
+  assert.equal(textLength(games), 48);
+  assert.equal(textLength('  a   b  '), 3);
+  assert.equal(cleanText(`${games}🎮`, 48), games);
+});
+
+void test('items, tags and social links are checked the same way', () => {
+  const ok = { name: 'Snoo Run', url: '', desc: '', tags: 'puzzle, cozy' };
+  assert.deepEqual(itemProblems(ok), {});
+  assert.deepEqual(Object.keys(itemProblems({ ...ok, name: 'n'.repeat(41) })), [
+    'name',
+  ]);
+  assert.match(
+    itemProblems({ ...ok, desc: 'd'.repeat(221) }).desc ?? '',
+    /221 characters; the limit is 220/
+  );
+  assert.match(
+    itemProblems({ ...ok, tags: 'a, b, c, d, e' }).tags ?? '',
+    /5 tags; the limit is 4/
+  );
+  assert.deepEqual(itemProblems({ ...ok, tags: 'a, b, c, d, a' }), {});
+  assert.match(
+    itemProblems({ ...ok, tags: `cozy, ${'t'.repeat(19)}` }).tags ?? '',
+    /is 19 characters; each tag can be up to 18/
+  );
+  assert.match(itemProblems({ ...ok, url: 'nope' }).url ?? '', /web address/);
+  // Tags from the editor come as a list.
+  assert.match(
+    itemProblems({ ...ok, tags: ['a', 'b', 'c', 'd', 'e'] }).tags ?? '',
+    /5 tags/
+  );
+
+  assert.equal(socialProblem('github', ''), null);
+  assert.equal(socialProblem('github', `@${'u'.repeat(60)}`), null);
+  assert.match(
+    socialProblem('github', 'u'.repeat(61)) ?? '',
+    /username is 61 characters; the limit is 60/
+  );
+  assert.match(
+    socialProblem('website', `mysite.com/${'p'.repeat(500)}`) ?? '',
+    /the limit is 500/
+  );
 });
 
 void test('cleanPostTitle trims and keeps one line', () => {
@@ -442,75 +278,12 @@ void test('cleanPostTitle trims and keeps one line', () => {
   assert.equal(cleanPostTitle(42), '');
 });
 
-void test('parseEdit rejects unknown or incomplete requests', () => {
-  assert.equal(parseEdit({ op: 'dropTables' }), null);
-  assert.equal(parseEdit({ op: 'removeItem' }), null);
-  assert.equal(parseEdit({ op: 'look', theme: 'unknown' }), null);
-  assert.deepEqual(parseEdit({ op: 'look', theme: 'vinyl', effects: false }), {
-    op: 'look',
-    theme: 'vinyl',
-    effects: false,
-    nitroEffect: 'starfall',
-  });
-  assert.deepEqual(parseEdit({ op: 'removeItem', id: 'abc' }), {
-    op: 'removeItem',
-    id: 'abc',
-  });
-});
-
-void test('user details set pronouns, age and gender, and empty values hide them', () => {
-  const newId = counter();
-  const details = {
-    displayName: 'Sam',
-    status: 'Hello',
-    bio: 'Bio',
-    pronouns: 'they/them',
-    age: '21',
-    gender: 'Non-binary',
-  };
-  const profile = applyEdit(blank(), { op: 'details', ...details }, newId);
-  assert.equal(profile.pronouns, 'they/them');
-  assert.equal(profile.age, 21);
-  assert.equal(profile.gender, 'Non-binary');
-  const hidden = applyEdit(
-    profile,
-    { op: 'details', ...details, pronouns: ' ', age: '', gender: '' },
-    newId
-  );
-  assert.deepEqual(
-    [hidden.pronouns, hidden.age, hidden.gender],
-    ['', null, '']
-  );
-  assert.throws(
-    () => applyEdit(profile, { op: 'details', ...details, age: '9' }, newId),
-    /Age/
-  );
-  assert.throws(
-    () =>
-      applyEdit(profile, { op: 'details', ...details, age: 'twenty' }, newId),
-    /Age/
-  );
+void test('a stored age is read only when it’s in range', () => {
   assert.equal(parseProfile({ age: 200 }).age, null);
   assert.equal(parseProfile({ age: '30' }).age, 30);
 });
 
-void test('banners are an uploaded image or GIF, and can be removed', () => {
-  const newId = counter();
-  const image = applyEdit(
-    blank(),
-    { op: 'banner', banner: 'https://i.redd.it/b.gif' },
-    newId
-  );
-  assert.deepEqual(image.banner, { src: 'https://i.redd.it/b.gif' });
-  assert.throws(
-    () => applyEdit(image, { op: 'banner', banner: '' }, newId),
-    /Upload/
-  );
-  assert.equal(
-    applyEdit(image, { op: 'banner', banner: null }, newId).banner,
-    null
-  );
-  assert.equal(parseEdit({ op: 'banner', banner: { src: 'x' } }), null);
+void test('stored banners are read as pictures only', () => {
   assert.equal(parseProfile({ banner: { src: 'javascript:1' } }).banner, null);
   // Cards saved before: image banners stay, video banners are dropped.
   assert.deepEqual(
@@ -572,11 +345,10 @@ void test('subreddit icons only come from Reddit’s own image hosts', () => {
 });
 
 void test('a new community is looked up once, then keeps its icon', () => {
-  const added = applyEdit(
-    blank(),
-    { op: 'addCommunities', names: ['r/devvit'] },
-    counter()
-  );
+  const added: Profile = {
+    ...blank(),
+    communities: [{ id: 'c1', name: 'devvit', desc: '', icon: null }],
+  };
   const [community] = added.communities;
   assert.equal(community?.icon, null);
   assert.equal(communitiesToLookUp(added).length, 1);

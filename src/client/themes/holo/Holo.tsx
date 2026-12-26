@@ -365,8 +365,8 @@ const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
   </div>
 );
 
-export const Holo = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4, socialPageSize: 5 });
+export const Holo = ({ profile, mobile, control }: ThemeProps) => {
+  const card = useCard(profile, { pageSize: 4, socialPageSize: 5, control });
 
   return (
     <div className={`card-board ho${mobile ? ' is-mobile' : ''}`}>

@@ -385,8 +385,8 @@ const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
   </div>
 );
 
-export const Vinyl = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: PAGE });
+export const Vinyl = ({ profile, mobile, control }: ThemeProps) => {
+  const card = useCard(profile, { pageSize: PAGE, control });
   // The record only turns while a song is playing.
   const spinning = card.song?.playing ?? false;
   const run = spinning ? 'running' : 'paused';

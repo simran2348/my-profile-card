@@ -385,8 +385,8 @@ const Back = ({ profile, card, user }: SideProps) => (
   </div>
 );
 
-export const Terminal = ({ profile, mobile }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4 });
+export const Terminal = ({ profile, mobile, control }: ThemeProps) => {
+  const card = useCard(profile, { pageSize: 4, control });
   const user = slug(profile.username || profile.displayName);
 
   return (

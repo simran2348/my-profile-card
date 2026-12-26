@@ -376,7 +376,7 @@ export const ChipInput = ({
   );
 };
 
-/** A section's heading, with a handwritten aside. */
+/** A section's heading, with a short line in the section's colour under it. */
 export const SectionHead = ({
   title,
   aside,

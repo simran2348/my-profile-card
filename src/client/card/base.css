@@ -293,6 +293,15 @@
   inset: 0;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  /*
+   * The side turning away is also hidden outright once the card is edge-on,
+   * 0.12s into the turn, so no browser can show it mirrored.
+   */
+  transition: visibility 0s linear 0.12s;
+}
+.flip-turn.is-flipped > .flip-face:not(.flip-back),
+.flip-turn:not(.is-flipped) > .flip-back {
+  visibility: hidden;
 }
 .flip-back {
   transform: rotateY(180deg);

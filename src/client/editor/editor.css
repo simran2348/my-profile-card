@@ -464,8 +464,9 @@
   background: var(--sun);
   color: var(--ink);
   font:
-    700 18px/24px Caveat,
-    cursive;
+    800 14px/24px Nunito,
+    system-ui,
+    sans-serif;
   transform: rotate(-3deg);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
@@ -553,10 +554,9 @@
   margin-top: 10px;
   color: var(--tone);
   font:
-    700 19px/1.15 Caveat,
-    cursive;
-  transform: rotate(-1deg);
-  transform-origin: left;
+    700 15px/1.45 Nunito,
+    system-ui,
+    sans-serif;
 }
 .ed-aside-solo {
   margin-top: 4px;

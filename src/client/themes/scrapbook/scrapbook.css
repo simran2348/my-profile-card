@@ -65,13 +65,15 @@
   filter: drop-shadow(0 2px 2px rgba(60, 40, 10, 0.25));
   animation: sb-wobble 3s ease-in-out infinite;
 }
-/* "that's me!" beside the photo, on bigger screens. Its right edge sits
-   just left of the card, and the arrow ends level with the photo. */
+/* "that's me!" beside the photo, on bigger screens. It hangs off the
+   card's top left corner, so it follows the photo when a shorter card sits
+   lower in the post. Its right edge is just left of the card, and the arrow
+   ends level with the photo. */
 .sb-doodle {
   position: absolute;
   z-index: 1;
-  top: 18px;
-  left: calc(50cqw - 220px + var(--sb-shift) - 108px);
+  top: 0;
+  right: calc(100% + 4px);
   width: 104px;
   height: 120px;
   pointer-events: none;
@@ -86,7 +88,7 @@
 }
 @container (min-width: 820px) {
   .sb-doodle {
-    top: 30px;
+    top: 12px;
     transform: scale(1.35);
   }
 }
@@ -143,18 +145,24 @@
   animation: sb-draw 0.3s ease-out 1.3s backwards;
 }
 
-/* Both sides share the card's full size. A card with no back can be shorter. */
-.sb-flip {
+/* The card and its doodle, moved right on bigger screens to make room. */
+.sb-place {
+  position: relative;
   z-index: 2;
   width: 440px;
-  --card-full: 476px;
-  height: var(--card-full);
   transform: translateX(var(--sb-shift));
 }
-.is-mobile .sb-flip {
+.is-mobile .sb-place {
   transform: none;
   width: calc(100% - 32px);
   max-width: 440px;
+}
+/* Both sides share the card's full size. A card with no back can be shorter. */
+.sb-flip {
+  z-index: 2;
+  width: 100%;
+  --card-full: 476px;
+  height: var(--card-full);
 }
 .sb-card {
   position: relative;

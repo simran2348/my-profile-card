@@ -461,64 +461,66 @@ export const Scrapbook = ({ profile, mobile, control }: ThemeProps) => {
           )}
         </div>
       )}
-      {!mobile && (
-        <div className="sb-doodle" aria-hidden>
-          <div className="sb-doodle-text">
-            that&apos;s
-            <br />
-            <span className="sb-doodle-me">me!</span>
+      <div className="sb-place">
+        {!mobile && (
+          <div className="sb-doodle" aria-hidden>
+            <div className="sb-doodle-text">
+              that&apos;s
+              <br />
+              <span className="sb-doodle-me">me!</span>
+            </div>
+            <svg
+              className="sb-doodle-heart"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d={SHAPES.heart}
+                fill="none"
+                stroke="#ff6b6b"
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {/* pathLength lets the CSS draw each stroke in, whatever its length. */}
+            <svg
+              className="sb-doodle-arrow"
+              width="104"
+              height="120"
+              viewBox="0 0 104 120"
+            >
+              <path
+                className="sb-arrow-line"
+                d="M44 66C38 90 62 102 100 82"
+                pathLength={100}
+                fill="none"
+                stroke="#2b2a33"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+              <path
+                className="sb-arrow-head"
+                d="M90 80.8L100 82L95.4 90.9"
+                pathLength={100}
+                fill="none"
+                stroke="#2b2a33"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
-          <svg
-            className="sb-doodle-heart"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-          >
-            <path
-              d={SHAPES.heart}
-              fill="none"
-              stroke="#ff6b6b"
-              strokeWidth="2.6"
-              strokeLinejoin="round"
-            />
-          </svg>
-          {/* pathLength lets the CSS draw each stroke in, whatever its length. */}
-          <svg
-            className="sb-doodle-arrow"
-            width="104"
-            height="120"
-            viewBox="0 0 104 120"
-          >
-            <path
-              className="sb-arrow-line"
-              d="M44 66C38 90 62 102 100 82"
-              pathLength={100}
-              fill="none"
-              stroke="#2b2a33"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            />
-            <path
-              className="sb-arrow-head"
-              d="M90 80.8L100 82L95.4 90.9"
-              pathLength={100}
-              fill="none"
-              stroke="#2b2a33"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-      )}
+        )}
 
-      <FlipCard
-        className="sb-flip"
-        flipped={card.flipped}
-        fit={card.fit}
-        front={<Front profile={profile} card={card} />}
-        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
-      />
+        <FlipCard
+          className="sb-flip"
+          flipped={card.flipped}
+          fit={card.fit}
+          front={<Front profile={profile} card={card} />}
+          back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+        />
+      </div>
 
       <DmPopup card={card} className="sb-dm-pop" />
     </div>

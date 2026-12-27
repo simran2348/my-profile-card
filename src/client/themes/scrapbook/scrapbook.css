@@ -92,11 +92,28 @@
     transform: scale(1.35);
   }
 }
-/* On narrower posts the desktop stickers would cover the card. */
-@container (max-width: 719px) {
-  .sb-inner {
+/* Stickers beside the card. The right ones need about 52px of room, which
+   posts narrower than 620px don't have once the card makes way for the
+   doodle. */
+.sb-side {
+  z-index: 1;
+}
+@container (max-width: 619px) {
+  .sb-side.is-right {
     display: none;
   }
+}
+/* Paper confetti drifting down over everything, swaying as it falls. */
+.sb-bit {
+  position: absolute;
+  top: -16px;
+  border-radius: 2px;
+  opacity: 0.9;
+  box-shadow: 0 1px 1px rgba(60, 40, 10, 0.2);
+  animation: sb-fall linear infinite;
+}
+.sb-bit.is-round {
+  border-radius: 50%;
 }
 .sb-doodle-text {
   position: absolute;
@@ -763,6 +780,23 @@
   }
   50% {
     transform: rotate(8deg);
+  }
+}
+@keyframes sb-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(14px, 140px) rotate(140deg);
+  }
+  50% {
+    transform: translate(-10px, 280px) rotate(280deg);
+  }
+  75% {
+    transform: translate(12px, 420px) rotate(420deg);
+  }
+  100% {
+    transform: translate(0, 560px) rotate(560deg);
   }
 }
 @keyframes sb-fly {

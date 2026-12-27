@@ -2,6 +2,7 @@ import '@fontsource/caveat/latin-700.css';
 import '@fontsource/nunito/latin-400.css';
 import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-800.css';
+import type { CSSProperties } from 'react';
 import './scrapbook.css';
 import { Icon, PlayPause, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
@@ -38,45 +39,164 @@ const BOLT = 'M13 2L4 14h7l-1 8 9-12h-7z';
 type Sticker = {
   d: string;
   color: string;
-  x: number;
-  y: number;
   size: number;
+  /** Seconds per wobble, and how far into it the sticker starts. */
   duration: number;
   delay: number;
-  phone: boolean;
 };
-const sticker = (
-  d: string,
-  color: string,
-  x: number,
-  y: number,
-  size: number,
-  duration: number,
-  delay: number,
-  phone: boolean
-): Sticker => ({
-  d,
-  color,
-  x,
-  y,
-  size,
-  duration,
-  delay,
-  phone,
-});
-const STICKERS: Sticker[] = [
-  sticker(STAR, '#ffd23f', 8, 300, 40, 3.2, 0, false),
-  sticker(SHAPES.heart, '#ff6b6b', 15, 420, 34, 2.6, -1, false),
-  sticker(BOLT, '#3a86ff', 86, 90, 38, 3, -0.5, false),
-  sticker(SHAPES.sparkle, '#ff9ecb', 84, 330, 40, 3.6, -1.5, false),
-  sticker(STAR, '#caffbf', 90, 440, 28, 2.8, -0.8, false),
-  sticker(SHAPES.heart, '#bdb2ff', 5, 170, 26, 3.4, -2, false),
-  sticker(STAR, '#ffd23f', 84, 14, 34, 3.2, 0, true),
-  // Phones: both bottom stickers sit on the left corner, clear of the flip
-  // button on the right.
-  sticker(SHAPES.heart, '#ff6b6b', 2, 470, 30, 2.6, -1, true),
-  sticker(BOLT, '#3a86ff', 12, 482, 24, 3, -0.5, true),
+/** A phone's stickers, at a spot on the post: % across, px down. */
+type PhoneSticker = Sticker & { x: number; y: number };
+/**
+ * A bigger screen's stickers, beside the card so they fit any post width:
+ * which side, px out from the card's edge and px down from its top.
+ */
+type SideSticker = Sticker & { side: 'left' | 'right'; gap: number; y: number };
+
+const PHONE_STICKERS: PhoneSticker[] = [
+  {
+    d: STAR,
+    color: '#ffd23f',
+    x: 84,
+    y: 14,
+    size: 34,
+    duration: 3.2,
+    delay: 0,
+  },
+  // Both bottom stickers sit on the left corner, clear of the flip button
+  // on the right.
+  {
+    d: SHAPES.heart,
+    color: '#ff6b6b',
+    x: 2,
+    y: 470,
+    size: 30,
+    duration: 2.6,
+    delay: -1,
+  },
+  {
+    d: BOLT,
+    color: '#3a86ff',
+    x: 12,
+    y: 482,
+    size: 24,
+    duration: 3,
+    delay: -0.5,
+  },
 ];
+// The left ones start below the "that's me!" doodle. The right ones stay
+// within 52px of the card, the room the narrowest posts that show them have.
+const SIDE_STICKERS: SideSticker[] = [
+  {
+    d: SHAPES.heart,
+    color: '#bdb2ff',
+    side: 'left',
+    gap: 48,
+    y: 168,
+    size: 26,
+    duration: 3.4,
+    delay: -2,
+  },
+  {
+    d: STAR,
+    color: '#ffd23f',
+    side: 'left',
+    gap: 24,
+    y: 286,
+    size: 40,
+    duration: 3.2,
+    delay: 0,
+  },
+  {
+    d: SHAPES.heart,
+    color: '#ff6b6b',
+    side: 'left',
+    gap: 54,
+    y: 400,
+    size: 34,
+    duration: 2.6,
+    delay: -1,
+  },
+  {
+    d: BOLT,
+    color: '#3a86ff',
+    side: 'right',
+    gap: 14,
+    y: 74,
+    size: 38,
+    duration: 3,
+    delay: -0.5,
+  },
+  {
+    d: SHAPES.sparkle,
+    color: '#ff9ecb',
+    side: 'right',
+    gap: 10,
+    y: 312,
+    size: 40,
+    duration: 3.6,
+    delay: -1.5,
+  },
+  {
+    d: STAR,
+    color: '#caffbf',
+    side: 'right',
+    gap: 24,
+    y: 424,
+    size: 28,
+    duration: 2.8,
+    delay: -0.8,
+  },
+];
+
+/**
+ * Paper confetti drifting down over the post: % across, width, height,
+ * colour, seconds to fall, and how far into its fall it starts.
+ */
+const CONFETTI: ReadonlyArray<
+  readonly [number, number, number, string, number, number, boolean]
+> = [
+  [6, 8, 12, '#ffd6a5', 13, 0, false],
+  [18, 7, 7, '#9bf6ff', 11, -4, true],
+  [31, 6, 10, '#ff9ecb', 15, -9, false],
+  [44, 8, 8, '#caffbf', 12, -2, true],
+  [57, 6, 11, '#bdb2ff', 14, -7, false],
+  [69, 9, 6, '#ffd23f', 10, -5, false],
+  [81, 7, 7, '#ff6b6b', 13, -11, true],
+  [93, 6, 10, '#3a86ff', 16, -3, false],
+  [25, 7, 9, '#ffd23f', 17, -13, false],
+  [75, 8, 8, '#9bf6ff', 15, -1, true],
+];
+
+const StickerShape = ({
+  entry,
+  className,
+  style,
+}: {
+  entry: Sticker;
+  className: string;
+  style: CSSProperties;
+}) => (
+  <svg
+    className={className}
+    width={entry.size}
+    height={entry.size}
+    viewBox="0 0 24 24"
+    style={{
+      ...style,
+      animationDuration: `${entry.duration}s`,
+      animationDelay: `${entry.delay}s`,
+    }}
+  >
+    <path
+      d={entry.d}
+      fill={entry.color}
+      stroke="#ffffff"
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+      paintOrder="stroke"
+    />
+  </svg>
+);
 
 const Reel = ({ cx, run }: { cx: number; run: 'running' | 'paused' }) => (
   <g className="sb-reel" style={{ animationPlayState: run }}>
@@ -433,35 +553,46 @@ export const Scrapbook = ({ profile, mobile, control }: ThemeProps) => {
               strokeWidth="1.2"
             />
           </svg>
-          {STICKERS.filter((entry) => entry.phone === mobile).map(
-            (entry, i) => (
-              <svg
+          {CONFETTI.map(([x, w, h, color, duration, delay, round], i) => (
+            <i
+              key={i}
+              className={`sb-bit${round ? ' is-round' : ''}`}
+              style={{
+                left: `${x}%`,
+                width: w,
+                height: h,
+                background: color,
+                animationDuration: `${duration}s`,
+                animationDelay: `${delay}s`,
+              }}
+            />
+          ))}
+          {mobile &&
+            PHONE_STICKERS.map((entry, i) => (
+              <StickerShape
                 key={i}
-                className={`sb-sticker${entry.phone ? '' : ' sb-inner'}`}
-                width={entry.size}
-                height={entry.size}
-                viewBox="0 0 24 24"
-                style={{
-                  left: `${entry.x}%`,
-                  top: entry.y,
-                  animationDuration: `${entry.duration}s`,
-                  animationDelay: `${entry.delay}s`,
-                }}
-              >
-                <path
-                  d={entry.d}
-                  fill={entry.color}
-                  stroke="#ffffff"
-                  strokeWidth="2.4"
-                  strokeLinejoin="round"
-                  paintOrder="stroke"
-                />
-              </svg>
-            )
-          )}
+                entry={entry}
+                className="sb-sticker"
+                style={{ left: `${entry.x}%`, top: entry.y }}
+              />
+            ))}
         </div>
       )}
       <div className="sb-place">
+        {card.effects &&
+          !mobile &&
+          SIDE_STICKERS.map((entry, i) => (
+            <StickerShape
+              key={i}
+              entry={entry}
+              className={`sb-sticker sb-side is-${entry.side}`}
+              style={{
+                top: entry.y,
+                [entry.side === 'left' ? 'right' : 'left']:
+                  `calc(100% + ${entry.gap}px)`,
+              }}
+            />
+          ))}
         {!mobile && (
           <div className="sb-doodle" aria-hidden>
             <div className="sb-doodle-text">

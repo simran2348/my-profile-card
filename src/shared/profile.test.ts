@@ -10,6 +10,8 @@ import {
   parseProfileResponse,
   showsRedditStats,
   fitsContent,
+  dmLink,
+  dmNote,
   initialOf,
   keptPlaceholders,
   showsPlaceholder,
@@ -31,6 +33,7 @@ import {
   itemProblems,
   socialProblem,
   textLength,
+  type DmMode,
   type Profile,
 } from './profile.ts';
 import { SONGS } from './library.ts';
@@ -562,5 +565,47 @@ void test('Reddit stats are read safely and shown short', () => {
   assert.deepEqual(
     [compactNumber(980), compactNumber(12_449), compactNumber(1_250_000)],
     ['980', '12.4k', '1.3M']
+  );
+});
+
+void test('the DM button starts open, and its popup says the right thing', () => {
+  // Cards from before the DM button, and new ones, are open with no message.
+  assert.deepEqual(parseProfile({ username: 'sam' }).dm, {
+    mode: 'open',
+    message: '',
+  });
+  assert.deepEqual(sampleProfile('sam', '').dm, { mode: 'open', message: '' });
+  assert.equal(parseProfile({ dm: { mode: 'nope' } }).dm.mode, 'open');
+  const card = (mode: DmMode, message: string) =>
+    dmNote({ ...blank(), username: 'sam', dm: { mode, message } });
+  assert.deepEqual(card('open', ''), {
+    open: true,
+    own: false,
+    text: 'u/sam is open to DMs. Say hi!',
+  });
+  assert.deepEqual(card('open', 'Ask me about games'), {
+    open: true,
+    own: true,
+    text: 'Ask me about games',
+  });
+  // Plain closed ignores a message kept from before.
+  assert.deepEqual(card('closed', 'Old note'), {
+    open: false,
+    own: false,
+    text: 'u/sam isn’t taking DMs right now.',
+  });
+  assert.deepEqual(card('closedNote', 'Back in June'), {
+    open: false,
+    own: true,
+    text: 'Back in June',
+  });
+  assert.deepEqual(card('closedNote', ''), {
+    open: false,
+    own: false,
+    text: 'u/sam isn’t taking DMs right now.',
+  });
+  assert.equal(
+    dmLink('sam_1'),
+    'https://www.reddit.com/message/compose/?to=sam_1'
   );
 });

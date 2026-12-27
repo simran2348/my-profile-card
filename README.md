@@ -13,6 +13,7 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
    - **You:** name, status, bio, age and gender. Age and gender show as badges under your name, styled to match the theme. Leave either empty to hide its badge.
    - **Pics:** avatar and banner. Uploads open Reddit's picture picker.
    - **Song**, **Stuff** (apps, games and tools), **Links** (socials) and **Mod of** (the communities you moderate). Communities and tags can be typed or pasted as a list, separated by commas.
+   - **DMs:** what the card's DM button says. Pick **Open, with a message**, **Closed**, or **Closed, with a message**, and type the message (up to 800 characters; line breaks are kept). While this tab is open, the preview shows the popup.
 
    The preview at the top (on the left on wide screens) shows your card as you type, with a switch between the phone and desktop layouts. Every text box stops at its limit and shows a character count.
 
@@ -20,7 +21,7 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
 
    When a card has no communities, and either no links or no song, a **Redditor since** panel takes their place, below the song or the links. Apps, games and tools don't affect it. It shows when you joined Reddit, your post and comment karma, and the trophies on your Reddit profile. It's read from Reddit, refreshed at most every 6 hours, and styled to match each theme.
 
-   A placeholder stays on the card until you type in its part. After that, leaving the part empty hides it. **Reset**, the red tab at the end of the tab row, puts every part back to its placeholder after asking. It also sets the avatar back to your Reddit avatar and the song to Neo Synthwave, and removes the banner, apps, games and tools. The theme stays, and nothing changes on the post until you save.
+   A placeholder stays on the card until you type in its part. After that, leaving the part empty hides it. **Reset**, the red tab at the end of the tab row, puts every part back to its placeholder after asking. It also sets the avatar back to your Reddit avatar, the song to Neo Synthwave and your DMs to open, and removes the banner, apps, games and tools. The theme stays, and nothing changes on the post until you save.
 
 4. Tap **Save**. If something needs fixing, the studio jumps to it and marks it. Once saved, the studio closes and the post shows your new card. Closing without saving asks before throwing your changes away.
 
@@ -32,6 +33,7 @@ The card has two sides. It keeps its theme's full height when it has apps, games
 
 - **Front:** your details (name, status and badges), your bio in a box styled to the theme, the song bar with its progress, your socials, and the communities you moderate. With no communities, only the socials show.
 - **Back:** your apps, games and tools, one tab for each kind you've added. Tap one to see its details and its preview picture, if it has one.
+- **DM button:** sits at the bottom of the front, next to the flip button. It reads **DMs open** with a green dot, or **DMs closed** with a red one. A tap opens a popup over the whole post with your message. A long message scrolls inside the popup. With no message, it says you're open to DMs (or aren't taking them right now). When DMs are open, the popup has a **Send a DM** button that opens a new Reddit message addressed to you.
 - **Flip button:** a small button on each side turns the card over. It names what's on the other side ("Apps & games", or "Profile" on the back). With no apps, games or tools there's no back and no flip button.
 
 Reddit can't tell an app which subreddits someone moderates, so you add those yourself from **Edit**.

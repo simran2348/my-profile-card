@@ -13,6 +13,8 @@ import {
   CommunityIcon,
   Eq,
   Facts,
+  DmButton,
+  DmPopup,
   FlipButton,
   FlipCard,
   MiniPager,
@@ -450,11 +452,10 @@ const Front = ({
           title="Redditor since"
         />
       </div>
-      {card.canFlip && (
-        <div className="nt-footer">
-          <FlipButton card={card} side="front" className="nt-flip-btn" />
-        </div>
-      )}
+      <div className="nt-footer">
+        <DmButton card={card} className="nt-dm" />
+        <FlipButton card={card} side="front" className="nt-flip-btn" />
+      </div>
       {card.effects && <Fall fx={fx} />}
     </div>
   </div>
@@ -543,6 +544,8 @@ export const Nitro = ({ profile, mobile, control }: ThemeProps) => {
           card.canFlip ? <Back profile={profile} card={card} fx={fx} /> : null
         }
       />
+
+      <DmPopup card={card} className="nt-dm-pop" />
     </div>
   );
 };

@@ -88,6 +88,7 @@
   margin-top: auto;
   padding: 6px 14px 10px;
   display: flex;
+  gap: 8px;
   justify-content: center;
 }
 .nt-flip-btn {
@@ -165,10 +166,6 @@
 
 .nt-body {
   padding: 10px 14px 0;
-}
-/* With no flip button below it, a card that fits its content needs a margin. */
-.nt-flip.is-fit .nt-body {
-  padding-bottom: 16px;
 }
 .nt-id {
   margin-left: 98px;
@@ -874,4 +871,21 @@
 .nt-stats .stats-title {
   font-size: 10px;
   line-height: 12px;
+}
+
+/* The DM button and its popup. */
+.nt-dm,
+.nt-dm-pop {
+  --dm-bg: linear-gradient(90deg, #8b7bff, #ff6fa3);
+  --dm-fg: #ffffff;
+  --dm-shadow: 0 2px 12px rgba(255, 111, 163, 0.45);
+  --dm-closed-bg: #262833;
+  --dm-closed-fg: #c9cbd6;
+  --dm-closed-border: 1px solid rgba(139, 123, 255, 0.4);
+  --dm-scrim: rgba(13, 14, 18, 0.62);
+  --dm-pop-bg: #1f2027;
+  --dm-pop-fg: #f2f3f5;
+  --dm-pop-border: 1px solid rgba(139, 123, 255, 0.5);
+  --dm-pop-accent: #b4a9ff;
+  --dm-pop-btn-border: 1px solid rgba(139, 123, 255, 0.45);
 }

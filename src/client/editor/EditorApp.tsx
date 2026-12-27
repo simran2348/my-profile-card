@@ -38,6 +38,7 @@ import { GLYPHS } from './glyphs';
 import { Preview, type Device, type Side } from './Preview';
 import { CommunitiesSection } from './sections/CommunitiesSection';
 import { DetailsSection } from './sections/DetailsSection';
+import { DmSection } from './sections/DmSection';
 import { LinksSection } from './sections/LinksSection';
 import { LookSection } from './sections/LookSection';
 import { PicturesSection } from './sections/PicturesSection';
@@ -45,7 +46,8 @@ import { SongSection } from './sections/SongSection';
 import { StuffSection } from './sections/StuffSection';
 import { ShowAllProblems } from './showAll';
 
-type SectionId = 'look' | 'you' | 'pics' | 'song' | 'stuff' | 'links' | 'mods';
+type SectionId =
+  'look' | 'you' | 'pics' | 'song' | 'stuff' | 'links' | 'mods' | 'dms';
 
 /** The placeholder each details box fills in. */
 const DETAIL_SLOT: Record<keyof DetailsInput, PlaceholderSlot> = {
@@ -89,6 +91,7 @@ const SECTIONS: ReadonlyArray<{
   { id: 'stuff', label: 'Stuff', icon: PATHS.game, area: 'items' },
   { id: 'links', label: 'Links', icon: PATHS.link, area: 'socials' },
   { id: 'mods', label: 'Mod of', icon: GLYPHS.shield, area: 'communities' },
+  { id: 'dms', label: 'DMs', icon: PATHS.chat, area: 'dms' },
 ];
 
 const sectionFor = (area: DraftArea): SectionId =>
@@ -447,6 +450,7 @@ const Studio = ({
                 device={device}
                 onDevice={setDevice}
                 focus={section === 'stuff' ? editing : null}
+                dm={section === 'dms'}
               />
             </RedditStatsContext.Provider>
           </aside>
@@ -537,6 +541,16 @@ const Studio = ({
                 onShow={(on) => showSection('communities', on)}
               />
             )}
+            {section === 'dms' && (
+              <DmSection
+                draft={draft}
+                username={preview.username}
+                problem={
+                  problems.find((problem) => problem.area === 'dms')?.message
+                }
+                change={(dm) => setDraft((now) => ({ ...now, dm }))}
+              />
+            )}
             <p className="ed-foot">
               Changes show up on your card once you save.
             </p>
@@ -557,7 +571,7 @@ const Studio = ({
           <Confirm
             icon={GLYPHS.reset}
             title="Start over?"
-            text="Your details, pictures, apps, games, tools, links and communities go back to placeholders, and the song to Neo Synthwave. Your theme stays. Nothing changes on your card until you save."
+            text="Your details, pictures, apps, games, tools, links and communities go back to placeholders, the song to Neo Synthwave, and your DMs to open. Your theme stays. Nothing changes on your card until you save."
             act="Reset it all"
             onKeep={() => setConfirmReset(false)}
             onAct={reset}

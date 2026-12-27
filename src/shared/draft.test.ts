@@ -14,6 +14,7 @@ import {
 import { SONGS } from './library.ts';
 import {
   EditError,
+  LIMITS,
   PLACEHOLDER_SLOTS,
   SOCIAL_KINDS,
   parseProfile,
@@ -511,4 +512,57 @@ void test('turning a part off is saved, and keeps what is in it', () => {
     parseProfile({ ...profile, hidden: ['bio', 'tags', 'socials'] }).hidden,
     ['socials']
   );
+});
+
+void test('the DM setting is saved, checked, previewed and reset', () => {
+  const profile = blank();
+  const dm = { mode: 'closedNote' as const, message: '  Back   in June ' };
+  const saved = applyDraft(profile, edit(profile, { dm }), counter());
+  assert.deepEqual(saved.dm, { mode: 'closedNote', message: 'Back in June' });
+  assert.deepEqual(toDraft(saved).dm, saved.dm);
+  // Line breaks stay, with at most one empty line between paragraphs.
+  const lines = {
+    mode: 'open' as const,
+    message: ' Hi!  \r\n\n\n\n Read my posts first.\n',
+  };
+  assert.equal(
+    applyDraft(profile, edit(profile, { dm: lines }), counter()).dm.message,
+    'Hi!\n\nRead my posts first.'
+  );
+  // A long note with paragraphs fits; one character over the limit doesn't.
+  const note = Array.from({ length: 10 }, () => 'y'.repeat(76)).join('\n\n');
+  assert.equal(note.length, 778);
+  assert.deepEqual(
+    draftProblems(
+      edit(profile, { dm: { mode: 'open', message: note } }),
+      profile
+    ),
+    []
+  );
+  const long = edit(profile, {
+    dm: { mode: 'open', message: 'x'.repeat(LIMITS.dm + 1) },
+  });
+  assert.deepEqual(
+    draftProblems(long, profile).map((problem) => problem.area),
+    ['dms']
+  );
+  assert.throws(() => applyDraft(profile, long, counter()), /DM message/);
+  assert.deepEqual(
+    previewProfile(profile, edit(profile, { dm }), {
+      redditAvatar: '',
+      icons: new Map(),
+    }).dm,
+    { mode: 'closedNote', message: 'Back in June' }
+  );
+  // A draft from before the DM button reads as open; a broken one not at all.
+  const { dm: _dropped, ...old } = toDraft(profile);
+  assert.deepEqual(parseDraft(JSON.parse(JSON.stringify(old)))?.dm, {
+    mode: 'open',
+    message: '',
+  });
+  assert.equal(parseDraft({ ...toDraft(profile), dm: { mode: 'x' } }), null);
+  assert.deepEqual(resetDraft(edit(profile, { dm })).dm, {
+    mode: 'open',
+    message: '',
+  });
 });

@@ -19,6 +19,7 @@
   --tang: #ff9f43;
   --lime: #a6e86b;
   --red: #ff5d6c;
+  --blurple: #8f9bff;
   --tone: var(--pink);
   font:
     600 15px/1.45 Nunito,
@@ -63,6 +64,9 @@
 }
 .tone-mods {
   --tone: var(--lime);
+}
+.tone-dms {
+  --tone: var(--blurple);
 }
 
 /* ---------------------------------------------------------------- layout */
@@ -1600,6 +1604,63 @@ textarea.ed-input {
 }
 
 /* ---------------------------------------------------------------- songs */
+
+/* ---------------------------------------------------------------- DMs */
+
+.ed-dm-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 20px 0 22px;
+}
+.ed-dm-mode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--panel);
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.ed-dm-mode.is-on {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 16%, var(--panel));
+}
+.ed-dm-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+}
+.ed-dm-icon.is-open {
+  background: #3ba55d;
+  color: #ffffff;
+}
+.ed-dm-icon.is-closed {
+  background: #ed4245;
+  color: #ffffff;
+}
+.ed-dm-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ed-dm-title {
+  font-weight: 800;
+}
+.ed-dm-desc {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
 
 .ed-songs {
   display: flex;

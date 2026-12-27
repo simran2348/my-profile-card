@@ -11,6 +11,8 @@ import {
   CommunityIcon,
   Eq,
   Facts,
+  DmButton,
+  DmPopup,
   FlipButton,
   FlipCard,
   MiniPager,
@@ -400,6 +402,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
     )}
     <RedditStatsPanel card={card} className="ds-stats" title="Redditor since" />
     <div className="ds-footer">
+      <DmButton card={card} className="ds-dm" />
       <FlipButton card={card} side="front" className="ds-flip-btn" />
     </div>
   </div>
@@ -549,6 +552,8 @@ export const DeepSea = ({ profile, mobile, control }: ThemeProps) => {
             ))}
         </div>
       )}
+
+      <DmPopup card={card} className="ds-dm-pop" />
     </div>
   );
 };

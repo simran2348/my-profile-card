@@ -7,6 +7,8 @@ import {
   BannerMedia,
   CommunityIcon,
   Facts,
+  DmButton,
+  DmPopup,
   FlipButton,
   FlipCard,
   MiniPager,
@@ -242,6 +244,7 @@ const StatusBar = ({
   <div className="te-status">
     <span className="te-mode">{mode}</span>
     <span className="te-status-path ellipsis">{path}</span>
+    {side === 'front' && <DmButton card={card} className="te-dm" />}
     <FlipButton card={card} side={side} className="te-flip-btn" />
   </div>
 );
@@ -434,6 +437,8 @@ export const Terminal = ({ profile, mobile, control }: ThemeProps) => {
           ) : null
         }
       />
+
+      <DmPopup card={card} className="te-dm-pop" />
     </div>
   );
 };

@@ -12,6 +12,8 @@ import {
   BannerMedia,
   CommunityIcon,
   Facts,
+  DmButton,
+  DmPopup,
   FlipButton,
   FlipCard,
   MiniPager,
@@ -337,11 +339,10 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
         className="ho-stats"
         title="Redditor since"
       />
-      {card.canFlip && (
-        <div className="ho-footer">
-          <FlipButton card={card} side="front" className="ho-flip-btn" />
-        </div>
-      )}
+      <div className="ho-footer">
+        <DmButton card={card} className="ho-dm" />
+        <FlipButton card={card} side="front" className="ho-flip-btn" />
+      </div>
     </div>
     <div className="ho-glare" aria-hidden />
   </div>
@@ -410,6 +411,8 @@ export const Holo = ({ profile, mobile, control }: ThemeProps) => {
         front={<Front profile={profile} card={card} />}
         back={card.canFlip ? <Back profile={profile} card={card} /> : null}
       />
+
+      <DmPopup card={card} className="ho-dm-pop" />
     </div>
   );
 };

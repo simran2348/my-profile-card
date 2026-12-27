@@ -866,6 +866,7 @@
   margin-top: auto;
   padding-top: 8px;
   display: flex;
+  gap: 8px;
   justify-content: flex-end;
 }
 .sb-foot + .sb-footer,
@@ -919,4 +920,24 @@
     700 20px/24px Caveat,
     cursive;
   letter-spacing: 0;
+}
+
+/* The DM button and its popup. */
+.sb-dm,
+.sb-dm-pop {
+  --dm-bg: #2f6fde;
+  --dm-fg: #ffffff;
+  --dm-border: 1.5px solid #2b2a33;
+  --dm-shadow: 2px 2px 0 #2b2a33;
+  --dm-closed-bg: #fffdf7;
+  --dm-closed-fg: #2b2a33;
+  --dm-closed-border: 1.5px dashed #2b2a33;
+  --dm-scrim: rgba(43, 42, 51, 0.35);
+  --dm-pop-bg: #fffdf7;
+  --dm-pop-fg: #2b2a33;
+  --dm-pop-border: 1.5px solid #2b2a33;
+  --dm-pop-radius: 8px;
+  --dm-pop-accent: #2f6fde;
+  --dm-pop-shadow: 4px 4px 0 #2b2a33;
+  --dm-pop-btn-border: 1.5px solid #2b2a33;
 }

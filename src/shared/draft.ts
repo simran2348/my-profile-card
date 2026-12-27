@@ -2,6 +2,7 @@ import { songByFile, songById } from './library.ts';
 import {
   DEFAULT_SONG_ID,
   DETAIL_LABELS,
+  DM_MODES,
   EditError,
   HIDEABLE_SECTIONS,
   ITEM_KINDS,
@@ -15,10 +16,12 @@ import {
   cleanAge,
   cleanSubreddit,
   cleanTags,
+  cleanLines,
   cleanText,
   cleanUrl,
   communityListProblem,
   detailsProblems,
+  dmProblem,
   isOneOf,
   isRecord,
   isRedditAvatar,
@@ -30,6 +33,7 @@ import {
   socialProblem,
   type Community,
   type DetailsInput,
+  type Dm,
   type HideableSection,
   type Item,
   type ItemKind,
@@ -78,6 +82,8 @@ export type ProfileDraft = {
   socials: SocialInput[];
   /** Subreddit names as typed, in order. */
   communities: string[];
+  /** The DM button's setting, its message as typed. */
+  dm: Dm;
   /** Parts showing their sample on the card until they're filled in. */
   placeholders: PlaceholderSlot[];
   /** Parts turned off; what's in them is kept. */
@@ -116,6 +122,7 @@ export const toDraft = (profile: Profile): ProfileDraft => ({
     return { kind, value: social ? socialInput(social) : '' };
   }),
   communities: profile.communities.map((community) => community.name),
+  dm: { ...profile.dm },
   placeholders: [...profile.placeholders],
   hidden: [...profile.hidden],
 });
@@ -142,6 +149,7 @@ export const resetDraft = (draft: ProfileDraft): ProfileDraft => ({
   items: [],
   socials: SOCIAL_KINDS.map((kind) => ({ kind, value: '' })),
   communities: [],
+  dm: { mode: 'open', message: '' },
   placeholders: [...PLACEHOLDER_SLOTS],
   hidden: [],
 });
@@ -219,6 +227,14 @@ const parseSocials = (value: unknown): SocialInput[] | null => {
   return links;
 };
 
+/** A draft from before the DM button starts open, with no message. */
+const parseDraftDm = (value: unknown): Dm | null => {
+  if (value === undefined) return { mode: 'open', message: '' };
+  if (!isRecord(value) || !isOneOf(DM_MODES, value.mode)) return null;
+  const message = text(value.message);
+  return message === null ? null : { mode: value.mode, message };
+};
+
 /**
  * Reads a draft sent by the editor. Returns null when it isn't shaped like
  * one; what's in it is checked by `draftProblems`.
@@ -236,6 +252,7 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
   const banner = text(value.banner);
   const socials = parseSocials(value.socials);
   const communities = strings(value.communities);
+  const dm = parseDraftDm(value.dm);
   const marked = Array.isArray(value.placeholders) ? value.placeholders : [];
   const placeholders = PLACEHOLDER_SLOTS.filter((slot) =>
     marked.includes(slot)
@@ -254,7 +271,8 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
     avatar === null ||
     banner === null ||
     !socials ||
-    !communities
+    !communities ||
+    !dm
   ) {
     return null;
   }
@@ -269,6 +287,7 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
     items,
     socials,
     communities,
+    dm,
     placeholders,
     hidden,
   };
@@ -292,7 +311,8 @@ export type DraftArea =
   | 'song'
   | 'items'
   | 'socials'
-  | 'communities';
+  | 'communities'
+  | 'dms';
 
 export type DraftProblem = {
   area: DraftArea;
@@ -409,6 +429,15 @@ export const draftProblems = (
       message: communities,
     });
   }
+  const dm = dmProblem(draft.dm.message);
+  if (dm) {
+    problems.push({
+      area: 'dms',
+      field: 'message',
+      label: 'DM message',
+      message: dm,
+    });
+  }
   return problems;
 };
 
@@ -471,6 +500,11 @@ const communitiesFromDraft = (
   return list.slice(0, LIMITS.communities);
 };
 
+const dmFromDraft = (draft: ProfileDraft): Dm => ({
+  mode: draft.dm.mode,
+  message: cleanLines(draft.dm.message, LIMITS.dm),
+});
+
 const itemsFromDraft = (
   draft: ProfileDraft,
   current: Profile,
@@ -524,6 +558,7 @@ export const applyDraft = (
     items: itemsFromDraft(draft, current, newId),
     socials: socialsFromDraft(draft, current, newId),
     communities: communitiesFromDraft(draft, current, newId),
+    dm: dmFromDraft(draft),
     placeholders: draft.placeholders,
     hidden: draft.hidden,
   };
@@ -617,6 +652,7 @@ export const previewProfile = (
       return handle ? [{ id: `preview-${kind}`, kind, handle, url }] : [];
     }),
     communities: communities.slice(0, LIMITS.communities),
+    dm: dmFromDraft(draft),
     placeholders: draft.placeholders,
     hidden: draft.hidden,
   };

@@ -11,6 +11,8 @@ import {
   BannerMedia,
   CommunityIcon,
   Facts,
+  DmButton,
+  DmPopup,
   FlipButton,
   FlipCard,
   MiniPager,
@@ -379,6 +381,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
       title="on Reddit since"
     />
     <div className="sb-footer">
+      <DmButton card={card} className="sb-dm" />
       <FlipButton card={card} side="front" className="sb-flip-btn" />
     </div>
   </div>
@@ -516,6 +519,8 @@ export const Scrapbook = ({ profile, mobile, control }: ThemeProps) => {
         front={<Front profile={profile} card={card} />}
         back={card.canFlip ? <Back profile={profile} card={card} /> : null}
       />
+
+      <DmPopup card={card} className="sb-dm-pop" />
     </div>
   );
 };

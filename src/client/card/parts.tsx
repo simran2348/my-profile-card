@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   compactNumber,
   initialOf,
@@ -146,7 +146,7 @@ export const BannerMedia = ({
 }) => <img className={className} src={banner.src} alt="" draggable={false} />;
 
 /**
- * Pronouns, age and gender as badges; nothing when none are set. Each badge
+ * Age and gender as badges; nothing when neither is set. Each badge
  * has a `fact-<kind>` class for its colour, and an icon unless `icon` returns
  * null.
  */
@@ -246,6 +246,106 @@ export const FlipButton = ({
       <span>{side === 'front' ? card.backLabel : 'Profile'}</span>
     </button>
   ) : null;
+
+/**
+ * The front's DM button: "DMs open" with a green dot when the owner is open to
+ * DMs, "DMs closed" with a red one when not. It opens the DM popup.
+ */
+export const DmButton = ({
+  card,
+  className,
+}: {
+  card: CardState;
+  className: string;
+}) => (
+  <button
+    type="button"
+    className={`dm-btn ${card.dm.open ? 'is-open' : 'is-closed'} ${className}`}
+    aria-haspopup="dialog"
+    onClick={card.dm.show}
+  >
+    <Icon d={card.dm.open ? PATHS.chat : PATHS.chatOff} size={14} width={2.2} />
+    <span>{card.dm.open ? 'DMs open' : 'DMs closed'}</span>
+    <i className="dm-dot" aria-hidden />
+  </button>
+);
+
+/**
+ * The popup the DM button opens, over the whole post: the owner's message
+ * or a default, with "Send a DM" when they're open to DMs. A long message
+ * gets a wider box with smaller text, and scrolls if it still doesn't fit. A
+ * tap outside it, its close button or Escape puts it away.
+ */
+/** Messages longer than this get the popup's roomier layout. */
+const LONG_DM = 140;
+
+export const DmPopup = ({
+  card,
+  className,
+}: {
+  card: CardState;
+  className: string;
+}) => {
+  const { dm } = card;
+  const title = useId();
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (dm.showing) first.current?.focus();
+  }, [dm.showing]);
+  if (!dm.showing) return null;
+  const long = dm.text.length > LONG_DM || dm.text.includes('\n');
+  return (
+    <div className={`dm-pop ${className}`} onClick={dm.hide}>
+      <div
+        className={`dm-pop-card${long ? ' is-long' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') dm.hide();
+        }}
+      >
+        <p className="dm-pop-title" id={title}>
+          <Icon
+            d={dm.open ? PATHS.chat : PATHS.chatOff}
+            size={15}
+            width={2.2}
+          />
+          {dm.open ? 'DMs open' : 'DMs closed'}
+          <i
+            className={`dm-dot ${dm.open ? 'is-open' : 'is-closed'}`}
+            aria-hidden
+          />
+        </p>
+        <p className={`dm-pop-text${dm.own ? ' is-own' : ''}`}>{dm.text}</p>
+        <div className="dm-pop-actions">
+          <button
+            type="button"
+            className="dm-pop-btn"
+            onClick={dm.hide}
+            ref={dm.open ? undefined : first}
+          >
+            {dm.open ? 'Not now' : 'Got it'}
+          </button>
+          {dm.open && (
+            <button
+              type="button"
+              className="dm-pop-btn is-main"
+              ref={first}
+              onClick={() => {
+                dm.hide();
+                dm.send();
+              }}
+            >
+              Send a DM
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 /** Small ‹ 1 / 2 › arrows for a list outside the tabs; nothing for one page. */
 export const MiniPager = ({

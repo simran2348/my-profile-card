@@ -724,6 +724,7 @@
   margin-top: auto;
   padding-top: 8px;
   display: flex;
+  gap: 8px;
   justify-content: center;
 }
 .vi-foot + .vi-footer,
@@ -773,4 +774,21 @@
 .vi-stats .stats-since {
   font-family: Fraunces, Georgia, serif;
   font-style: italic;
+}
+
+/* The DM button and its popup. */
+.vi-dm,
+.vi-dm-pop {
+  --dm-bg: #f4a259;
+  --dm-fg: #17110d;
+  --dm-shadow: 0 2px 10px rgba(244, 162, 89, 0.4);
+  --dm-closed-bg: #33251c;
+  --dm-closed-fg: #c9b49a;
+  --dm-scrim: rgba(23, 17, 13, 0.62);
+  --dm-pop-bg: #2a1f18;
+  --dm-pop-fg: #fbead3;
+  --dm-pop-border: 1px solid #4a3628;
+  --dm-pop-radius: 14px;
+  --dm-pop-accent: #f4c98a;
+  --dm-pop-btn-border: 1px solid #5a4330;
 }

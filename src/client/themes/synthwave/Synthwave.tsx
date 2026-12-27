@@ -11,6 +11,8 @@ import {
   CommunityIcon,
   Eq,
   Facts,
+  DmButton,
+  DmPopup,
   FlipButton,
   FlipCard,
   MiniPager,
@@ -317,6 +319,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
         title="Redditor since"
       />
       <div className="sw-footer">
+        <DmButton card={card} className="sw-dm" />
         <FlipButton card={card} side="front" className="sw-flip-btn" />
       </div>
     </div>
@@ -418,6 +421,8 @@ export const Synthwave = ({ profile, mobile, control }: ThemeProps) => {
         front={<Front profile={profile} card={card} />}
         back={card.canFlip ? <Back profile={profile} card={card} /> : null}
       />
+
+      <DmPopup card={card} className="sw-dm-pop" />
     </div>
   );
 };

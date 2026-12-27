@@ -4,6 +4,8 @@ import {
   PLACEHOLDER_SOCIALS,
   PLACEHOLDER_TEXT,
   SOCIAL_LABELS,
+  dmLink,
+  dmNote,
   fitsContent,
   showsPlaceholder,
   showsRedditStats,
@@ -119,6 +121,19 @@ export type CardState = {
   flip: () => void;
   /** What the back holds, for the front's flip button: "Apps & games". */
   backLabel: string;
+  /** The front's DM button and the popup it opens. */
+  dm: {
+    open: boolean;
+    /** The popup's message: the owner's own, or a default. */
+    text: string;
+    /** The message is the owner's own words. */
+    own: boolean;
+    showing: boolean;
+    show: () => void;
+    hide: () => void;
+    /** Opens a DM to the owner on Reddit. */
+    send: () => void;
+  };
 };
 
 /**
@@ -132,6 +147,8 @@ export type CardControl = {
   onFlip: () => void;
   /** An app, game or tool to show open on the back. */
   focus?: string | null;
+  /** Shows the DM popup open, for the editor's DMs tab. */
+  dm?: boolean;
 };
 
 export type CardOptions = {
@@ -263,6 +280,8 @@ type View = {
   socialPage: number;
   open: string | null;
   flipped: boolean;
+  /** The DM popup is showing. */
+  dm: boolean;
 };
 
 /** "Apps", "Apps & games", or "Apps & more" when all three kinds are there. */
@@ -317,6 +336,7 @@ export const useCard = (
     socialPage: 0,
     open: null,
     flipped: false,
+    dm: false,
   });
   const song = useSong(profile.song);
   const loadedStats = useContext(RedditStatsContext);
@@ -421,6 +441,13 @@ export const useCard = (
     canFlip,
     stats,
     fit: fitsContent(profile, stats !== null),
+    dm: {
+      ...dmNote(profile),
+      showing: !flipped && (control?.dm ?? view.dm),
+      show: () => setView((current) => ({ ...current, dm: true })),
+      hide: () => setView((current) => ({ ...current, dm: false })),
+      send: () => openUrl(dmLink(profile.username)),
+    },
     flipped,
     // Turning over closes any open item, so the back starts on its list.
     flip: () => {
@@ -428,6 +455,7 @@ export const useCard = (
         ...current,
         flipped: !current.flipped,
         open: null,
+        dm: false,
       }));
       control?.onFlip();
     },

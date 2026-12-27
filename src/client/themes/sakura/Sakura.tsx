@@ -12,6 +12,8 @@ import {
   BannerMedia,
   CommunityIcon,
   Facts,
+  DmButton,
+  DmPopup,
   FlipButton,
   FlipCard,
   MiniPager,
@@ -311,6 +313,7 @@ const Front = ({ profile, card, seal }: SideProps) => (
       title="On Reddit since"
     />
     <div className="sk-footer">
+      <DmButton card={card} className="sk-dm" />
       <FlipButton card={card} side="front" className="sk-flip-btn" />
     </div>
   </div>
@@ -447,6 +450,8 @@ export const Sakura = ({ profile, mobile, control }: ThemeProps) => {
           ))}
         </div>
       )}
+
+      <DmPopup card={card} className="sk-dm-pop" />
     </div>
   );
 };

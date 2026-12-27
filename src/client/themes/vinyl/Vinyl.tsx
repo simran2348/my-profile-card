@@ -12,6 +12,8 @@ import {
   BannerMedia,
   CommunityIcon,
   Facts,
+  DmButton,
+  DmPopup,
   FlipButton,
   FlipCard,
   MiniPager,
@@ -366,6 +368,7 @@ const Front = ({
       title="On Reddit since"
     />
     <div className="vi-footer">
+      <DmButton card={card} className="vi-dm" />
       <FlipButton card={card} side="front" className="vi-flip-btn" />
     </div>
   </div>
@@ -459,6 +462,8 @@ export const Vinyl = ({ profile, mobile, control }: ThemeProps) => {
         }
         back={card.canFlip ? <Back profile={profile} card={card} /> : null}
       />
+
+      <DmPopup card={card} className="vi-dm-pop" />
     </div>
   );
 };

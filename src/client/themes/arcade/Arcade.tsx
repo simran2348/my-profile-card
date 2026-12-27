@@ -8,6 +8,8 @@ import {
   BannerMedia,
   CommunityIcon,
   Facts,
+  DmButton,
+  DmPopup,
   FlipButton,
   FlipCard,
   MiniPager,
@@ -397,6 +399,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
     )}
     <RedditStatsPanel card={card} className="ar-stats" title="Player since" />
     <div className="ar-footer">
+      <DmButton card={card} className="ar-dm" />
       <FlipButton card={card} side="front" className="ar-flip-btn" />
     </div>
   </div>
@@ -513,6 +516,8 @@ export const Arcade = ({ profile, mobile, control }: ThemeProps) => {
       />
 
       <div className="ar-scan" aria-hidden />
+
+      <DmPopup card={card} className="ar-dm-pop" />
     </div>
   );
 };

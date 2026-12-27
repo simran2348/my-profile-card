@@ -143,6 +143,8 @@ type PreviewProps = {
   onDevice: (device: Device) => void;
   /** The app, game or tool being edited, shown open on the back. */
   focus: string | null;
+  /** The DM popup shows open on the front, while its tab is open. */
+  dm: boolean;
 };
 
 /**
@@ -160,6 +162,7 @@ export const Preview = ({
   device,
   onDevice,
   focus,
+  dm,
 }: PreviewProps) => {
   const { ref, w, h } = useSize();
   const wide = useWide();
@@ -220,7 +223,7 @@ export const Preview = ({
           key="single"
           profile={shown}
           mobile={board.mobile}
-          control={{ side: canFlip ? side : 'front', onFlip: noop, focus }}
+          control={{ side: canFlip ? side : 'front', onFlip: noop, focus, dm }}
         />
       </Board>
     );

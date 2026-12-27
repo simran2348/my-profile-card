@@ -355,6 +355,166 @@
   flex: none;
 }
 
+/*
+ * The DM button and its popup. Themes colour them through these variables,
+ * set on both (the popup sits inside the card, not inside the button).
+ */
+.dm-btn {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px 0 9px;
+  border: var(--dm-border, 0);
+  border-radius: var(--dm-radius, 999px);
+  background: var(--dm-bg, #5865f2);
+  color: var(--dm-fg, #ffffff);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 14px;
+  white-space: nowrap;
+  box-shadow: var(--dm-shadow, 0 2px 10px rgba(0, 0, 0, 0.3));
+}
+.dm-btn.is-closed {
+  border: var(--dm-closed-border, var(--dm-border, 0));
+  background: var(--dm-closed-bg, rgba(255, 255, 255, 0.1));
+  color: var(--dm-closed-fg, inherit);
+  box-shadow: none;
+}
+/* The same generous touch area as the flip button. */
+.dm-btn::before {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+.dm-btn > svg {
+  flex: none;
+}
+/* Green for open, red for closed, as on any chat app. */
+.dm-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: #3ba55d;
+  box-shadow: 0 0 0 2px rgba(59, 165, 93, 0.3);
+  animation: dm-pulse 2s ease-in-out infinite;
+}
+.dm-btn.is-closed .dm-dot,
+.dm-dot.is-closed {
+  background: #ed4245;
+  box-shadow: 0 0 0 2px rgba(237, 66, 69, 0.25);
+  animation: none;
+}
+@keyframes dm-pulse {
+  50% {
+    box-shadow: 0 0 0 4px rgba(59, 165, 93, 0);
+  }
+}
+.dm-pop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 18px;
+  border-radius: inherit;
+  background: var(--dm-scrim, rgba(0, 0, 0, 0.55));
+  animation: dm-fade 0.18s ease-out;
+}
+.dm-pop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 300px;
+  max-height: 100%;
+  min-height: 0;
+  padding: 16px;
+  border: var(--dm-pop-border, 1px solid rgba(255, 255, 255, 0.14));
+  border-radius: var(--dm-pop-radius, 16px);
+  background: var(--dm-pop-bg, #1e1f24);
+  color: var(--dm-pop-fg, #ffffff);
+  box-shadow: var(--dm-pop-shadow, 0 16px 40px rgba(0, 0, 0, 0.45));
+  animation: dm-rise 0.22s ease-out;
+}
+.dm-pop-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--dm-pop-accent, inherit);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+.dm-pop-text {
+  min-height: 0;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* A long message: more room, smaller text, and a scroll when it's taller
+   than the post. */
+.dm-pop-card.is-long {
+  max-width: 420px;
+}
+.dm-pop-card.is-long .dm-pop-text {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
+}
+/* The owner's own words, in quotes. */
+.dm-pop-text.is-own::before {
+  content: '“';
+}
+.dm-pop-text.is-own::after {
+  content: '”';
+}
+.dm-pop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.dm-pop-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: var(--dm-pop-btn-border, 1px solid rgba(255, 255, 255, 0.25));
+  border-radius: var(--dm-radius, 999px);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 800;
+}
+.dm-pop-btn.is-main {
+  border-color: transparent;
+  background: var(--dm-bg, #5865f2);
+  color: var(--dm-fg, #ffffff);
+}
+@keyframes dm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
 /* A section's small pager: ‹ 1 / 2 ›. */
 .mini-pager {
   display: inline-flex;

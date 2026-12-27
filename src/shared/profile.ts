@@ -108,6 +108,19 @@ export type Banner = {
   src: string;
 };
 
+/**
+ * What the card's DM button says. Open shows the owner's message (or a
+ * friendly default) and offers to send a DM; closed says they aren't taking
+ * DMs; closed with a note shows their message instead of the default.
+ */
+export const DM_MODES = ['open', 'closed', 'closedNote'] as const;
+export type DmMode = (typeof DM_MODES)[number];
+export type Dm = {
+  mode: DmMode;
+  /** The owner's message. Kept while closed, for switching back. */
+  message: string;
+};
+
 export type Profile = {
   theme: ThemeId;
   effects: boolean;
@@ -125,6 +138,7 @@ export type Profile = {
   items: Item[];
   socials: Social[];
   communities: Community[];
+  dm: Dm;
   /** Parts still showing a sample because the owner hasn't filled them in. */
   placeholders: PlaceholderSlot[];
   /** Parts the owner turned off; what's in them is kept for turning back on. */
@@ -195,6 +209,8 @@ export const LIMITS = {
   tags: 4,
   bio: 120,
   status: 48,
+  /** Room for a short note about what DMs are welcome, line breaks kept. */
+  dm: 800,
   gender: 24,
   ageMin: 13,
   ageMax: 120,
@@ -221,6 +237,18 @@ export const isOneOf = <T extends string>(
 const squash = (value: string): string => value.replace(/\s+/g, ' ').trim();
 
 /**
+ * Like `squash`, but keeps line breaks, with no more than one empty line in
+ * a row.
+ */
+const squashLines = (value: string): string =>
+  value
+    .split(/\r\n?|\n/)
+    .map(squash)
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+/**
  * Trims, collapses whitespace and cuts a value down to `max` characters.
  * Characters are counted as people see them, so an emoji counts as one.
  */
@@ -230,13 +258,24 @@ export const cleanText = (value: unknown, max: number): string => {
   return text.length <= max ? text : Array.from(text).slice(0, max).join('');
 };
 
+/** `cleanText` for text that keeps its line breaks, like a DM message. */
+export const cleanLines = (value: unknown, max: number): string => {
+  if (typeof value !== 'string') return '';
+  const text = squashLines(value);
+  return text.length <= max ? text : Array.from(text).slice(0, max).join('');
+};
+
 /** How many characters `value` has once saved, the way `cleanText` counts. */
 export const textLength = (value: unknown): number =>
   typeof value === 'string' ? Array.from(squash(value)).length : 0;
 
 /** Why `value` is too long to save, or null when it fits in `max`. */
-const tooLong = (value: unknown, max: number): string | null => {
-  const length = textLength(value);
+const tooLong = (
+  value: unknown,
+  max: number,
+  tidy: (text: string) => string = squash
+): string | null => {
+  const length = typeof value === 'string' ? Array.from(tidy(value)).length : 0;
   return length > max
     ? `It’s ${length} characters; the limit is ${max}.`
     : null;
@@ -600,6 +639,15 @@ const parseSet = <T extends string>(
 ): T[] =>
   Array.isArray(value) ? known.filter((entry) => value.includes(entry)) : [];
 
+/** Cards from before the DM button start open, with the default message. */
+const parseDm = (value: unknown): Dm => {
+  const source = isRecord(value) ? value : {};
+  return {
+    mode: isOneOf(DM_MODES, source.mode) ? source.mode : 'open',
+    message: cleanLines(source.message, LIMITS.dm),
+  };
+};
+
 /** Reads a stored or received profile. Missing or bad fields fall back. */
 export const parseProfile = (value: unknown): Profile => {
   const source = isRecord(value) ? value : {};
@@ -631,6 +679,7 @@ export const parseProfile = (value: unknown): Profile => {
       parseCommunity,
       LIMITS.communities
     ),
+    dm: parseDm(source.dm),
     placeholders,
     hidden: parseSet(HIDEABLE_SECTIONS, source.hidden),
   };
@@ -692,6 +741,35 @@ export const shownProfile = (profile: Profile): Profile => {
     hidden: [],
   });
 };
+
+/** What the DM popup says when the owner hasn't written a message. */
+export const defaultDmText = (username: string, open: boolean): string => {
+  const who = username ? `u/${username}` : 'This Redditor';
+  return open
+    ? `${who} is open to DMs. Say hi!`
+    : `${who} isn’t taking DMs right now.`;
+};
+
+/** What the DM button's popup says, and whether it offers to send a DM. */
+export const dmNote = (
+  profile: Profile
+): { open: boolean; text: string; own: boolean } => {
+  const open = profile.dm.mode === 'open';
+  const own = profile.dm.mode !== 'closed' && profile.dm.message !== '';
+  return {
+    open,
+    own,
+    text: own ? profile.dm.message : defaultDmText(profile.username, open),
+  };
+};
+
+/** Reddit's page for writing to a user, which opens a chat with them. */
+export const dmLink = (username: string): string =>
+  `https://www.reddit.com/message/compose/?to=${encodeURIComponent(username)}`;
+
+/** Why a DM message can't be saved, or null when it fits. */
+export const dmProblem = (message: string): string | null =>
+  tooLong(message, LIMITS.dm, squashLines);
 
 /** Links on the card's front, a new card's sample links included. */
 const hasLinks = (shown: Profile) =>

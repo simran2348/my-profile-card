@@ -22,6 +22,9 @@ export const PATHS = {
   muted: 'M3 9h4l5-4v14l-5-4H3zM16 9.5l5 5M21 9.5l-5 5',
   /** Two arrows turning round: the flip button. */
   flip: 'M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4',
+  // A speech bubble with three dots, and the same bubble struck through.
+  chat: 'M4 5h16v11H10l-5 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01',
+  chatOff: 'M4 5h16v11H10l-5 4v-4H4zM3 3l18 18',
 } satisfies Record<string, string>;
 
 // Filled shapes for particles and stickers.

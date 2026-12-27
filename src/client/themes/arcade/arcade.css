@@ -652,6 +652,7 @@
   margin-top: auto;
   padding-top: 8px;
   display: flex;
+  gap: 8px;
   justify-content: center;
 }
 .ar-flip-btn {
@@ -781,4 +782,33 @@
 }
 .ar-stats .stats-num b {
   font-size: 17px;
+}
+
+/* The DM button matches the flip button's pixel lettering. */
+.ar-dm {
+  font:
+    8px/10px 'Press Start 2P',
+    monospace;
+  text-transform: uppercase;
+}
+
+/* The DM button and its popup. */
+.ar-dm,
+.ar-dm-pop {
+  --dm-bg: #ffd23f;
+  --dm-fg: #12122a;
+  --dm-border: 2px solid #ffd23f;
+  --dm-radius: 0;
+  --dm-shadow: 3px 3px 0 #ff3d81;
+  --dm-closed-bg: #1c1c3f;
+  --dm-closed-fg: #8f8fc0;
+  --dm-closed-border: 2px solid #3a3a6e;
+  --dm-scrim: rgba(10, 10, 26, 0.72);
+  --dm-pop-bg: #12122a;
+  --dm-pop-fg: #ffffff;
+  --dm-pop-border: 3px solid #ffd23f;
+  --dm-pop-radius: 0;
+  --dm-pop-accent: #ff3d81;
+  --dm-pop-shadow: 6px 6px 0 #ff3d81;
+  --dm-pop-btn-border: 2px solid #3a3a6e;
 }

@@ -183,22 +183,35 @@ void test('a big save is split into parts that fit in comments', () => {
   const many = Array.from({ length: 30 }, (_, n) =>
     item(`i${n}`, {
       name: `App ${n}`,
-      desc: 'x'.repeat(200),
+      desc: 'x'.repeat(220),
+      tags: ['one', 'two'],
+      url: `https://reddit.com/r/app${n}`,
       preview: `https://i.redd.it/p${n}.gif`,
     })
   );
   const parts = splitLog(describeChanges(before, { ...before, items: many }));
-  assert.ok(parts.length >= 4);
+  assert.ok(parts.length >= 2);
   for (const part of parts) {
     const lines = part.flatMap((section) => section.lines);
-    assert.ok(lines.filter((entry) => entry.picture).length <= 8);
+    const words = lines.reduce(
+      (sum, entry) =>
+        sum +
+        entry.label.length +
+        entry.text.length +
+        entry.url.length +
+        entry.quote.length +
+        (entry.picture?.url.length ?? 0),
+      0
+    );
+    // Well inside Reddit's 10,000 characters, links and all.
+    assert.ok(words < 7000);
     // Each part starts at an app's name, never in the middle of its details.
     assert.equal(lines[0]?.sub, false);
   }
   assert.equal(parts[0]?.[0]?.title, 'Apps');
   assert.equal(parts[1]?.[0]?.title, 'Apps (continued)');
   // Nothing is lost on the way.
-  assert.equal(parts.flat().flatMap((section) => section.lines).length, 30 * 3);
+  assert.equal(parts.flat().flatMap((section) => section.lines).length, 30 * 5);
   // A small save stays in one comment.
   const one = splitLog(describeChanges(before, { ...before, status: 'Hi' }));
   assert.equal(one.length, 1);

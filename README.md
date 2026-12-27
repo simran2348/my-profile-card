@@ -45,10 +45,10 @@ Long lists page with previous/next buttons rather than scrolling, because the ca
 Everything typed or uploaded in **Edit** is posted in the post's comments, so it can be reported like any other comment.
 
 - When a card is created, the app posts a **📝 Card edit log** comment and pins it as a moderator comment.
-- Each save that changes what the card says or shows adds a reply under it: **✏️ Card updated**, who saved it, the date and time in UTC, and what changed, section by section. New pictures and GIFs show inline. Removed things are listed as removed.
+- Each save that changes what the card says or shows adds a reply under it: **✏️ Card updated**, who saved it, the date and time in UTC, and what changed, section by section. New pictures and GIFs are listed with a link to view them (Reddit allows only one picture per comment, and a save can change several). Removed things are listed as removed.
 - Saves that only change the look (theme, effects, song, turning a section off) add nothing.
-- The log comment and its replies are all posted from the app's account. If the subreddit doesn't allow media in comments, or a picture can't be uploaded, it's posted as a link instead.
-- A big save is split into numbered parts ("part 1 of 2"), with up to 8 pictures each.
+- The log comment and its replies are all posted from the app's account.
+- A big save is split into numbered parts ("part 1 of 2"), so each stays inside Reddit’s comment length limit.
 - There's no way to turn the log off. If the reply can't be posted (for example, the post is locked or archived), the save is refused, so the card never shows anything that isn't in the log. Moderators can remove log comments or the whole post; removing a log comment doesn't change the card.
 - If the pinned log comment is deleted or removed, the next save starts a new one.
 - A card made before the log existed gets one on its next save, and that first reply lists everything on the card, not just the change.

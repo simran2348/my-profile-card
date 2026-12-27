@@ -318,24 +318,20 @@ const lineSize = (entry: LogLine) =>
 
 /**
  * Splits a log entry into comments that each stay well inside Reddit's
- * limits: about `maxChars` characters and `maxPictures` pictures. A section
- * that doesn't fit carries on in the next comment, never in the middle of an
- * app's details.
+ * 10,000-character limit, at about `maxChars`. A section that doesn't fit
+ * carries on in the next comment, never in the middle of an app's details.
  */
 export const splitLog = (
   sections: LogSection[],
-  maxChars = 7000,
-  maxPictures = 8
+  maxChars = 7000
 ): LogSection[][] => {
   const parts: LogSection[][] = [];
   let part: LogSection[] = [];
   let size = 0;
-  let count = 0;
   const close = () => {
     if (part.length > 0) parts.push(part);
     part = [];
     size = 0;
-    count = 0;
   };
   for (const section of sections) {
     // A line and the details under it (an app and its link, summary...)
@@ -350,11 +346,7 @@ export const splitLog = (
     for (const group of groups) {
       const groupSize = group.reduce((sum, entry) => sum + lineSize(entry), 0);
       const titleSize = current ? 0 : section.title.length + 12;
-      const pictures = group.filter((entry) => entry.picture).length;
-      const full =
-        size + titleSize + groupSize > maxChars ||
-        count + pictures > maxPictures;
-      if (full && part.length > 0) {
+      if (size + titleSize + groupSize > maxChars && part.length > 0) {
         close();
         current = null;
       }
@@ -371,7 +363,6 @@ export const splitLog = (
       }
       current.lines.push(...group);
       size += groupSize;
-      count += pictures;
     }
   }
   close();

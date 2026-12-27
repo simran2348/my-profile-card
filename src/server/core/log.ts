@@ -1,10 +1,9 @@
-import { media, reddit, redis, RichTextBuilder } from '@devvit/web/server';
+import { reddit, redis, RichTextBuilder } from '@devvit/web/server';
 import {
   describeChanges,
   logStamp,
   splitLog,
   type LogLine,
-  type LogPicture,
   type LogSection,
 } from '../../shared/editLog';
 import { sampleProfile, type Profile } from '../../shared/profile';
@@ -27,9 +26,6 @@ const isCommentId = (id: string): id is CommentId => id.startsWith('t1_');
 const BOLD = 1;
 const ITALIC = 2;
 
-/** Pictures, by web address, as Reddit stored them for the comments. */
-type Uploaded = Map<string, string>;
-
 /** Quoted words, keeping their paragraphs and line breaks. */
 const addQuote = (text: RichTextBuilder, quote: string) => {
   text.blockQuote({}, (block) => {
@@ -44,34 +40,12 @@ const addQuote = (text: RichTextBuilder, quote: string) => {
   });
 };
 
-/** A picture inline, or a link to it when it can't be shown in a comment. */
-const addPicture = (
-  text: RichTextBuilder,
-  label: string,
-  picture: LogPicture,
-  uploaded: Uploaded | null
-) => {
-  const shown = uploaded?.get(picture.url);
-  if (shown) {
-    const options = { mediaUrl: shown, caption: label };
-    if (picture.gif) text.animatedImage(options);
-    else text.image(options);
-    return;
-  }
-  text.paragraph((words) =>
-    words.link({
-      text: picture.gif ? 'View the GIF' : 'View the picture',
-      url: picture.url,
-    })
-  );
-};
-
-/** "• Status: Building games", with the label in bold. */
-const addLine = (
-  text: RichTextBuilder,
-  entry: LogLine,
-  uploaded: Uploaded | null
-) => {
+/**
+ * "• Status: Building games", with the label in bold. A picture or GIF is a
+ * link on its line: Reddit allows only one in a comment, and a save can
+ * change several.
+ */
+const addLine = (text: RichTextBuilder, entry: LogLine) => {
   text.paragraph((words) => {
     const lead = entry.sub ? '\u2003◦ ' : '• ';
     const label = `${entry.label}:`;
@@ -84,17 +58,22 @@ const addLine = (
       words.text({ text: entry.text ? ' · ' : ' ' });
       words.link({ text: entry.url, url: entry.url });
     }
+    if (entry.picture) {
+      words.text({ text: ' · ' });
+      words.link({
+        text: entry.picture.gif ? 'View the GIF' : 'View the picture',
+        url: entry.picture.url,
+      });
+    }
   });
   if (entry.quote) addQuote(text, entry.quote);
-  if (entry.picture) addPicture(text, entry.label, entry.picture, uploaded);
 };
 
 /** One reply of the log: what changed, by section, under who and when. */
 const entryText = (
   part: LogSection[],
   title: string,
-  byline: string,
-  uploaded: Uploaded | null
+  byline: string
 ): RichTextBuilder => {
   const text = new RichTextBuilder();
   text.heading({ level: 3 }, (heading) => heading.rawText(title));
@@ -108,7 +87,7 @@ const entryText = (
         formatting: [[BOLD, 0, section.title.length]],
       })
     );
-    for (const entry of section.lines) addLine(text, entry, uploaded);
+    for (const entry of section.lines) addLine(text, entry);
   }
   return text;
 };
@@ -181,51 +160,9 @@ export const startLog = async (postId: string, username: string) => {
   }
 };
 
-/** Uploads each picture once. One that fails shows as a link instead. */
-const upload = async (parts: LogSection[][]): Promise<Uploaded> => {
-  const pictures = new Map<string, LogPicture>();
-  for (const section of parts.flat())
-    for (const entry of section.lines)
-      if (entry.picture) pictures.set(entry.picture.url, entry.picture);
-  const done = await Promise.all(
-    [...pictures.values()].map(async (picture) => {
-      try {
-        const asset = await media.upload({
-          url: picture.url,
-          type: picture.gif ? 'gif' : 'image',
-        });
-        return [[picture.url, asset.mediaUrl] as const];
-      } catch (error) {
-        console.error(`Could not upload ${picture.url}: ${String(error)}`);
-        return [];
-      }
-    })
-  );
-  return new Map(done.flat());
-};
-
-/**
- * Posts one reply from the app's account, with its pictures shown. If that's
- * refused (the subreddit may not allow media in comments), it's posted again
- * with links to the pictures instead.
- */
-const reply = async (
-  parent: CommentId,
-  build: (uploaded: Uploaded | null) => RichTextBuilder,
-  uploaded: Uploaded
-): Promise<void> => {
-  const post = (shown: Uploaded | null) =>
-    reddit.submitComment({ id: parent, richtext: build(shown), runAs: 'APP' });
-  if (uploaded.size === 0) {
-    await post(null);
-    return;
-  }
-  try {
-    await post(uploaded);
-  } catch (error) {
-    console.error(`Log reply with pictures refused: ${String(error)}`);
-    await post(null);
-  }
+/** Posts one reply of the log, from the app's account. */
+const reply = async (parent: CommentId, text: RichTextBuilder) => {
+  await reddit.submitComment({ id: parent, richtext: text, runAs: 'APP' });
 };
 
 /**
@@ -248,7 +185,6 @@ export const logSave = async (
   const sections = describeChanges(base, after);
   if (sections.length === 0) return;
   const parts = splitLog(sections);
-  const uploaded = await upload(parts);
   const byline = `Saved by u/${after.username} · ${logStamp(now)}`;
   let parent = await logComment(postId, after.username, now);
   for (const [index, part] of parts.entries()) {
@@ -256,10 +192,9 @@ export const logSave = async (
       parts.length > 1
         ? `✏️ Card updated (part ${index + 1} of ${parts.length})`
         : '✏️ Card updated';
-    const build = (shown: Uploaded | null) =>
-      entryText(part, title, byline, shown);
+    const text = entryText(part, title, byline);
     try {
-      await reply(parent, build, uploaded);
+      await reply(parent, text);
     } catch (error) {
       // A log comment that was deleted or removed gets a new one, once.
       // Anything else (a locked or archived post, Reddit being down) fails.
@@ -267,7 +202,7 @@ export const logSave = async (
       console.error(`Log comment ${parent} is gone; starting a new one.`);
       await redis.del(logKey(postId));
       parent = await logComment(postId, after.username, now);
-      await reply(parent, build, uploaded);
+      await reply(parent, text);
     }
   }
 };

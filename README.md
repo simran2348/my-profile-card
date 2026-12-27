@@ -33,7 +33,7 @@ The card has two sides. It keeps its theme's full height when it has apps, games
 
 - **Front:** your details (name, status and badges), your bio in a box styled to the theme, the song bar with its progress, your socials, and the communities you moderate. With no communities, only the socials show.
 - **Back:** your apps, games and tools, one tab for each kind you've added. Tap one to see its details and its preview picture, if it has one.
-- **DM button:** sits at the bottom of the front, next to the flip button. It reads **DMs open** with a green dot, or **DMs closed** with a red one. A tap opens a popup over the whole post with your message. A long message scrolls inside the popup. With no message, it says you're open to DMs (or aren't taking them right now). When DMs are open, the popup has a **Send a DM** button that opens a new Reddit message addressed to you.
+- **DM button:** sits at the bottom of the front, next to the flip button. It reads **DMs open** with a green dot, or **DMs closed** with a red one. A tap opens a popup over the whole post with your message. A message too long for the post is split into pages, with ‹ › arrows in the popup's title row, because the post sits inline in the feed and mustn't scroll. With no message, it says you're open to DMs (or aren't taking them right now). When DMs are open, the popup has a **Send a DM** button that opens a new Reddit message addressed to you.
 - **Flip button:** a small button on each side turns the card over. It names what's on the other side ("Apps & games", or "Profile" on the back). With no apps, games or tools there's no back and no flip button.
 
 Reddit can't tell an app which subreddits someone moderates, so you add those yourself from **Edit**.

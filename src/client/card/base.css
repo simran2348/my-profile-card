@@ -454,26 +454,38 @@
   text-transform: uppercase;
 }
 .dm-pop-text {
-  min-height: 0;
   margin: 0;
   font-size: 15px;
   line-height: 1.45;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-/* A long message: more room, smaller text, and a scroll when it's taller
-   than the post. */
+/* The title, with the page arrows of a long message on the right. */
+.dm-pop-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dm-pop-pager {
+  margin-left: auto;
+}
+.dm-pop-pager.is-idle {
+  visibility: hidden;
+}
+/* The message's window. A long message shows a page of whole lines at a
+   time and slides to the next; nothing in it scrolls. */
+.dm-pop-view {
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+}
 .dm-pop-card.is-long {
   max-width: 420px;
 }
 .dm-pop-card.is-long .dm-pop-text {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 6px;
   font-size: 13px;
-  line-height: 1.5;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
+  line-height: 20px;
+  transition: transform 0.25s ease;
 }
 /* The owner's own words, in quotes. */
 .dm-pop-text.is-own::before {

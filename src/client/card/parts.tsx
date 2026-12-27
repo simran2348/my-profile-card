@@ -272,14 +272,71 @@ export const DmButton = ({
 
 /**
  * The popup the DM button opens, over the whole post: the owner's message
- * or a default, with "Send a DM" when they're open to DMs. A long message
- * gets a wider box with smaller text, and scrolls if it still doesn't fit. A
- * tap outside it, its close button or Escape puts it away.
+ * or a default, with "Send a DM" when they're open to DMs. A tap outside it,
+ * its close button or Escape puts it away.
  */
+export const DmPopup = ({
+  card,
+  className,
+}: {
+  card: CardState;
+  className: string;
+}) => (card.dm.showing ? <DmDialog card={card} className={className} /> : null);
+
 /** Messages longer than this get the popup's roomier layout. */
 const LONG_DM = 140;
 
-export const DmPopup = ({
+type LinePages = { lines: number; line: number; pages: number };
+
+/**
+ * Splits a long message into pages of whole lines that fit the post, because
+ * an inline post mustn't scroll. Measures again when the post or the text
+ * changes size.
+ */
+const useLinePages = (long: boolean) => {
+  const pop = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const text = useRef<HTMLParagraphElement>(null);
+  const [fit, setFit] = useState<LinePages>({ lines: 0, line: 0, pages: 1 });
+  useEffect(() => {
+    const outer = pop.current;
+    const inner = box.current;
+    const shown = view.current;
+    const words = text.current;
+    if (!long || !outer || !inner || !shown || !words) return;
+    const measure = () => {
+      const pad = getComputedStyle(outer);
+      // The room left for the text once the title and buttons are in.
+      const room =
+        outer.clientHeight -
+        parseFloat(pad.paddingTop) -
+        parseFloat(pad.paddingBottom) -
+        (inner.offsetHeight - shown.offsetHeight);
+      const line = parseFloat(getComputedStyle(words).lineHeight) || 20;
+      const total = Math.round(words.offsetHeight / line);
+      const lines = Math.max(1, Math.floor(room / line));
+      const next =
+        total <= lines
+          ? { lines: 0, line, pages: 1 }
+          : { lines, line, pages: Math.ceil(total / lines) };
+      setFit((now) =>
+        now.lines === next.lines &&
+        now.line === next.line &&
+        now.pages === next.pages
+          ? now
+          : next
+      );
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(outer);
+    observer.observe(words);
+    return () => observer.disconnect();
+  }, [long]);
+  return { popRef: pop, boxRef: box, viewRef: view, textRef: text, fit };
+};
+
+const DmDialog = ({
   card,
   className,
 }: {
@@ -290,35 +347,88 @@ export const DmPopup = ({
   const title = useId();
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (dm.showing) first.current?.focus();
-  }, [dm.showing]);
-  if (!dm.showing) return null;
+    first.current?.focus();
+  }, []);
   const long = dm.text.length > LONG_DM || dm.text.includes('\n');
+  const { popRef, boxRef, viewRef, textRef, fit } = useLinePages(long);
+  // A new message, as the owner types in the editor, starts on page one.
+  const [turn, setTurn] = useState({ text: dm.text, page: 0 });
+  const paged = long && fit.pages > 1;
+  const page =
+    paged && turn.text === dm.text ? Math.min(turn.page, fit.pages - 1) : 0;
+  const go = (to: number) => setTurn({ text: dm.text, page: to });
   return (
-    <div className={`dm-pop ${className}`} onClick={dm.hide}>
+    <div className={`dm-pop ${className}`} onClick={dm.hide} ref={popRef}>
       <div
         className={`dm-pop-card${long ? ' is-long' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title}
+        ref={boxRef}
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
           if (event.key === 'Escape') dm.hide();
         }}
       >
-        <p className="dm-pop-title" id={title}>
-          <Icon
-            d={dm.open ? PATHS.chat : PATHS.chatOff}
-            size={15}
-            width={2.2}
-          />
-          {dm.open ? 'DMs open' : 'DMs closed'}
-          <i
-            className={`dm-dot ${dm.open ? 'is-open' : 'is-closed'}`}
-            aria-hidden
-          />
-        </p>
-        <p className={`dm-pop-text${dm.own ? ' is-own' : ''}`}>{dm.text}</p>
+        <div className="dm-pop-head">
+          <p className="dm-pop-title" id={title}>
+            <Icon
+              d={dm.open ? PATHS.chat : PATHS.chatOff}
+              size={15}
+              width={2.2}
+            />
+            {dm.open ? 'DMs open' : 'DMs closed'}
+            <i
+              className={`dm-dot ${dm.open ? 'is-open' : 'is-closed'}`}
+              aria-hidden
+            />
+          </p>
+          {/* Always there for a long message, so the text's room is the
+              same with or without pages; hidden while it fits. */}
+          {long && (
+            <span
+              className={`mini-pager dm-pop-pager${paged ? '' : ' is-idle'}`}
+              aria-hidden={paged ? undefined : true}
+            >
+              <button
+                type="button"
+                aria-label="Previous page of the message"
+                onClick={() => go(page - 1)}
+                disabled={page === 0}
+              >
+                <Icon d={PATHS.left} size={14} width={2.4} />
+              </button>
+              <span>
+                {page + 1} / {fit.pages}
+              </span>
+              <button
+                type="button"
+                aria-label="Next page of the message"
+                onClick={() => go(page + 1)}
+                disabled={page >= fit.pages - 1}
+              >
+                <Icon d={PATHS.right} size={14} width={2.4} />
+              </button>
+            </span>
+          )}
+        </div>
+        <div
+          className="dm-pop-view"
+          ref={viewRef}
+          style={paged ? { height: fit.lines * fit.line } : undefined}
+        >
+          <p
+            className={`dm-pop-text${dm.own ? ' is-own' : ''}`}
+            ref={textRef}
+            style={
+              paged
+                ? { transform: `translateY(${-page * fit.lines * fit.line}px)` }
+                : undefined
+            }
+          >
+            {dm.text}
+          </p>
+        </div>
         <div className="dm-pop-actions">
           <button
             type="button"

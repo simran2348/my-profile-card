@@ -1,0 +1,216 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  describeChanges,
+  isGif,
+  logStamp,
+  splitLog,
+  type LogLine,
+  type LogSection,
+} from './editLog.ts';
+import { sampleProfile, type Item, type Profile } from './profile.ts';
+
+const fresh = (): Profile => sampleProfile('sam', '');
+
+const item = (id: string, change: Partial<Item> = {}): Item => ({
+  id,
+  kind: 'app',
+  name: `App ${id}`,
+  desc: '',
+  tags: [],
+  url: '',
+  preview: '',
+  ...change,
+});
+
+/** A section's lines as "Label: text" strings, for easy reading. */
+const read = (sections: LogSection[]) =>
+  Object.fromEntries(
+    sections.map((section) => [
+      section.title,
+      section.lines.map((entry: LogLine) =>
+        [
+          entry.sub ? '  ' : '',
+          entry.label,
+          entry.text && `: ${entry.text}`,
+          entry.url && ` <${entry.url}>`,
+          entry.quote && ` “${entry.quote}”`,
+          entry.picture && ` [${entry.picture.gif ? 'gif' : 'image'}]`,
+        ].join('')
+      ),
+    ])
+  );
+
+void test('a save that only changes the look adds nothing to the log', () => {
+  const before = fresh();
+  assert.deepEqual(describeChanges(before, before), []);
+  assert.deepEqual(
+    describeChanges(before, { ...before, theme: 'arcade', effects: false }),
+    []
+  );
+});
+
+void test('the first save logs everything typed, section by section', () => {
+  const before = fresh();
+  const after: Profile = {
+    ...before,
+    displayName: 'Sam',
+    status: 'Shipping a game',
+    bio: 'I make Reddit games.',
+    age: 27,
+    gender: 'Woman',
+    avatar: 'https://i.redd.it/me.png',
+    banner: { src: 'https://i.redd.it/sky.gif' },
+    dm: {
+      mode: 'closedNote',
+      message: 'Read my posts first.\n\nNo spam, please.',
+    },
+    socials: [
+      {
+        id: 's1',
+        kind: 'github',
+        handle: 'sam',
+        url: 'https://github.com/sam',
+      },
+    ],
+    communities: [{ id: 'c1', name: 'gamedev', desc: 'Weekly jams', icon: '' }],
+    items: [
+      item('i1', {
+        name: 'Snake Party',
+        url: 'https://reddit.com/r/snake',
+        desc: 'A snake game.',
+        tags: ['arcade', 'multiplayer'],
+        preview: 'https://i.redd.it/snake.gif?width=600',
+      }),
+      item('i2', { kind: 'tool', name: 'Mod Helper' }),
+    ],
+  };
+  assert.deepEqual(read(describeChanges(before, after)), {
+    'About you': [
+      'Display name: Sam',
+      'Status: Shipping a game',
+      'About “I make Reddit games.”',
+      'Age: 27',
+      'Gender: Woman',
+    ],
+    Pictures: ['Avatar: new picture [image]', 'Banner: new GIF [gif]'],
+    DMs: [
+      'Setting: closed, with a message',
+      'DM message “Read my posts first.\n\nNo spam, please.”',
+    ],
+    Links: ['Added GitHub: sam <https://github.com/sam>'],
+    'Communities I moderate': ['Added: r/gamedev · Weekly jams'],
+    Apps: [
+      'Added: Snake Party',
+      '  Link <https://reddit.com/r/snake>',
+      '  Summary “A snake game.”',
+      '  Tags: arcade, multiplayer',
+      '  Preview: new GIF [gif]',
+    ],
+    Tools: ['Added: Mod Helper'],
+  });
+});
+
+void test('later saves log only what changed, and what was removed', () => {
+  const before: Profile = {
+    ...fresh(),
+    displayName: 'Sam',
+    status: 'Old status',
+    avatar: 'https://i.redd.it/me.png',
+    banner: { src: 'https://i.redd.it/sky.png' },
+    socials: [
+      {
+        id: 's1',
+        kind: 'github',
+        handle: 'sam',
+        url: 'https://github.com/sam',
+      },
+      { id: 's2', kind: 'x', handle: 'sam_x', url: 'https://x.com/sam_x' },
+    ],
+    communities: [{ id: 'c1', name: 'gamedev', desc: '', icon: null }],
+    items: [
+      item('i1', { tags: ['old'], url: 'https://a.example' }),
+      item('i2', { name: 'Gone' }),
+      item('i3', { name: 'Same' }),
+    ],
+  };
+  const after: Profile = {
+    ...before,
+    status: '',
+    // Back to the Reddit avatar; it's Reddit's own picture, so none is posted.
+    avatar: 'https://i.redd.it/snoovatar/avatars/sam.png',
+    banner: null,
+    socials: [before.socials[0]!],
+    // Reddit's icon lookup isn't the owner's words.
+    communities: [
+      { id: 'c1', name: 'gamedev', desc: '', icon: 'https://x/i.png' },
+    ],
+    items: [
+      item('i1', { tags: ['new'], url: 'https://a.example' }),
+      item('i3', { name: 'Same' }),
+    ],
+  };
+  assert.deepEqual(read(describeChanges(before, after)), {
+    'About you': ['Status: removed'],
+    Pictures: ['Avatar: their Reddit avatar', 'Banner: removed'],
+    Links: ['Removed X: sam_x'],
+    Apps: ['Changed: App i1', '  Tags: new', 'Removed: Gone'],
+  });
+});
+
+void test('a renamed app or one moved to games says so', () => {
+  const before: Profile = { ...fresh(), items: [item('i1'), item('i2')] };
+  const after: Profile = {
+    ...before,
+    items: [item('i1', { name: 'Better name' }), item('i2', { kind: 'game' })],
+  };
+  assert.deepEqual(read(describeChanges(before, after)), {
+    Apps: ['Changed: Better name (was App i1)'],
+    Games: ['Moved here: App i2 (was an app)'],
+  });
+});
+
+void test('GIFs are told apart from still pictures by their ending', () => {
+  assert.equal(isGif('https://i.redd.it/a.gif'), true);
+  assert.equal(isGif('https://i.redd.it/a.GIF?width=300'), true);
+  assert.equal(isGif('https://i.redd.it/a.png'), false);
+  assert.equal(isGif('https://i.redd.it/gif.png'), false);
+  assert.equal(isGif('not a link'), false);
+});
+
+void test('a big save is split into parts that fit in comments', () => {
+  const before = fresh();
+  const many = Array.from({ length: 30 }, (_, n) =>
+    item(`i${n}`, {
+      name: `App ${n}`,
+      desc: 'x'.repeat(200),
+      preview: `https://i.redd.it/p${n}.gif`,
+    })
+  );
+  const parts = splitLog(describeChanges(before, { ...before, items: many }));
+  assert.ok(parts.length >= 4);
+  for (const part of parts) {
+    const lines = part.flatMap((section) => section.lines);
+    assert.ok(lines.filter((entry) => entry.picture).length <= 8);
+    // Each part starts at an app's name, never in the middle of its details.
+    assert.equal(lines[0]?.sub, false);
+  }
+  assert.equal(parts[0]?.[0]?.title, 'Apps');
+  assert.equal(parts[1]?.[0]?.title, 'Apps (continued)');
+  // Nothing is lost on the way.
+  assert.equal(parts.flat().flatMap((section) => section.lines).length, 30 * 3);
+  // A small save stays in one comment.
+  const one = splitLog(describeChanges(before, { ...before, status: 'Hi' }));
+  assert.equal(one.length, 1);
+});
+
+void test('log times read the same everywhere, in UTC', () => {
+  assert.equal(
+    logStamp(new Date(Date.UTC(2026, 11, 27, 14, 5))),
+    'Sun, 27 Dec 2026 · 14:05 UTC'
+  );
+  assert.equal(
+    logStamp(new Date(Date.UTC(2026, 2, 5, 9, 0))),
+    'Thu, 5 Mar 2026 · 09:00 UTC'
+  );
+});

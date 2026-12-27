@@ -1,6 +1,7 @@
 import { reddit } from '@devvit/web/server';
 import { sampleProfile, type Profile } from '../../shared/profile';
 import { redditAvatar, startCard, withCommunityIcons } from './card';
+import { startLog } from './log';
 
 export type Owner = { id: string; name: string };
 
@@ -22,5 +23,6 @@ export const createPost = async (owner: Owner, title: string) => {
     },
   });
   await startCard(post.id, owner, profile);
+  await startLog(post.id, owner.name);
   return post;
 };

@@ -18,6 +18,7 @@ import {
   withCommunityIcons,
   type Card,
 } from '../core/card';
+import { logSave } from '../core/log';
 
 type ErrorResponse = { error: string };
 
@@ -89,6 +90,20 @@ api.post('/save', async (c) => {
     let profile = applyDraft(card.profile, { ...draft, avatar }, newId);
     // A community just added gets its icon from Reddit before it's saved.
     profile = await withCommunityIcons(profile);
+    // Everything the card shows must be reportable, so a save that can't be
+    // added to the post's edit log isn't saved.
+    try {
+      await logSave(postId, card.profile, profile);
+    } catch (error) {
+      console.error(`Edit log failed on ${postId}: ${String(error)}`);
+      return c.json<ErrorResponse>(
+        {
+          error:
+            'Your changes couldn’t be added to the post’s edit log, so they weren’t saved. Try again in a moment.',
+        },
+        503
+      );
+    }
     await saveProfile(postId, profile);
     return c.json<ProfileResponse>({
       profile,

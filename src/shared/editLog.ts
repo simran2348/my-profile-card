@@ -2,6 +2,7 @@ import {
   ITEM_KINDS,
   SOCIAL_LABELS,
   isRedditAvatar,
+  usesRedditAvatar,
   type Community,
   type DmMode,
   type Item,
@@ -89,7 +90,11 @@ const aboutYou = (before: Profile, after: Profile): LogLine[] => [
 
 const pictures = (before: Profile, after: Profile): LogLine[] => {
   const lines: LogLine[] = [];
-  if (before.avatar !== after.avatar) {
+  // Reddit avatars are fetched fresh, so one Snoo replacing another is
+  // Reddit's change, not the owner's.
+  const bothFromReddit =
+    usesRedditAvatar(before.avatar) && usesRedditAvatar(after.avatar);
+  if (before.avatar !== after.avatar && !bothFromReddit) {
     lines.push(
       !after.avatar || isRedditAvatar(after.avatar)
         ? line('Avatar', { text: 'their Reddit avatar' })

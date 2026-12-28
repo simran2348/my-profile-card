@@ -12,8 +12,10 @@ import {
   loadCard,
   lookUpCommunity,
   newId,
+  recordOlderCard,
   redditAvatar,
   redditStats,
+  refreshPictures,
   saveProfile,
   withCommunityIcons,
   type Card,
@@ -41,7 +43,18 @@ api.get('/profile', async (c) => {
       `Could not fill community icons on ${postId}: ${String(error)}`
     );
   }
+  try {
+    profile = await refreshPictures(postId, profile);
+  } catch (error) {
+    // The card still shows, with the pictures it has saved.
+    console.error(`Could not refresh pictures on ${postId}: ${String(error)}`);
+  }
   const isOwner = Boolean(userId) && userId === card.ownerId;
+  if (isOwner && userId) {
+    await recordOlderCard(userId, postId).catch((error: unknown) => {
+      console.error(`Could not record card ${postId}: ${String(error)}`);
+    });
+  }
   // Visitors only need the stats when the card shows them; the owner gets
   // them anyway, for the editor's preview.
   const stats =

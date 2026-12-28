@@ -382,6 +382,41 @@ export const initialOf = (name: string): string =>
 export const isRedditAvatar = (src: string): boolean =>
   /^https:\/\/(i|preview)\.redd\.it\/snoovatar\//.test(src);
 
+/**
+ * Whether the card's picture comes from Reddit: the owner's Snoo, or no
+ * picture, which is what "use my Reddit avatar" saves when they have no Snoo.
+ */
+export const usesRedditAvatar = (avatar: string): boolean =>
+  avatar === '' || isRedditAvatar(avatar);
+
+/**
+ * Puts the owner's current Reddit avatar and their communities' current
+ * icons on a card. Null, or a community missing from `icons`, means Reddit
+ * couldn't be asked, so what's saved stays. The avatar only replaces one from
+ * Reddit, so a picture the owner chose in the meantime is kept. Gives back
+ * the same profile when nothing changed.
+ */
+export const applyFreshPictures = (
+  profile: Profile,
+  avatar: string | null,
+  icons: ReadonlyMap<string, string>
+): Profile => {
+  const nextAvatar =
+    avatar !== null && usesRedditAvatar(profile.avatar)
+      ? avatar
+      : profile.avatar;
+  let changed = nextAvatar !== profile.avatar;
+  const communities = profile.communities.map((community) => {
+    const found = icons.get(community.id);
+    if (found === undefined) return community;
+    const icon = cleanCommunityIcon(found);
+    if (icon === community.icon) return community;
+    changed = true;
+    return { ...community, icon };
+  });
+  return changed ? { ...profile, avatar: nextAvatar, communities } : profile;
+};
+
 /** A whole number from 13 to 120, or null. Accepts numbers and digit strings. */
 export const cleanAge = (value: unknown): number | null => {
   const text = typeof value === 'number' ? String(value) : cleanText(value, 4);

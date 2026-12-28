@@ -50,6 +50,20 @@ void test('a save that only changes the look adds nothing to the log', () => {
   );
 });
 
+void test('a new Snoo fetched from Reddit adds nothing to the log', () => {
+  const before: Profile = {
+    ...fresh(),
+    avatar: 'https://i.redd.it/snoovatar/avatars/old.png',
+  };
+  const newSnoo = {
+    ...before,
+    avatar: 'https://i.redd.it/snoovatar/avatars/new.png',
+  };
+  assert.deepEqual(describeChanges(before, newSnoo), []);
+  // No Snoo any more, so the card shows a letter: still Reddit's doing.
+  assert.deepEqual(describeChanges(before, { ...before, avatar: '' }), []);
+});
+
 void test('the first save logs everything typed, section by section', () => {
   const before = fresh();
   const after: Profile = {

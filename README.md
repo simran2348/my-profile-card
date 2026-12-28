@@ -7,6 +7,8 @@ Built with Vite, React, Tailwind, Hono and TypeScript.
 ## Using it
 
 1. In the subreddit, open the subreddit menu and choose **Create a profile card**. Any member can do this. A form asks for a **Title for your profile card** (required, up to 300 characters); tap **Create**. The card is posted from your own account with that title. It starts with your Reddit avatar, the Neo Synthwave song, and placeholders everywhere else: [Display Name], [Status], a [User Tags] badge, [About Text], dotted Discord, Instagram and GitHub links, and [My Community]. The sample links and community can't be tapped. There are no apps, games or tools yet, so the card has no back.
+
+   Each member can have one card in the subreddit. If yours still shows, **Create a profile card** says "Your profile card already exists. Please delete it, then create another one." Once your card is deleted, or removed by the moderators, you can create a new one. A card made before this rule counts once you've opened it.
 2. On the post, tap **Edit** (top right). Only the person who created the card sees it. It opens **Card studio**, the card's editor, full screen.
 3. Change anything in its tabs:
    - **Vibe:** the theme, background effects and Nitro's sparkle style. This tab shows the card's front and back side by side.
@@ -100,6 +102,8 @@ Neo Synthwave's licence and source still need recording here before the app is p
 ### Avatars
 
 With no uploaded avatar, the card uses your Reddit avatar. In Arcade, Holo, Terminal, Synthwave, Sakura and Deep Sea it's shown as the whole figure with no frame. The other themes, and any avatar you upload, use the theme's frame.
+
+Your Reddit avatar and the icons of the communities you moderate are checked again on Reddit at most every 6 hours, on the first view after that, so a new Snoo or a new community icon shows up by itself. Reddit only lets apps read Snoo avatars, so if your Reddit picture is now an uploaded image, the card shows the first letter of your display name instead. These updates come from Reddit, not from you, so they aren't added to the edit log.
 
 ## Commands
 

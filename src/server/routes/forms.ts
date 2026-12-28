@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
 import { context, reddit } from '@devvit/web/server';
 import { cleanPostTitle, LIMITS } from '../../shared/profile';
-import { askForTitle } from '../core/createForm';
+import { existingCard } from '../core/card';
+import { askForTitle, CARD_EXISTS } from '../core/createForm';
 import { createPost } from '../core/post';
 
 export const forms = new Hono();
@@ -35,6 +36,10 @@ forms.post('/create-card', async (c) => {
       { showToast: 'Log in to create a profile card.' },
       400
     );
+  }
+  // Checked again here: a card may have been made since the form opened.
+  if (await existingCard(context.userId)) {
+    return c.json<UiResponse>(CARD_EXISTS);
   }
   try {
     const post = await createPost({ id: context.userId, name }, title);

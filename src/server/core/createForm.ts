@@ -6,6 +6,12 @@ export const CREATE_FORM = 'createCard';
 
 const TITLE_LABEL = 'Title for your profile card';
 
+/** Shown instead of the form when the user's card in this subreddit still shows. */
+export const CARD_EXISTS: UiResponse = {
+  showToast:
+    'Your profile card already exists. Please delete it, then create another one.',
+};
+
 /**
  * Asks for the new card's post title. Shown again when the title can't be
  * used, with what was typed and the problem at the top and under the box.

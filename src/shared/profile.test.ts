@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import {
   PLACEHOLDER_SLOTS,
   applyCommunityLookups,
+  applyFreshPictures,
   compactNumber,
   joinedLabel,
   parseProfileResponse,
@@ -23,6 +24,7 @@ import {
   cleanText,
   cleanAudioSrc,
   isRedditAvatar,
+  usesRedditAvatar,
   cleanSubreddit,
   cleanUrl,
   parseProfile,
@@ -438,6 +440,69 @@ void test('a new community is looked up once, then keeps its icon', () => {
     parseProfile({ communities: [{ id: 'a', name: 'devvit', desc: '' }] })
       .communities[0]?.icon,
     null
+  );
+});
+
+void test('a refresh picks up a new Snoo and new community icons', () => {
+  const oldSnoo = 'https://i.redd.it/snoovatar/avatars/old.png';
+  const newSnoo = 'https://i.redd.it/snoovatar/avatars/new.png';
+  const card: Profile = {
+    ...blank(),
+    avatar: oldSnoo,
+    communities: [
+      {
+        id: 'c1',
+        name: 'devvit',
+        desc: '',
+        icon: 'https://styles.redditmedia.com/t5_1/old.png',
+      },
+      { id: 'c2', name: 'gamedev', desc: '', icon: '' },
+    ],
+  };
+  assert.ok(usesRedditAvatar(oldSnoo));
+  assert.ok(usesRedditAvatar(''));
+  assert.ok(!usesRedditAvatar('https://i.redd.it/me.png'));
+
+  const fresh = applyFreshPictures(
+    card,
+    newSnoo,
+    new Map([['c1', 'https://styles.redditmedia.com/t5_1/new.png']])
+  );
+  assert.equal(fresh.avatar, newSnoo);
+  assert.equal(
+    fresh.communities[0]?.icon,
+    'https://styles.redditmedia.com/t5_1/new.png'
+  );
+  // Not looked up this time (Reddit couldn't be asked): kept as saved.
+  assert.equal(fresh.communities[1]?.icon, '');
+
+  // The owner's Reddit picture is no longer a Snoo: the card shows the letter.
+  assert.equal(applyFreshPictures(card, '', new Map()).avatar, '');
+  // Reddit couldn't be asked: the saved Snoo stays.
+  assert.equal(applyFreshPictures(card, null, new Map()).avatar, oldSnoo);
+  // A picture the owner chose is never replaced.
+  const chosen = { ...card, avatar: 'https://i.redd.it/me.png' };
+  assert.equal(
+    applyFreshPictures(chosen, newSnoo, new Map()).avatar,
+    chosen.avatar
+  );
+  // A community icon from anywhere else isn't kept.
+  assert.equal(
+    applyFreshPictures(
+      card,
+      null,
+      new Map([['c1', 'https://evil.example/i.png']])
+    ).communities[0]?.icon,
+    ''
+  );
+  // Nothing new: the same profile back, so nothing is saved.
+  assert.equal(
+    applyFreshPictures(
+      card,
+      oldSnoo,
+      new Map([['c1', 'https://styles.redditmedia.com/t5_1/old.png']])
+    ),
+    card
   );
 });
 

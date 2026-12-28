@@ -1,6 +1,7 @@
 import { reddit, redis } from '@devvit/web/server';
 import {
   applyCommunityLookups,
+  applyFreshPictures,
   cleanText,
   cleanUrl,
   communitiesToLookUp,
@@ -10,12 +11,20 @@ import {
   type CommunityLookup,
   type Profile,
   type RedditStats,
+  usesRedditAvatar,
 } from '../../shared/profile';
 
 // Each card post stores its profile as JSON, plus the id of the user who
 // created it, who is the only one who may edit it.
 const profileKey = (postId: string) => `card:${postId}:profile`;
 const ownerKey = (postId: string) => `card:${postId}:owner`;
+// The post holding each user's card in this subreddit: one card per user.
+const userCardKey = (userId: string) => `user:${userId}:card`;
+// Set while a card's Reddit avatar and community icons count as fresh.
+const freshKey = (postId: string) => `card:${postId}:fresh`;
+
+type PostId = `t3_${string}`;
+const isPostId = (id: string): id is PostId => id.startsWith('t3_');
 
 export type Card = {
   ownerId: string | undefined;
@@ -109,7 +118,8 @@ export const redditStats = async (
   }
 };
 
-export const redditAvatar = async (username: string): Promise<string> => {
+/** The owner's Snoo, '' when they have none, or null when Reddit can't be asked. */
+const findRedditAvatar = async (username: string): Promise<string | null> => {
   if (!username) return '';
   try {
     return (await reddit.getSnoovatarUrl(username)) ?? '';
@@ -117,18 +127,23 @@ export const redditAvatar = async (username: string): Promise<string> => {
     console.error(
       `Could not load the avatar for u/${username}: ${String(error)}`
     );
-    return '';
+    return null;
   }
 };
+
+export const redditAvatar = async (username: string): Promise<string> =>
+  (await findRedditAvatar(username)) ?? '';
 
 /**
  * Reddit's spelling of a subreddit's name and its icon. A subreddit that
  * can't be looked up (private, banned, misspelt) keeps the name as typed and
  * gets no icon, so the card shows the theme's own icon instead.
  */
-export const lookUpCommunity = async (
-  name: string
-): Promise<CommunityLookup> => {
+export const lookUpCommunity = async (name: string): Promise<CommunityLookup> =>
+  (await findCommunity(name)) ?? { name, icon: '' };
+
+/** Like lookUpCommunity, but null when Reddit can't be asked. */
+const findCommunity = async (name: string): Promise<CommunityLookup | null> => {
   try {
     const info = await reddit.getSubredditInfoByName(name);
     if (!info.id) return { name, icon: '' };
@@ -136,7 +151,7 @@ export const lookUpCommunity = async (
     return { name: info.name ?? name, icon: styles.icon ?? '' };
   } catch (error) {
     console.error(`Could not look up r/${name}: ${String(error)}`);
-    return { name, icon: '' };
+    return null;
   }
 };
 
@@ -178,6 +193,85 @@ export const fillMissingIcons = async (
   return merged;
 };
 
+/** How long a card's Reddit avatar and community icons are kept before they're looked up again. */
+const PICTURES_TTL_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Picks up a new Snoo or a community's new icon: at most once every 6 hours
+ * per card, on the first view after that. A lookup that fails keeps what's
+ * saved. Like fillMissingIcons, it re-reads the card just before saving and
+ * changes only these pictures, so an edit made in the meantime isn't lost.
+ */
+export const refreshPictures = async (
+  postId: string,
+  profile: Profile
+): Promise<Profile> => {
+  const fromReddit = usesRedditAvatar(profile.avatar);
+  if (!fromReddit && profile.communities.length === 0) return profile;
+  if (await redis.get(freshKey(postId))) return profile;
+  await redis.set(freshKey(postId), '1', {
+    expiration: new Date(Date.now() + PICTURES_TTL_MS),
+  });
+  const [avatar, icons] = await Promise.all([
+    fromReddit ? findRedditAvatar(profile.username) : Promise.resolve(null),
+    Promise.all(
+      profile.communities.map(async (community) => {
+        const found = await findCommunity(community.name);
+        return found ? [[community.id, found.icon] as const] : [];
+      })
+    ),
+  ]);
+  const latest = (await loadCard(postId)).profile;
+  const fresh = applyFreshPictures(latest, avatar, new Map(icons.flat()));
+  if (fresh !== latest) await saveProfile(postId, fresh);
+  return fresh;
+};
+
+/**
+ * Whether a post no longer shows: deleted by its author, or removed by the
+ * moderators, Reddit or the spam filter. A post Reddit can't find is gone too.
+ */
+const isGonePost = async (postId: PostId): Promise<boolean> => {
+  try {
+    const post = await reddit.getPostById(postId);
+    return (
+      post.removed ||
+      post.spam ||
+      post.authorName === '[deleted]' ||
+      post.removedByCategory === 'deleted' ||
+      post.removedByCategory === 'author'
+    );
+  } catch (error) {
+    console.error(`Could not load card post ${postId}: ${String(error)}`);
+    return true;
+  }
+};
+
+/**
+ * The user's card post in this subreddit, if it still shows. Each user may
+ * have one card here; once it's deleted or removed they may make another.
+ */
+export const existingCard = async (userId: string): Promise<string | null> => {
+  const postId = await redis.get(userCardKey(userId));
+  if (!postId || !isPostId(postId)) return null;
+  if (await isGonePost(postId)) {
+    await redis.del(userCardKey(userId));
+    return null;
+  }
+  return postId;
+};
+
+/**
+ * Cards made before the one-card rule weren't recorded. When the owner opens
+ * one, it's recorded as theirs, unless another card already is.
+ */
+export const recordOlderCard = async (
+  userId: string,
+  postId: string
+): Promise<void> => {
+  await redis.set(userCardKey(userId), postId, { nx: true });
+};
+
 /** Stores a new post's first profile and the user who may edit it. */
 export const startCard = async (
   postId: string,
@@ -187,6 +281,7 @@ export const startCard = async (
   await Promise.all([
     saveProfile(postId, profile),
     redis.set(ownerKey(postId), owner.id),
+    redis.set(userCardKey(owner.id), postId),
   ]);
 };
 

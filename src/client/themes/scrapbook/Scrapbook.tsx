@@ -11,15 +11,16 @@ import {
   Avatar,
   BannerMedia,
   CommunityTiles,
-  Facts,
   DmButton,
   DmPopup,
   FaceButtons,
+  Facts,
   FlipCard,
   Gallery,
   Hobbies,
   MiniPager,
   MuteButton,
+  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
@@ -290,43 +291,28 @@ const List = ({ card }: { card: CardState }) => (
       ))}
     </div>
     <div className={`sb-folder f-${card.tab}`}>
-      {card.rows.items.map((entry) => (
-        <button
-          key={entry.id}
-          className="sb-row"
-          onClick={() => card.openEntry(entry)}
-        >
-          <span className={`sb-row-icon k-${entry.kind}`} aria-hidden>
-            <Icon d={ENTRY_ICON[entry.kind]} size={14} width={2.4} />
-          </span>
-          <span className="sb-row-text">
-            <span className="sb-row-name ellipsis">{entry.name}</span>
-            <span className="sb-row-sub ellipsis">{entry.sub}</span>
-          </span>
-          <span className="sb-row-cta">{entry.cta.toLowerCase()} →</span>
-        </button>
-      ))}
+      <Tiles card={card} className="sb-tiles" />
     </div>
     <div className="sb-foot">
-      <span className="sb-count">{card.rows.countLabel}</span>
-      {card.rows.hasPager && (
+      <span className="sb-count">{card.pager.countLabel}</span>
+      {card.pager.hasPager && (
         <div className="sb-pager">
           <button
             className="sb-pg"
             aria-label="Previous page"
-            onClick={card.rows.prev}
-            disabled={card.rows.atStart}
+            onClick={card.pager.prev}
+            disabled={card.pager.atStart}
           >
             ←
           </button>
           <span className="sb-pg-label">
-            {card.rows.page + 1} of {card.rows.pages}
+            {card.pager.page + 1} of {card.pager.pages}
           </span>
           <button
             className="sb-pg"
             aria-label="Next page"
-            onClick={card.rows.next}
-            disabled={card.rows.atEnd}
+            onClick={card.pager.next}
+            disabled={card.pager.atEnd}
           >
             →
           </button>

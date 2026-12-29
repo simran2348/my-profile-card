@@ -345,63 +345,7 @@
   background: #1d1a14;
   color: #f6f1e4;
 }
-.ho-moves {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.ho-move {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 44px;
-  flex: none;
-  padding: 0 4px;
-  border: 0;
-  border-bottom: 1px solid #e2d8bf;
-  background: none;
-  color: #1d1a14;
-  text-align: left;
-}
-.ho-move:hover {
-  background: #efe6cf;
-}
-.ho-move-icon {
-  width: 26px;
-  height: 26px;
-  flex: none;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #1d1a14;
-}
-.ho-move-text {
-  flex: 1;
-  min-width: 0;
-}
-.ho-move-name {
-  display: block;
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 700;
-}
-.ho-move-sub {
-  display: block;
-  font-size: 11px;
-  line-height: 14px;
-  color: #5d564a;
-}
-.ho-move-kind {
-  flex: none;
-  font-size: 10px;
-  line-height: 14px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #5d564a;
-}
+
 .ho-foot {
   height: 44px;
   flex: none;
@@ -961,4 +905,37 @@
 .ho-gallery .gallery-dots > i.is-on {
   background: #e9c46a;
   transform: rotate(45deg) scale(1.35);
+}
+
+/* Games played: cream tiles with a gold edge and gold stars. */
+.ho .ho-tiles {
+  margin-top: 6px;
+  --star-on: #d4a017;
+  --star-off: rgba(60, 40, 10, 0.16);
+}
+.ho .ho-tiles .tile {
+  border: 1px solid #e2d8bf;
+  background: #fffaf0;
+}
+.ho .ho-tiles .tile-cover {
+  background: linear-gradient(135deg, #f3e9d2, #e9dcff);
+}
+.ho .ho-tiles .tile-none {
+  color: #8a6d2f;
+  opacity: 0.8;
+}
+.ho .ho-tiles .tile-name {
+  color: #241a33;
+}
+.ho .ho-tiles .tile-score {
+  color: #8a6d2f;
+}
+.ho .ho-tiles .tile-kind {
+  color: #241a33;
+}
+.ho .ho-tiles .tile-meta {
+  color: #241a33;
+}
+.ho .ho-tiles .tile-cta {
+  color: #8a6d2f;
 }

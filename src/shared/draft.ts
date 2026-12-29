@@ -9,6 +9,7 @@ import {
   LIMITS,
   NITRO_EFFECTS,
   PLACEHOLDER_SLOTS,
+  PLAYED_LABELS,
   SOCIAL_KINDS,
   SOCIAL_LABELS,
   THEME_IDS,
@@ -25,10 +26,12 @@ import {
   hobbiesProblem,
   isOneOf,
   isRecord,
+  isRating,
   isRedditAvatar,
   itemProblems,
   keptPlaceholders,
   labelled,
+  playedProblems,
   socialInput,
   socialLink,
   socialProblem,
@@ -39,6 +42,7 @@ import {
   type ItemKind,
   type NitroEffect,
   type PlaceholderSlot,
+  type PlayedGame,
   type Profile,
   type Social,
   type SocialInput,
@@ -63,6 +67,17 @@ export type DraftItem = {
   preview: string;
 };
 
+/** A played game as it's being edited. */
+export type DraftPlayed = {
+  /** Its id on the card, or a temporary one for a game added in the editor. */
+  id: string;
+  name: string;
+  /** Its cover picture's address; empty for none. */
+  cover: string;
+  /** Half stars, 0.5 to 5; 0 until one is tapped. */
+  rating: number;
+};
+
 /** The `song` of a draft that keeps a song not from the library as it is. */
 export const CURRENT_SONG = '.current';
 
@@ -84,6 +99,7 @@ export type ProfileDraft = {
   /** The profile face shows the gallery instead of hobbies, socials and song. */
   gallery: boolean;
   items: DraftItem[];
+  played: DraftPlayed[];
   /** One entry per site, in the form's order; an empty value leaves it off. */
   socials: SocialInput[];
   /** Subreddit names as typed, in order. */
@@ -126,6 +142,7 @@ export const toDraft = (profile: Profile): ProfileDraft => ({
     tags: [...item.tags],
     preview: item.preview,
   })),
+  played: profile.played.map((game) => ({ ...game })),
   socials: SOCIAL_KINDS.map((kind) => {
     const social = profile.socials.find((entry) => entry.kind === kind);
     return { kind, value: social ? socialInput(social) : '' };
@@ -138,7 +155,7 @@ export const toDraft = (profile: Profile): ProfileDraft => ({
 
 /**
  * The editor's Reset: every part back to its placeholder, the Reddit
- * avatar, the default song, and no banner, photos, apps, games or tools.
+ * avatar, the default song, and no banner, photos, projects or played games.
  * The look (theme and effects) stays as it is.
  */
 export const resetDraft = (draft: ProfileDraft): ProfileDraft => ({
@@ -159,6 +176,7 @@ export const resetDraft = (draft: ProfileDraft): ProfileDraft => ({
   photos: [],
   gallery: false,
   items: [],
+  played: [],
   socials: SOCIAL_KINDS.map((kind) => ({ kind, value: '' })),
   communities: [],
   showCommunities: true,
@@ -203,6 +221,30 @@ const parseDraftItem = (value: unknown): DraftItem | null => {
     return null;
   }
   return { id, kind: value.kind, name, url, desc, tags, preview };
+};
+
+const parseDraftPlayed = (value: unknown): DraftPlayed | null => {
+  if (!isRecord(value)) return null;
+  const id = text(value.id);
+  const name = text(value.name);
+  const cover = text(value.cover);
+  const { rating } = value;
+  if (id === null || name === null || cover === null) return null;
+  if (typeof rating !== 'number' || !Number.isFinite(rating)) return null;
+  return { id, name, cover, rating };
+};
+
+/** A draft's played games; an editor from before them sends none. */
+const parseDraftPlayedList = (value: unknown): DraftPlayed[] | null => {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_LIST) return null;
+  const list: DraftPlayed[] = [];
+  for (const entry of value) {
+    const game = parseDraftPlayed(entry);
+    if (!game) return null;
+    list.push(game);
+  }
+  return list;
 };
 
 const parseDetails = (value: unknown): DetailsInput | null => {
@@ -283,8 +325,10 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
     if (!item) return null;
     items.push(item);
   }
+  const played = parseDraftPlayedList(value.played);
   if (
     !details ||
+    !played ||
     avatar === null ||
     banner === null ||
     !socials ||
@@ -309,6 +353,7 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
     photos,
     gallery,
     items,
+    played,
     socials,
     communities,
     showCommunities,
@@ -335,6 +380,7 @@ export type DraftArea =
   | 'gallery'
   | 'song'
   | 'items'
+  | 'played'
   | 'socials'
   | 'communities'
   | 'dms';
@@ -343,7 +389,7 @@ export type DraftProblem = {
   area: DraftArea;
   /** The field: a details field, an item field, a social site, or 'list'. */
   field: string;
-  /** The item it's about, for problems with an app, game or tool. */
+  /** The item it's about, for problems with a project or played game. */
   itemId?: string;
   /** What the owner calls the field, for lists of problems. */
   label: string;
@@ -441,7 +487,7 @@ export const draftProblems = (
     problems.push({
       area: 'items',
       field: 'list',
-      label: 'Apps, games and tools',
+      label: 'Projects',
       message: `That’s ${draft.items.length}; the limit is ${LIMITS.items}.`,
     });
   }
@@ -464,6 +510,37 @@ export const draftProblems = (
         field: 'preview',
         itemId: item.id,
         label: `${item.name.trim() || 'New item'} · Preview`,
+        message: 'Upload a picture or GIF.',
+      });
+    }
+  }
+  if (draft.played.length > LIMITS.played) {
+    problems.push({
+      area: 'played',
+      field: 'list',
+      label: 'Games played',
+      message: `That’s ${draft.played.length}; the limit is ${LIMITS.played}.`,
+    });
+  }
+  for (const game of draft.played) {
+    const found = playedProblems(game);
+    for (const field of ['name', 'rating'] as const) {
+      const message = found[field];
+      if (!message) continue;
+      problems.push({
+        area: 'played',
+        field,
+        itemId: game.id,
+        label: `${game.name.trim() || 'New game'} · ${PLAYED_LABELS[field]}`,
+        message,
+      });
+    }
+    if (game.cover && !cleanUrl(game.cover)) {
+      problems.push({
+        area: 'played',
+        field: 'cover',
+        itemId: game.id,
+        label: `${game.name.trim() || 'New game'} · Cover`,
         message: 'Upload a picture or GIF.',
       });
     }
@@ -597,6 +674,29 @@ const itemsFromDraft = (
   });
 };
 
+const playedFromDraft = (
+  draft: ProfileDraft,
+  current: Profile,
+  newId: () => string
+): PlayedGame[] => {
+  const known = new Set(current.played.map((game) => game.id));
+  const used = new Set<string>();
+  return draft.played.slice(0, LIMITS.played).flatMap((game) => {
+    if (!isRating(game.rating)) return [];
+    // A new game, or one sent twice, gets an id of its own.
+    const id = known.has(game.id) && !used.has(game.id) ? game.id : newId();
+    used.add(id);
+    return [
+      {
+        id,
+        name: cleanText(game.name, LIMITS.name),
+        cover: cleanUrl(game.cover),
+        rating: game.rating,
+      },
+    ];
+  });
+};
+
 /**
  * The card a draft makes. Throws `EditError` with the first problem when it
  * can't be saved. `draft.avatar` is used as it is, so the server swaps an
@@ -628,6 +728,7 @@ export const applyDraft = (
     photos: photosFromDraft(draft),
     gallery: draft.gallery,
     items: itemsFromDraft(draft, current, newId),
+    played: playedFromDraft(draft, current, newId),
     socials: socialsFromDraft(draft, current, newId),
     communities: communitiesFromDraft(draft, current, newId),
     showCommunities: draft.showCommunities,
@@ -718,6 +819,13 @@ export const previewProfile = (
       tags: cleanTags(item.tags),
       url: cleanUrl(item.url),
       preview: cleanUrl(item.preview),
+    })),
+    // A game not rated yet shows empty stars.
+    played: draft.played.slice(0, LIMITS.played).map((game) => ({
+      id: game.id,
+      name: cleanText(game.name, LIMITS.name) || 'New game',
+      cover: cleanUrl(game.cover),
+      rating: isRating(game.rating) ? game.rating : 0,
     })),
     socials: draft.socials.flatMap(({ kind, value }): Social[] => {
       if (socialProblem(kind, value) || !cleanText(value, LIMITS.url)) {

@@ -73,6 +73,16 @@ export type Item = {
   preview: string;
 };
 
+/** A game the owner plays, with their rating of it. */
+export type PlayedGame = {
+  id: string;
+  name: string;
+  /** Cover picture; empty shows a game icon instead. */
+  cover: string;
+  /** Out of 5, in half stars: 0.5, 1, 1.5 … 5. */
+  rating: number;
+};
+
 export type Social = {
   id: string;
   kind: SocialKind;
@@ -145,7 +155,10 @@ export type Profile = {
    * socials and song, which are kept for when it's turned off again.
    */
   gallery: boolean;
+  /** Apps, games and tools the owner made: the second face's Projects. */
   items: Item[];
+  /** Games the owner plays, rated: the second face's Games played. */
+  played: PlayedGame[];
   socials: Social[];
   communities: Community[];
   /** The Reddit face lists the communities; off keeps them for later. */
@@ -227,6 +240,8 @@ export const LIMITS = {
   handle: 60,
   url: 500,
   items: 30,
+  /** Games on the Games played list. */
+  played: 24,
   socials: 12,
   communities: 12,
   /** Pictures in the profile face's gallery. */
@@ -647,6 +662,25 @@ const parseItem = (value: unknown): Item | null => {
   };
 };
 
+/** A rating from half a star to five, in half stars. */
+export const isRating = (value: unknown): value is number =>
+  typeof value === 'number' &&
+  Number.isInteger(value * 2) &&
+  value >= 0.5 &&
+  value <= 5;
+
+/** "4.5", or "5" for a whole number of stars. */
+export const ratingText = (rating: number): string =>
+  Number.isInteger(rating) ? String(rating) : rating.toFixed(1);
+
+const parsePlayed = (value: unknown): PlayedGame | null => {
+  if (!isRecord(value) || !isRating(value.rating)) return null;
+  const id = cleanText(value.id, 40);
+  const name = cleanText(value.name, LIMITS.name);
+  if (!id || !name) return null;
+  return { id, name, cover: cleanUrl(value.cover), rating: value.rating };
+};
+
 const parseSocial = (value: unknown): Social | null => {
   if (!isRecord(value)) return null;
   const id = cleanText(value.id, 40);
@@ -776,6 +810,7 @@ export const parseProfile = (value: unknown): Profile => {
     photos: parsePhotos(source.photos),
     gallery: source.gallery === true,
     items: parseList(source.items, parseItem, LIMITS.items),
+    played: parseList(source.played, parsePlayed, LIMITS.played),
     socials: parseList(source.socials, parseSocial, LIMITS.socials),
     communities: parseList(
       source.communities,
@@ -1020,6 +1055,29 @@ export const itemProblems = (
   return problems;
 };
 
+/** A played game's fields, as the card owner sees them. */
+export const PLAYED_LABELS = {
+  name: 'Name',
+  rating: 'Rating',
+} as const;
+
+/** A played game as typed: its rating is 0 until a star is tapped. */
+export type PlayedText = { name: string; rating: number };
+
+/** What's wrong with a typed played game. */
+export const playedProblems = (
+  input: PlayedText
+): Problems<keyof typeof PLAYED_LABELS> => {
+  const problems: Problems<keyof typeof PLAYED_LABELS> = {};
+  const name = tooLong(input.name, LIMITS.name);
+  if (!squash(input.name)) problems.name = 'Can’t be empty.';
+  else if (name) problems.name = name;
+  if (!isRating(input.rating)) {
+    problems.rating = 'Tap the stars to rate it, from ½ to 5.';
+  }
+  return problems;
+};
+
 // ---------------------------------------------------------------- defaults
 
 /** A new card's post title: one line, trimmed. Empty when nothing usable. */
@@ -1037,7 +1095,7 @@ export const defaultSong = (): Song | null => {
 /**
  * What a brand-new card shows: the owner's Reddit avatar, the default song,
  * and a placeholder in every other part until it's filled in. There are no
- * apps, games or tools, so it has no back yet.
+ * projects or played games, so it has no second face yet.
  */
 export const sampleProfile = (username: string, avatar: string): Profile =>
   parseProfile({

@@ -482,12 +482,6 @@
   color: #ffffff;
 }
 
-.nt-list {
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 .nt-socials {
   margin-top: 8px;
   display: flex;
@@ -510,8 +504,7 @@
   border: 0;
   background: #1f2027;
 }
-.nt-social:hover,
-.nt-row:hover {
+.nt-social:hover {
   background: #272934;
 }
 .nt-more {
@@ -521,54 +514,6 @@
     600 12px Inter,
     system-ui,
     sans-serif;
-}
-.nt-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  height: 48px;
-  flex: none;
-  padding: 0 8px 0 10px;
-  border: 0;
-  border-radius: 10px;
-  background: #1f2027;
-  text-align: left;
-}
-.nt-row-icon {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #17181d;
-}
-.nt-row-text {
-  flex: 1;
-  min-width: 0;
-}
-.nt-row-name {
-  display: block;
-  font-size: 14px;
-  line-height: 18px;
-  font-weight: 600;
-}
-.nt-row-sub {
-  display: block;
-  font-size: 12px;
-  line-height: 16px;
-  color: #a3a6b1;
-}
-.nt-cta {
-  flex: none;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  color: #17181d;
 }
 
 /* Communities I moderate: round tiles, three at a time. */
@@ -693,9 +638,6 @@
   display: flex;
   flex-direction: column;
   padding: 4px 14px 0;
-}
-.nt-back-body > .nt-list {
-  flex: 1;
 }
 
 .nt-foot {
@@ -958,4 +900,45 @@
 }
 .nt-gallery .gallery-dots > i.is-on {
   background: linear-gradient(90deg, #8b7bff, #ff6fa3);
+}
+
+/* Games played: tiles like the list's rows, with gold stars. */
+.nt .nt-tiles {
+  --star-on: #ffc857;
+  --star-off: rgba(255, 255, 255, 0.16);
+}
+.nt .nt-tiles .tile {
+  background: #1f2027;
+}
+.nt .nt-tiles .tile-cover {
+  background: #2a2b33;
+}
+.nt .nt-tiles .tile-none {
+  color: #b9a8ff;
+}
+.nt .nt-tiles .tile-name {
+  color: #ffffff;
+  font-size: 13px;
+}
+.nt .nt-tiles .tile-score {
+  color: #c9c3ff;
+}
+/* A project with no preview: its type's icon on a soft wash of its colour. */
+.nt .nt-tiles .tile-kind.tint-app {
+  background: rgba(139, 123, 255, 0.16);
+  color: #8b7bff;
+}
+.nt .nt-tiles .tile-kind.tint-game {
+  background: rgba(255, 111, 163, 0.16);
+  color: #ff6fa3;
+}
+.nt .nt-tiles .tile-kind.tint-tool {
+  background: rgba(126, 231, 135, 0.14);
+  color: #7ee787;
+}
+.nt .nt-tiles .tile-cta {
+  color: #b9a8ff;
+}
+.nt .nt-tiles button.tile:hover {
+  background: #272934;
 }

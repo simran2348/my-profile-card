@@ -63,6 +63,9 @@
 .tone-stuff {
   --tone: var(--sky);
 }
+.tone-played {
+  --tone: var(--red);
+}
 .tone-links {
   --tone: var(--tang);
 }
@@ -2418,4 +2421,68 @@ textarea.ed-input {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------------------------------------------------------------- played */
+
+.ed-played-stars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  --star-on: var(--sun);
+  --star-off: rgba(255, 255, 255, 0.18);
+}
+.ed-rate {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 8px;
+  --star-on: var(--sun);
+  --star-off: rgba(255, 255, 255, 0.14);
+}
+.ed-rate-stars {
+  display: flex;
+  gap: 4px;
+}
+.ed-rate-stars .star {
+  width: 38px;
+  height: 38px;
+  transition: transform 0.15s ease;
+}
+.ed-rate-stars .star:has(.ed-rate-half:active) {
+  transform: scale(0.88);
+}
+.ed-rate-stars .star-on {
+  filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.45));
+}
+.ed-rate-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px 0 0 6px;
+  background: none;
+  cursor: pointer;
+}
+.ed-rate-half.is-right {
+  left: 50%;
+  border-radius: 0 6px 6px 0;
+}
+.ed-rate-half:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 1px;
+}
+.ed-rate-score {
+  font-weight: 900;
+  font-size: 18px;
+  color: var(--sun);
+}
+.ed-rate-score.is-empty {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
 }

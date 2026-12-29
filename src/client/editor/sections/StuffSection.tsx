@@ -103,30 +103,24 @@ export const StuffSection = ({
     setEditing(id);
   };
 
-  /** Swaps an item with the one before or after it of the same kind. */
+  /** Swaps a project with the one before or after it. */
   const move = (id: string, by: -1 | 1) =>
     setItems((items) => {
       const at = items.findIndex((item) => item.id === id);
       const item = items[at];
-      if (!item) return items;
-      const same = items
-        .map((entry, index) => ({ entry, index }))
-        .filter(({ entry }) => entry.kind === item.kind);
-      const place = same.findIndex(({ index }) => index === at);
-      const other = same[place + by];
-      const swapWith = other?.entry;
-      if (!other || !swapWith) return items;
+      const other = items[at + by];
+      if (!item || !other) return items;
       const next = [...items];
-      next[at] = swapWith;
-      next[other.index] = item;
+      next[at] = other;
+      next[at + by] = item;
       return next;
     });
 
   return (
-    <section className="ed-section" aria-label="Apps, games and tools">
+    <section className="ed-section" aria-label="Projects">
       <SectionHead
-        title="Show off your stuff"
-        aside="They get their own side of your card. Tap one to edit it."
+        title="Projects"
+        aside="Apps, games and tools you made, in one list on the second side of your card. Tap one to edit it."
       />
       {draft.items.length === 0 && (
         <div className="ed-empty">
@@ -134,87 +128,70 @@ export const StuffSection = ({
             ↓
           </span>
           <p>
-            Nothing here yet, so your card has no back side. Add your first app,
-            game or tool!
+            Nothing here yet. Add an app, game or tool you’ve made to show it
+            under Projects.
           </p>
         </div>
       )}
-      {ITEM_KINDS.map((kind) => {
-        const list = draft.items.filter((item) => item.kind === kind);
-        if (list.length === 0) return null;
-        return (
-          <div key={kind} className="ed-group">
-            <h3 className="ed-group-head">
-              <span className={`ed-kind is-${kind}`} aria-hidden>
-                <Icon d={PATHS[kind]} size={14} width={2.4} />
-              </span>
-              {KINDS[kind].many}
-              <span className="ed-group-count">{list.length}</span>
-            </h3>
-            <ul className="ed-items">
-              {list.map((item, index) => (
-                <li
-                  key={item.id}
-                  className={`ed-item${badItems.has(item.id) ? ' is-bad' : ''}`}
-                >
-                  <button
-                    type="button"
-                    className="ed-item-main"
-                    onClick={() => setEditing(item.id)}
-                  >
-                    {item.preview ? (
-                      <img
-                        className="ed-item-thumb"
-                        src={item.preview}
-                        alt=""
-                      />
-                    ) : (
-                      <span className={`ed-item-thumb ed-kind is-${kind}`}>
-                        <Icon d={PATHS[kind]} size={18} width={2.2} />
-                      </span>
-                    )}
-                    <span className="ed-item-text">
-                      <span className="ed-item-name">
-                        {item.name.trim() ||
-                          `Untitled ${KINDS[kind].one.toLowerCase()}`}
-                      </span>
-                      <span className="ed-item-sub">
-                        {badItems.has(item.id)
-                          ? 'Needs a fix: tap to see'
-                          : cleanText(item.desc, 80) || 'No summary yet'}
-                      </span>
-                    </span>
-                    <Icon
-                      d={PATHS.edit}
-                      size={15}
-                      width={2.2}
-                      className="ed-item-edit"
-                    />
-                  </button>
-                  <span className="ed-item-moves">
-                    <button
-                      type="button"
-                      aria-label={`Move ${item.name || 'item'} up`}
-                      disabled={index === 0}
-                      onClick={() => move(item.id, -1)}
-                    >
-                      <Icon d={GLYPHS.up} size={14} width={2.8} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Move ${item.name || 'item'} down`}
-                      disabled={index === list.length - 1}
-                      onClick={() => move(item.id, 1)}
-                    >
-                      <Icon d={GLYPHS.down} size={14} width={2.8} />
-                    </button>
+      {draft.items.length > 0 && (
+        <ul className="ed-items">
+          {draft.items.map((item, index) => (
+            <li
+              key={item.id}
+              className={`ed-item${badItems.has(item.id) ? ' is-bad' : ''}`}
+            >
+              <button
+                type="button"
+                className="ed-item-main"
+                onClick={() => setEditing(item.id)}
+              >
+                {item.preview ? (
+                  <img className="ed-item-thumb" src={item.preview} alt="" />
+                ) : (
+                  <span className={`ed-item-thumb ed-kind is-${item.kind}`}>
+                    <Icon d={PATHS[item.kind]} size={18} width={2.2} />
                   </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+                )}
+                <span className="ed-item-text">
+                  <span className="ed-item-name">
+                    {item.name.trim() ||
+                      `Untitled ${KINDS[item.kind].one.toLowerCase()}`}
+                  </span>
+                  <span className="ed-item-sub">
+                    {badItems.has(item.id)
+                      ? 'Needs a fix: tap to see'
+                      : `${KINDS[item.kind].one} · ${cleanText(item.desc, 80) || 'No summary yet'}`}
+                  </span>
+                </span>
+                <Icon
+                  d={PATHS.edit}
+                  size={15}
+                  width={2.2}
+                  className="ed-item-edit"
+                />
+              </button>
+              <span className="ed-item-moves">
+                <button
+                  type="button"
+                  aria-label={`Move ${item.name || 'project'} up`}
+                  disabled={index === 0}
+                  onClick={() => move(item.id, -1)}
+                >
+                  <Icon d={GLYPHS.up} size={14} width={2.8} />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Move ${item.name || 'project'} down`}
+                  disabled={index === draft.items.length - 1}
+                  onClick={() => move(item.id, 1)}
+                >
+                  <Icon d={GLYPHS.down} size={14} width={2.8} />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {full ? (
         <p className="ed-hint">
           That’s {LIMITS.items}, the most a card can hold. Remove one to add
@@ -222,7 +199,7 @@ export const StuffSection = ({
         </p>
       ) : adding ? (
         <div className="ed-add-pick">
-          <p className="ed-label">What are you adding?</p>
+          <p className="ed-label">What did you make?</p>
           <div className="ed-add-kinds">
             {ITEM_KINDS.map((kind) => (
               <button
@@ -254,7 +231,7 @@ export const StuffSection = ({
           onClick={() => setAdding(true)}
         >
           <Icon d={GLYPHS.plus} size={18} width={3} />
-          Add an app, game or tool
+          Add a project
         </button>
       )}
     </section>
@@ -267,7 +244,7 @@ type EditorProps = {
   close: () => void;
 };
 
-/** Edits one app, game or tool. Changes show in the preview as they're typed. */
+/** Edits one project. Changes show in the preview as they're typed. */
 const ItemEditor = ({ item, setItems, close }: EditorProps) => {
   const [tried, setTried] = useState(false);
   // Problems show once Done is pressed, or once Save was.
@@ -278,17 +255,11 @@ const ItemEditor = ({ item, setItems, close }: EditorProps) => {
   const kind = KINDS[item.kind];
 
   const update = (change: Partial<DraftItem>) =>
-    setItems((items) => {
-      const next = items.map((entry) =>
+    setItems((items) =>
+      items.map((entry) =>
         entry.id === item.id ? { ...entry, ...change } : entry
-      );
-      if (!change.kind || change.kind === item.kind) return next;
-      // A new kind puts it at the end of that kind's list.
-      const moved = next.find((entry) => entry.id === item.id);
-      return moved
-        ? [...next.filter((entry) => entry.id !== item.id), moved]
-        : next;
-    });
+      )
+    );
 
   const done = () => {
     if (Object.values(problems).some(Boolean)) {
@@ -343,7 +314,7 @@ const ItemEditor = ({ item, setItems, close }: EditorProps) => {
         <div className="ed-item-top">
           <button type="button" className="ed-btn is-ghost" onClick={close}>
             <Icon d={GLYPHS.back} size={15} width={2.8} />
-            All items
+            All projects
           </button>
           <span className={`ed-kind-badge is-${item.kind}`}>
             <Icon d={PATHS[item.kind]} size={13} width={2.4} />

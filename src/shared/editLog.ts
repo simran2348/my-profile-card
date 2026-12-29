@@ -1,12 +1,13 @@
 import {
-  ITEM_KINDS,
   SOCIAL_LABELS,
   isRedditAvatar,
+  ratingText,
   usesRedditAvatar,
   type Community,
   type DmMode,
   type Item,
   type ItemKind,
+  type PlayedGame,
   type Profile,
   type Social,
 } from './profile.ts';
@@ -281,18 +282,18 @@ const itemDetails = (
   return lines;
 };
 
-const KIND_TITLES: Record<ItemKind, string> = {
-  app: 'Apps',
-  game: 'Games',
-  tool: 'Tools',
-};
 const KIND_WORDS: Record<ItemKind, string> = {
-  app: 'an app',
-  game: 'a game',
-  tool: 'a tool',
+  app: 'app',
+  game: 'game',
+  tool: 'tool',
 };
 
-const items = (before: Profile, after: Profile, kind: ItemKind): LogLine[] => {
+/** "New name (was Old name)", or just the name when it is the same. */
+const renamed = (was: string, now: string) =>
+  was === now ? now : `${now} (was ${was})`;
+
+/** The Projects list: apps, games and tools, each with its type. */
+const items = (before: Profile, after: Profile): LogLine[] => {
   const { added, kept, removed } = pairUp(before.items, after.items);
   const filled = (item: Item) =>
     new Set(
@@ -301,13 +302,13 @@ const items = (before: Profile, after: Profile, kind: ItemKind): LogLine[] => {
       )
     );
   const lines: LogLine[] = [];
-  for (const item of added.filter((entry) => entry.kind === kind)) {
+  for (const item of added) {
     lines.push(
-      line('Added', { text: item.name }),
+      line(`Added ${KIND_WORDS[item.kind]}`, { text: item.name }),
       ...itemDetails(item, filled(item))
     );
   }
-  for (const { was, now } of kept.filter(({ now }) => now.kind === kind)) {
+  for (const { was, now } of kept) {
     const changed = new Set(
       (['url', 'desc', 'tags', 'preview'] as const).filter((field) =>
         field === 'tags'
@@ -315,25 +316,71 @@ const items = (before: Profile, after: Profile, kind: ItemKind): LogLine[] => {
           : was[field] !== now[field]
       )
     );
-    if (was.kind !== now.kind) {
-      lines.push(
-        line('Moved here', {
-          text: `${now.name} (was ${KIND_WORDS[was.kind]})`,
-        }),
-        ...itemDetails(now, filled(now))
-      );
-    } else if (was.name !== now.name || changed.size > 0) {
-      lines.push(
-        line('Changed', {
-          text:
-            was.name === now.name ? now.name : `${now.name} (was ${was.name})`,
-        }),
-        ...itemDetails(now, changed)
-      );
+    if (was.name === now.name && was.kind === now.kind && changed.size === 0) {
+      continue;
     }
+    lines.push(
+      line('Changed', { text: renamed(was.name, now.name) }),
+      ...(was.kind === now.kind
+        ? []
+        : [
+            line('Type', {
+              text: `${KIND_WORDS[now.kind]} (was ${KIND_WORDS[was.kind]})`,
+              sub: true,
+            }),
+          ]),
+      ...itemDetails(now, changed)
+    );
   }
-  for (const item of removed.filter((entry) => entry.kind === kind)) {
-    lines.push(line('Removed', { text: item.name }));
+  for (const item of removed) {
+    lines.push(line(`Removed ${KIND_WORDS[item.kind]}`, { text: item.name }));
+  }
+  return lines;
+};
+
+const stars = (rating: number) => `${ratingText(rating)} / 5 stars`;
+
+const coverLine = (game: PlayedGame) =>
+  line(
+    'Cover',
+    game.cover
+      ? {
+          text: pictureWord(game.cover),
+          picture: picture(game.cover),
+          sub: true,
+        }
+      : { text: REMOVED, sub: true }
+  );
+
+/** Games played: added, renamed, rated again, a new cover, or removed. */
+const played = (before: Profile, after: Profile): LogLine[] => {
+  const { added, kept, removed } = pairUp(before.played, after.played);
+  const lines: LogLine[] = [];
+  for (const game of added) {
+    lines.push(
+      line('Added', { text: `${game.name}, ${stars(game.rating)}` }),
+      ...(game.cover ? [coverLine(game)] : [])
+    );
+  }
+  for (const { was, now } of kept) {
+    const rated = was.rating !== now.rating;
+    const covered = was.cover !== now.cover;
+    if (was.name === now.name && !rated && !covered) continue;
+    lines.push(
+      line('Changed', { text: renamed(was.name, now.name) }),
+      ...(rated
+        ? [
+            line('Rating', {
+              text: `${stars(now.rating)} (was ${ratingText(was.rating)})`,
+              sub: true,
+            }),
+          ]
+        : []),
+      ...(covered ? [coverLine(now)] : [])
+    );
+  }
+  for (const game of removed) {
+    lines.push(line('Removed', { text: game.name }));
   }
   return lines;
 };
@@ -353,10 +400,8 @@ export const describeChanges = (
     { title: 'DMs', lines: dms(before, after) },
     { title: 'Links', lines: links(before, after) },
     { title: 'Communities I moderate', lines: communities(before, after) },
-    ...ITEM_KINDS.map((kind) => ({
-      title: KIND_TITLES[kind],
-      lines: items(before, after, kind),
-    })),
+    { title: 'Projects', lines: items(before, after) },
+    { title: 'Games played', lines: played(before, after) },
   ].filter((section) => section.lines.length > 0);
 
 /** Roughly how much of a comment a line takes, in characters. */

@@ -9,6 +9,7 @@ import {
   resetDraft,
   toDraft,
   type DraftItem,
+  type DraftPlayed,
   type ProfileDraft,
 } from './draft.ts';
 import { SONGS } from './library.ts';
@@ -464,6 +465,7 @@ void test('Reset puts every part back to its placeholder but keeps the look', ()
     details: { ...toDraft(profile).details, status: 'Hello', age: '30' },
     hobbies: ['Chess'],
     items: [item()],
+    played: [{ id: 'g1', name: 'Hades', cover: '', rating: 5 }],
     socials: links({ github: 'octo' }),
     communities: ['devvit'],
     showCommunities: false,
@@ -473,6 +475,7 @@ void test('Reset puts every part back to its placeholder but keeps the look', ()
   });
   const reset = resetDraft(draft);
   assert.deepEqual([reset.photos, reset.gallery], [[], false]);
+  assert.deepEqual(reset.played, []);
   assert.equal(reset.showCommunities, true);
   assert.equal(reset.theme, 'holo');
   assert.equal(reset.effects, false);
@@ -632,4 +635,99 @@ void test('the communities can be hidden, and an older editor still saves', () =
   assert.equal(parseDraft({ ...good, gallery: 'yes' }), null);
   assert.equal(parseDraft({ ...good, photos: [3] }), null);
   assert.equal(parseDraft({ ...good, showCommunities: 1 }), null);
+});
+
+const played = (overrides: Partial<DraftPlayed> = {}): DraftPlayed => ({
+  id: 'new-game-1',
+  name: 'Grand Theft Auto V',
+  cover: '',
+  rating: 4.5,
+  ...overrides,
+});
+
+void test('played games are saved with ids and ratings, and must be rated', () => {
+  const profile = blank();
+  const saved = applyDraft(
+    profile,
+    edit(profile, {
+      played: [
+        played(),
+        played({
+          id: 'new-game-2',
+          name: ' Celeste ',
+          cover: 'https://i.redd.it/c.gif',
+          rating: 5,
+        }),
+      ],
+    }),
+    counter()
+  );
+  assert.deepEqual(saved.played, [
+    { id: 'id-1', name: 'Grand Theft Auto V', cover: '', rating: 4.5 },
+    {
+      id: 'id-2',
+      name: 'Celeste',
+      cover: 'https://i.redd.it/c.gif',
+      rating: 5,
+    },
+  ]);
+  // Kept games keep their ids; the list sent sets the order.
+  const again = applyDraft(
+    saved,
+    edit(saved, { played: [...toDraft(saved).played].reverse() }),
+    counter()
+  );
+  assert.deepEqual(
+    again.played.map((game) => game.id),
+    ['id-2', 'id-1']
+  );
+
+  const unrated = draftProblems(
+    edit(profile, { played: [played({ name: '', rating: 0 })] }),
+    profile
+  );
+  assert.deepEqual(
+    unrated.map((problem) => [problem.area, problem.itemId, problem.label]),
+    [
+      ['played', 'new-game-1', 'New game · Name'],
+      ['played', 'new-game-1', 'New game · Rating'],
+    ]
+  );
+  assert.throws(
+    () =>
+      applyDraft(
+        profile,
+        edit(profile, { played: [played({ rating: 3.3 })] }),
+        counter()
+      ),
+    EditError
+  );
+  const tooMany = draftProblems(
+    edit(profile, {
+      played: Array.from({ length: LIMITS.played + 1 }, (_, n) =>
+        played({ id: `g${n}` })
+      ),
+    }),
+    profile
+  );
+  assert.equal(tooMany[0]?.label, 'Games played');
+
+  // The preview shows a game being added before it's named or rated.
+  const shown = previewProfile(
+    profile,
+    edit(profile, { played: [played({ name: '', rating: 0 })] }),
+    { redditAvatar: '', icons: new Map() }
+  );
+  assert.deepEqual(shown.played, [
+    { id: 'new-game-1', name: 'New game', cover: '', rating: 0 },
+  ]);
+
+  // An editor from before played games sends none; a broken list is refused.
+  const older = JSON.parse(JSON.stringify(toDraft(profile)));
+  delete older.played;
+  assert.deepEqual(parseDraft(older)?.played, []);
+  assert.equal(
+    parseDraft({ ...older, played: [{ id: 'g', name: 'x' }] }),
+    null
+  );
 });

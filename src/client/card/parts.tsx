@@ -7,7 +7,7 @@ import {
   type Trophy,
 } from '../../shared/profile';
 import { Icon, Shape } from './icons';
-import { FACT_ICON, PATHS, REDDIT_MARK, SHAPES } from './paths';
+import { ENTRY_ICON, FACT_ICON, PATHS, REDDIT_MARK, SHAPES } from './paths';
 import type {
   CardState,
   Entry,
@@ -252,9 +252,8 @@ export const RedditMark = ({
 
 /** The icon on the apps face's button: its first kind's. */
 const STUFF_ICON: Record<Tab, string> = {
-  apps: PATHS.app,
-  games: PATHS.game,
-  tools: PATHS.tool,
+  projects: PATHS.app,
+  played: PATHS.game,
 };
 
 /**
@@ -296,7 +295,7 @@ export const FaceButtons = ({
               d={
                 target === 'profile'
                   ? PATHS.user
-                  : STUFF_ICON[card.tabs[0]?.id ?? 'apps']
+                  : STUFF_ICON[card.tabs[0]?.id ?? 'projects']
               }
               size={13}
               width={2.2}
@@ -454,6 +453,123 @@ export const Gallery = ({
  * round icon over its name. A tap visits the community; a new card's sample
  * tile does nothing.
  */
+/**
+ * Five stars filled to `rating`, in half stars. Only a picture: the rating
+ * is read out by whatever holds it.
+ */
+export const Stars = ({
+  rating,
+  className = '',
+}: {
+  rating: number;
+  className?: string;
+}) => (
+  <span className={`stars ${className}`} aria-hidden>
+    {[1, 2, 3, 4, 5].map((place) => (
+      <span
+        key={place}
+        className={`star ${rating >= place ? 'is-full' : rating >= place - 0.5 ? 'is-half' : 'is-none'}`}
+      >
+        <svg className="star-off" viewBox="0 0 24 24">
+          <path d={PATHS.star} />
+        </svg>
+        <svg className="star-on" viewBox="0 0 24 24">
+          <path d={PATHS.star} />
+        </svg>
+      </span>
+    ))}
+  </span>
+);
+
+/**
+ * The second face's open tab as tiles, two by two: a project's preview (or
+ * its type's icon) with its name, type and button, which opens its
+ * details; or a played game's cover (or a game icon) with its name and
+ * stars. The grid keeps room for four, so one tile doesn't fill the face.
+ * Each tile has its kind's `k-` class and its icon box the `tint-` one, for
+ * the theme's colours; `tint` colours a project's icon box and button
+ * instead.
+ */
+export const Tiles = ({
+  card,
+  className,
+  tint,
+}: {
+  card: CardState;
+  className: string;
+  tint?: (entry: Entry) => string;
+}) =>
+  card.tab === 'played' ? (
+    <ul className={`tiles is-played ${className}`} aria-label="Games played">
+      {card.played.items.map((game) => (
+        <li key={game.id}>
+          <div className="tile">
+            <TileCover src={game.cover}>
+              <span className="tile-none" aria-hidden>
+                <Icon d={PATHS.game} size={30} width={1.8} />
+              </span>
+            </TileCover>
+            <span className="tile-name ellipsis">{game.name}</span>
+            <span
+              className="tile-rating"
+              role="img"
+              aria-label={game.ratingLabel}
+            >
+              <Stars rating={game.rating} />
+              <span className="tile-score">{game.score}</span>
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <ul className={`tiles is-projects ${className}`} aria-label="Projects">
+      {card.rows.items.map((entry) => (
+        <li key={entry.id}>
+          <button
+            type="button"
+            className={`tile k-${entry.kind}`}
+            onClick={() => card.openEntry(entry)}
+          >
+            <TileCover src={entry.preview}>
+              <span
+                className={`tile-none tile-kind tint-${entry.kind}`}
+                style={tint ? { background: tint(entry) } : undefined}
+                aria-hidden
+              >
+                <Icon d={ENTRY_ICON[entry.kind]} size={30} width={1.8} />
+              </span>
+            </TileCover>
+            <span className="tile-name ellipsis">{entry.name}</span>
+            <span className="tile-meta">
+              <span className="tile-type ellipsis">{entry.kindLabel}</span>
+              <span
+                className={`tile-cta${entry.url ? '' : ' is-soon'}`}
+                style={tint ? { color: tint(entry) } : undefined}
+              >
+                {entry.cta}
+              </span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
+/** A tile's picture, whole over a blurred copy of itself, or `children`. */
+const TileCover = ({ src, children }: { src: string; children: ReactNode }) => (
+  <span className="tile-cover">
+    {src ? (
+      <>
+        <img className="tile-fill" src={src} alt="" aria-hidden />
+        <img className="tile-pic" src={src} alt="" />
+      </>
+    ) : (
+      children
+    )}
+  </span>
+);
+
 export const CommunityTiles = ({
   card,
   className,

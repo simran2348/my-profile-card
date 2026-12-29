@@ -9,7 +9,7 @@ import { shownProfile, type Profile } from '../../shared/profile';
 import { Icon } from '../card/icons';
 import type { Theme } from '../prepare';
 import { HEIGHT } from '../board';
-import { cardFaces, type FaceId } from '../card/useCard';
+import { cardFaces, type FaceId, type Tab } from '../card/useCard';
 import { Segmented } from './controls';
 import { GLYPHS } from './glyphs';
 
@@ -165,12 +165,14 @@ type PreviewProps = {
   onFace: (face: FaceId) => void;
   device: Device;
   onDevice: (device: Device) => void;
-  /** The app, game or tool being edited, shown open on the apps face. */
+  /** The project or played game being edited, shown on the second face. */
   focus: string | null;
   /** The DM popup shows open on the profile face, while its tab is open. */
   dm: boolean;
   /** The gallery photo to show, while the gallery tab is open. */
   photo: number | null;
+  /** The second face's tab to show, while Projects or Played is open. */
+  tab: Tab | null;
 };
 
 /**
@@ -190,6 +192,7 @@ export const Preview = ({
   focus,
   dm,
   photo,
+  tab,
 }: PreviewProps) => {
   const { ref, w, h } = useSize();
   const wide = useWide();
@@ -197,7 +200,8 @@ export const Preview = ({
   const shown = shownProfile(profile);
   const [phone] = useState(phoneRoom);
   const faces = cardFaces(profile);
-  // A face the card no longer has (its apps were all removed) shows the profile.
+  // A face the card no longer has (everything on it was removed) shows the
+  // profile.
   const shownFace = faces.some((entry) => entry.face === face)
     ? face
     : 'profile';
@@ -254,7 +258,7 @@ export const Preview = ({
           key="single"
           profile={shown}
           mobile={board.mobile}
-          control={{ face: shownFace, onFlip: noop, focus, dm, photo }}
+          control={{ face: shownFace, onFlip: noop, focus, dm, photo, tab }}
         />
       </Board>
     );

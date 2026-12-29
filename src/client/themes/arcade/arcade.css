@@ -386,51 +386,6 @@
   color: #12122a;
 }
 
-.ar-area {
-  margin-top: 8px;
-}
-.ar-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.ar-cart {
-  height: 116px;
-  padding: 0;
-  border: 3px solid #3a3a6e;
-  background: #1c1c3f;
-  display: flex;
-  flex-direction: column;
-  text-align: center;
-  text-transform: uppercase;
-}
-.ar-cart:hover {
-  border-color: #ffd23f;
-}
-.ar-cart-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 56px;
-  width: 100%;
-  flex: none;
-}
-.ar-cart-title {
-  padding: 6px 4px 0;
-  font:
-    16px/16px VT323,
-    monospace;
-  color: #ffffff;
-}
-.ar-cart-cta {
-  display: block;
-  width: 100%;
-  margin-top: auto;
-  padding-bottom: 5px;
-  font:
-    7px/10px 'Press Start 2P',
-    monospace;
-}
 .ar-socials {
   margin-top: 10px;
   display: flex;
@@ -878,4 +833,65 @@
 }
 .ar-gallery .gallery-dots > i.is-on {
   background: #ff3d81;
+}
+
+/* Games played: square cartridges in the screen, pixel names, yellow stars. */
+.ar-area {
+  margin-top: 8px;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ar .ar-tiles {
+  margin: 0;
+  --star-on: #ffd23f;
+  --star-off: #3a3a6e;
+}
+.ar .ar-tiles .tile {
+  padding: 4px 4px 5px;
+  border: 3px solid #3a3a6e;
+  border-radius: 0;
+  background: #1c1c3f;
+}
+.ar .ar-tiles .tile-cover {
+  border-radius: 0;
+  background: #12122a;
+}
+.ar .ar-tiles .tile-none {
+  color: #2de2e6;
+  opacity: 0.85;
+}
+.ar .ar-tiles .tile-name {
+  font:
+    16px/16px VT323,
+    monospace;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+.ar .ar-tiles .tile-score {
+  font:
+    16px/14px VT323,
+    monospace;
+  color: #ffd23f;
+}
+
+.ar .ar-tiles .tile-kind {
+  color: #12122a;
+}
+.ar .ar-tiles .tile-meta {
+  font:
+    15px/14px VT323,
+    monospace;
+  text-transform: uppercase;
+}
+.ar .ar-tiles .tile-type {
+  color: #e0e0ff;
+}
+.ar .ar-tiles .tile-cta::after {
+  content: ' ▶';
+}
+.ar .ar-tiles button.tile:hover {
+  border-color: #ffd23f;
+  transform: none;
 }

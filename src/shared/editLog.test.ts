@@ -8,7 +8,12 @@ import {
   type LogLine,
   type LogSection,
 } from './editLog.ts';
-import { sampleProfile, type Item, type Profile } from './profile.ts';
+import {
+  sampleProfile,
+  type Item,
+  type PlayedGame,
+  type Profile,
+} from './profile.ts';
 
 const fresh = (): Profile => sampleProfile('sam', '');
 
@@ -116,14 +121,14 @@ void test('the first save logs everything typed, section by section', () => {
     ],
     Links: ['Added GitHub: sam <https://github.com/sam>'],
     'Communities I moderate': ['Added: r/gamedev · Weekly jams'],
-    Apps: [
-      'Added: Snake Party',
+    Projects: [
+      'Added app: Snake Party',
       '  Link <https://reddit.com/r/snake>',
       '  Summary “A snake game.”',
       '  Tags: arcade, multiplayer',
       '  Preview: new GIF [gif]',
+      'Added tool: Mod Helper',
     ],
-    Tools: ['Added: Mod Helper'],
   });
 });
 
@@ -172,20 +177,72 @@ void test('later saves log only what changed, and what was removed', () => {
     'About you': ['Status: removed', 'Hobbies: removed'],
     Pictures: ['Avatar: their Reddit avatar', 'Banner: removed'],
     Links: ['Removed X: sam_x'],
-    Apps: ['Changed: App i1', '  Tags: new', 'Removed: Gone'],
+    Projects: ['Changed: App i1', '  Tags: new', 'Removed app: Gone'],
   });
 });
 
-void test('a renamed app or one moved to games says so', () => {
+void test('a renamed project, or one that is now a game, says so', () => {
   const before: Profile = { ...fresh(), items: [item('i1'), item('i2')] };
   const after: Profile = {
     ...before,
     items: [item('i1', { name: 'Better name' }), item('i2', { kind: 'game' })],
   };
   assert.deepEqual(read(describeChanges(before, after)), {
-    Apps: ['Changed: Better name (was App i1)'],
-    Games: ['Moved here: App i2 (was an app)'],
+    Projects: [
+      'Changed: Better name (was App i1)',
+      'Changed: App i2',
+      '  Type: game (was app)',
+    ],
   });
+});
+
+const game = (id: string, change: Partial<PlayedGame> = {}): PlayedGame => ({
+  id,
+  name: `Game ${id}`,
+  cover: '',
+  rating: 4,
+  ...change,
+});
+
+void test('played games log their rating and cover, and what changed', () => {
+  const before: Profile = {
+    ...fresh(),
+    played: [
+      game('g1'),
+      game('g2', { name: 'Gone' }),
+      game('g3', { cover: 'https://i.redd.it/c.png' }),
+    ],
+  };
+  const after: Profile = {
+    ...before,
+    played: [
+      game('g1', { name: 'GTA V', rating: 4.5 }),
+      game('g3'),
+      game('g4', {
+        name: 'Celeste',
+        rating: 5,
+        cover: 'https://i.redd.it/c.gif',
+      }),
+      game('g5', { name: 'Hades', rating: 0.5 }),
+    ],
+  };
+  assert.deepEqual(read(describeChanges(before, after)), {
+    'Games played': [
+      'Added: Celeste, 5 / 5 stars',
+      '  Cover: new GIF [gif]',
+      'Added: Hades, 0.5 / 5 stars',
+      'Changed: GTA V (was Game g1)',
+      '  Rating: 4.5 / 5 stars (was 4)',
+      'Changed: Game g3',
+      '  Cover: removed',
+      'Removed: Gone',
+    ],
+  });
+  // Moving games around changes nothing anyone reads.
+  assert.deepEqual(
+    describeChanges(after, { ...after, played: [...after.played].reverse() }),
+    []
+  );
 });
 
 void test('GIFs are told apart from still pictures by their ending', () => {
@@ -226,8 +283,8 @@ void test('a big save is split into parts that fit in comments', () => {
     // Each part starts at an app's name, never in the middle of its details.
     assert.equal(lines[0]?.sub, false);
   }
-  assert.equal(parts[0]?.[0]?.title, 'Apps');
-  assert.equal(parts[1]?.[0]?.title, 'Apps (continued)');
+  assert.equal(parts[0]?.[0]?.title, 'Projects');
+  assert.equal(parts[1]?.[0]?.title, 'Projects (continued)');
   // Nothing is lost on the way.
   assert.equal(parts.flat().flatMap((section) => section.lines).length, 30 * 5);
   // A small save stays in one comment.

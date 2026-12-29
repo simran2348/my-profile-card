@@ -428,12 +428,7 @@
   border-bottom-color: #f4a259;
   color: #f7ebdd;
 }
-.vi-list {
-  margin-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+
 .vi-socials {
   margin-top: 10px;
   display: flex;
@@ -464,59 +459,10 @@
     system-ui,
     sans-serif;
 }
-.vi-social:hover,
-.vi-row:hover {
+.vi-social:hover {
   background: #33251c;
 }
-.vi-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  height: 48px;
-  flex: none;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 10px;
-  background: #2a1f18;
-  color: #f7ebdd;
-  text-align: left;
-}
-.vi-track {
-  width: 26px;
-  flex: none;
-  font:
-    italic 600 15px/18px Fraunces,
-    Georgia,
-    serif;
-  color: var(--t);
-}
-.vi-row-text {
-  flex: 1;
-  min-width: 0;
-}
-.vi-row-name {
-  display: block;
-  font-size: 14px;
-  line-height: 18px;
-  font-weight: 600;
-}
-.vi-row-sub {
-  display: block;
-  font-size: 12px;
-  line-height: 16px;
-  color: #c4ad97;
-}
-.vi-row-cta {
-  flex: none;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--t);
-  color: var(--t);
-}
+
 .vi-foot {
   margin-top: auto;
   height: 44px;
@@ -883,4 +829,39 @@
 .vi-gallery .gallery-dots > i.is-on {
   background: radial-gradient(circle, #1a1410 0 1.5px, #f4a259 2px);
   box-shadow: 0 0 0 1.5px #f4a259;
+}
+
+/* Games played: dark sleeves with amber stars. */
+.vi .vi-tiles {
+  flex: 1 1 0;
+  margin-top: 10px;
+  --star-on: #f2c46d;
+  --star-off: rgba(242, 196, 109, 0.18);
+}
+.vi .vi-tiles .tile {
+  background: #2a1f18;
+}
+.vi .vi-tiles .tile-cover {
+  border-radius: 6px;
+  background: #1d1510;
+  box-shadow: inset 0 0 0 1px rgba(196, 173, 151, 0.18);
+}
+.vi .vi-tiles .tile-none {
+  color: #c4ad97;
+}
+.vi .vi-tiles .tile-name {
+  color: #f7ebdd;
+  font-size: 13px;
+}
+.vi .vi-tiles .tile-score {
+  color: #f2c46d;
+}
+.vi .vi-tiles .tile-kind {
+  color: var(--t);
+}
+.vi .vi-tiles .tile-meta {
+  color: #c4ad97;
+}
+.vi .vi-tiles .tile-cta {
+  color: var(--t);
 }

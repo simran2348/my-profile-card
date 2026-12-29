@@ -7,15 +7,16 @@ import {
   Avatar,
   BannerMedia,
   CommunityTiles,
-  Facts,
   DmButton,
   DmPopup,
   FaceButtons,
+  Facts,
   FlipCard,
   Gallery,
   Hobbies,
   MiniPager,
   MuteButton,
+  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
@@ -199,44 +200,28 @@ const List = ({ card }: { card: CardState }) => (
       ))}
     </div>
     <div className="ar-area">
-      <div className="ar-grid">
-        {card.rows.items.map((entry) => (
-          <button
-            key={entry.id}
-            className="ar-cart"
-            onClick={() => card.openEntry(entry)}
-          >
-            <span className="ar-cart-label" style={{ background: tint(entry) }}>
-              <Pix d={PIX[entry.kind]} size={26} color="#12122a" />
-            </span>
-            <span className="ar-cart-title clamp-2">{entry.name}</span>
-            <span className="ar-cart-cta" style={{ color: tint(entry) }}>
-              {entry.cta} ▶
-            </span>
-          </button>
-        ))}
-      </div>
+      <Tiles card={card} className="ar-tiles" tint={tint} />
     </div>
     <div className="ar-foot">
-      <span className="ar-count">{card.rows.countLabel}</span>
-      {card.rows.hasPager && (
+      <span className="ar-count">{card.pager.countLabel}</span>
+      {card.pager.hasPager && (
         <div className="ar-pager">
           <button
             className="ar-pg"
             aria-label="Previous page"
-            onClick={card.rows.prev}
-            disabled={card.rows.atStart}
+            onClick={card.pager.prev}
+            disabled={card.pager.atStart}
           >
             <Pix d={PIX_LEFT} size={12} color="#ffd23f" />
           </button>
           <span className="ar-pg-label">
-            {card.rows.pageLabel.replace(' / ', '/')}
+            {card.pager.pageLabel.replace(' / ', '/')}
           </span>
           <button
             className="ar-pg"
             aria-label="Next page"
-            onClick={card.rows.next}
-            disabled={card.rows.atEnd}
+            onClick={card.pager.next}
+            disabled={card.pager.atEnd}
           >
             <Pix d={PIX_RIGHT} size={12} color="#ffd23f" />
           </button>
@@ -453,7 +438,7 @@ const OnReddit = ({ profile, card }: { profile: Profile; card: CardState }) => (
 );
 
 export const Arcade = ({ profile, mobile, control }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 6, socialPageSize: 5, control });
+  const card = useCard(profile, { pageSize: 4, socialPageSize: 5, control });
   const keep = <T extends { m: boolean }>(list: readonly T[]) =>
     list.filter((entry) => !mobile || entry.m);
 

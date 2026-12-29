@@ -7,6 +7,7 @@ import {
   toDraft,
   type DraftArea,
   type DraftItem,
+  type DraftPlayed,
   type DraftProblem,
   type ProfileDraft,
 } from '../../shared/draft';
@@ -43,6 +44,7 @@ import { GallerySection } from './sections/GallerySection';
 import { LinksSection } from './sections/LinksSection';
 import { LookSection } from './sections/LookSection';
 import { PicturesSection } from './sections/PicturesSection';
+import { PlayedSection } from './sections/PlayedSection';
 import { SongSection } from './sections/SongSection';
 import { StuffSection } from './sections/StuffSection';
 import { ShowAllProblems } from './showAll';
@@ -55,6 +57,7 @@ type SectionId =
   | 'gallery'
   | 'song'
   | 'stuff'
+  | 'played'
   | 'links'
   | 'mods'
   | 'dms';
@@ -99,7 +102,8 @@ const SECTIONS: ReadonlyArray<{
   { id: 'pics', label: 'Pics', icon: GLYPHS.image, area: 'pictures' },
   { id: 'gallery', label: 'Gallery', icon: GLYPHS.photos, area: 'gallery' },
   { id: 'song', label: 'Song', icon: PATHS.note, area: 'song' },
-  { id: 'stuff', label: 'Stuff', icon: PATHS.game, area: 'items' },
+  { id: 'stuff', label: 'Projects', icon: PATHS.app, area: 'items' },
+  { id: 'played', label: 'Played', icon: PATHS.game, area: 'played' },
   { id: 'links', label: 'Links', icon: PATHS.link, area: 'socials' },
   { id: 'mods', label: 'Mod of', icon: GLYPHS.shield, area: 'communities' },
   { id: 'dms', label: 'DMs', icon: PATHS.chat, area: 'dms' },
@@ -108,6 +112,7 @@ const SECTIONS: ReadonlyArray<{
 /** The card face a tab's changes show on, where it isn't the profile. */
 const FACE_OF_SECTION: Partial<Record<SectionId, FaceId>> = {
   stuff: 'stuff',
+  played: 'stuff',
   mods: 'reddit',
 };
 
@@ -253,6 +258,8 @@ const Studio = ({
     }));
   const setItems = (update: (items: DraftItem[]) => DraftItem[]) =>
     setDraft((now) => ({ ...now, items: update(now.items) }));
+  const setPlayed = (update: (games: DraftPlayed[]) => DraftPlayed[]) =>
+    setDraft((now) => ({ ...now, played: update(now.played) }));
   const setCommunities = (update: (names: string[]) => string[]) =>
     setDraft((now) => ({
       ...now,
@@ -302,9 +309,9 @@ const Studio = ({
 
   const go = (id: SectionId) => {
     setSection(id);
-    // Turn the preview to the face the tab changes: apps, games and tools
-    // have their own face, communities are on the Reddit face, and the
-    // rest is on the profile face.
+    // Turn the preview to the face the tab changes: projects and played
+    // games share the second face, communities are on the Reddit face, and
+    // the rest is on the profile face.
     setFace(FACE_OF_SECTION[id] ?? 'profile');
     // Start the new section just under the tabs, or where it is if that's
     // already in view.
@@ -469,9 +476,18 @@ const Studio = ({
                 onFace={setFace}
                 device={device}
                 onDevice={setDevice}
-                focus={section === 'stuff' ? editing : null}
+                focus={
+                  section === 'stuff' || section === 'played' ? editing : null
+                }
                 dm={section === 'dms'}
                 photo={section === 'gallery' ? photo : null}
+                tab={
+                  section === 'played'
+                    ? 'played'
+                    : section === 'stuff'
+                      ? 'projects'
+                      : null
+                }
               />
             </RedditStatsContext.Provider>
           </aside>
@@ -576,6 +592,15 @@ const Studio = ({
                 badItems={badItems}
               />
             )}
+            {section === 'played' && (
+              <PlayedSection
+                draft={draft}
+                editing={editing}
+                setEditing={setEditing}
+                setPlayed={setPlayed}
+                badItems={badItems}
+              />
+            )}
             {section === 'links' && (
               <HeldByGallery
                 held={draft.gallery}
@@ -624,7 +649,7 @@ const Studio = ({
           <Confirm
             icon={GLYPHS.reset}
             title="Start over?"
-            text="Your details, pictures, apps, games, tools, links and communities go back to placeholders, the song to Neo Synthwave, and your DMs to open. Your gallery is emptied and turned off, and your communities shown. Your theme stays. Nothing changes on your card until you save."
+            text="Your details, links and communities go back to placeholders, your avatar to your Reddit one, the song to Neo Synthwave, and your DMs to open. Your banner, gallery, projects and played games are removed, and your communities shown. Your theme stays. Nothing changes on your card until you save."
             act="Reset it all"
             onKeep={() => setConfirmReset(false)}
             onAct={reset}

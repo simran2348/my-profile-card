@@ -36,6 +36,9 @@ import {
   socialLink,
   splitCommunities,
   itemProblems,
+  isRating,
+  playedProblems,
+  ratingText,
   socialProblem,
   textLength,
   type DmMode,
@@ -692,5 +695,56 @@ void test('the DM button starts open, and its popup says the right thing', () =>
   assert.equal(
     dmLink('sam_1'),
     'https://www.reddit.com/message/compose/?to=sam_1'
+  );
+});
+
+void test('played games keep half-star ratings from ½ to 5, and nothing else', () => {
+  assert.deepEqual(
+    [0.5, 1, 2.5, 5].map((rating) => isRating(rating)),
+    [true, true, true, true]
+  );
+  assert.deepEqual(
+    [0, 0.25, 5.5, -1, Number.NaN, '4'].map((rating) => isRating(rating)),
+    [false, false, false, false, false, false]
+  );
+  assert.deepEqual([ratingText(4.5), ratingText(5)], ['4.5', '5']);
+  const read = parseProfile({
+    played: [
+      {
+        id: 'g1',
+        name: '  GTA V ',
+        cover: 'https://i.redd.it/c.png',
+        rating: 4.5,
+      },
+      { id: 'g2', name: 'No cover', cover: 'javascript:alert(1)', rating: 3 },
+      { id: 'g3', name: 'Unrated', cover: '', rating: 0 },
+      { id: 'g4', name: '', cover: '', rating: 2 },
+      { id: 'g5', name: 'Too good', cover: '', rating: 7 },
+    ],
+  });
+  assert.deepEqual(read.played, [
+    { id: 'g1', name: 'GTA V', cover: 'https://i.redd.it/c.png', rating: 4.5 },
+    { id: 'g2', name: 'No cover', cover: '', rating: 3 },
+  ]);
+  // A card from before played games has none.
+  assert.deepEqual(parseProfile({}).played, []);
+  const many = Array.from({ length: LIMITS.played + 5 }, (_, n) => ({
+    id: `g${n}`,
+    name: `Game ${n}`,
+    cover: '',
+    rating: 1,
+  }));
+  assert.equal(parseProfile({ played: many }).played.length, LIMITS.played);
+});
+
+void test('a played game needs a name and a rating', () => {
+  assert.deepEqual(playedProblems({ name: 'Celeste', rating: 5 }), {});
+  assert.deepEqual(playedProblems({ name: ' ', rating: 0 }), {
+    name: 'Can’t be empty.',
+    rating: 'Tap the stars to rate it, from ½ to 5.',
+  });
+  assert.match(
+    playedProblems({ name: 'x'.repeat(LIMITS.name + 1), rating: 2 }).name ?? '',
+    /limit/
   );
 });

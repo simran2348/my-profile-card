@@ -7,11 +7,13 @@ import {
   dmLink,
   dmNote,
   isCakeDay,
+  ratingText,
   showsGallery,
   showsPlaceholder,
   type Community,
   type Item,
   type ItemKind,
+  type PlayedGame,
   type Profile,
   type RedditStats,
   type Social,
@@ -31,9 +33,11 @@ import { useSong, type SongState } from './useSong';
 // The card has three faces, turned over one after another, always the same
 // way round. The profile shows who the owner is: their details, then their
 // hobbies, socials and song, or a gallery of photos in their place. The
-// next lists their apps, games and tools, one tab per kind, and is skipped
-// when there are none. The Reddit face shows their Reddit stats and the
-// communities they moderate, unless they've hidden them.
+// next has two tabs: Projects (the apps, games and tools they made, in one
+// list) and Games played (games they play, rated out of five). A tab with
+// nothing in it isn't there, and with neither the face is skipped. The
+// Reddit face shows their Reddit stats and the communities they moderate,
+// unless they've hidden them.
 
 export type FaceId = 'profile' | 'stuff' | 'reddit';
 
@@ -44,8 +48,22 @@ export type Turn = {
   sides: readonly [FaceId, FaceId];
 };
 
-export type Tab = 'apps' | 'games' | 'tools';
+export type Tab = 'projects' | 'played';
 export type EntryKind = ItemKind | 'community';
+
+/** A game the owner plays, ready to render as a tile. */
+export type PlayedEntry = {
+  id: string;
+  name: string;
+  /** Its cover; empty shows a game icon. */
+  cover: string;
+  /** Half stars, 0.5 to 5; 0 while it's being added in the editor. */
+  rating: number;
+  /** "4.5" */
+  score: string;
+  /** "Rated 4.5 out of 5" */
+  ratingLabel: string;
+};
 
 /** One row in a list: an app, game, tool or subreddit, ready to render. */
 export type Entry = {
@@ -123,10 +141,15 @@ export type TabInfo = {
 };
 
 export type CardState = {
-  /** The apps face's tabs: only kinds that have something in them. */
+  /** The second face's tabs: only those with something in them. */
   tabs: TabInfo[];
   tab: Tab;
+  /** The Projects tab's apps, games and tools, a page at a time. */
   rows: Pager<Entry>;
+  /** The Games played tab's games, a page at a time. */
+  played: Pager<PlayedEntry>;
+  /** The open tab's pager, for the count and page buttons under it. */
+  pager: Pager<unknown>;
   socials: {
     all: SocialEntry[];
     visible: SocialEntry[];
@@ -158,9 +181,9 @@ export type CardState = {
   turn: Turn;
   /** Turns the card over to `face`, the same way round as always. */
   goTo: (face: FaceId) => void;
-  /** A face's name on its button: "Profile", "Apps & games", "Reddit". */
+  /** A face's name on its button: "Profile", "Projects & games", "Reddit". */
   faceLabel: (face: FaceId) => string;
-  /** What the apps face holds: "Apps & games". */
+  /** What the second face holds: "Projects & games". */
   backLabel: string;
   /** The profile's DM button and the popup it opens. */
   dm: {
@@ -186,8 +209,13 @@ export type CardControl = {
   face: FaceId;
   /** One of the card's own face buttons was pressed. */
   onFlip: () => void;
-  /** An app, game or tool to show open on the apps face. */
+  /**
+   * A project to show open on the second face, or a played game to show
+   * that face's Games played page with it on.
+   */
   focus?: string | null;
+  /** The second face's tab to show, for the editor tab that changes it. */
+  tab?: Tab | null;
   /** Shows the DM popup open, for the editor's DMs tab. */
   dm?: boolean;
   /** The gallery photo to show, for the editor's gallery tab. */
@@ -196,35 +224,25 @@ export type CardControl = {
 
 export type CardOptions = {
   pageSize?: number;
+  /** Played games per page: four, two by two. */
+  playedPageSize?: number;
   communityPageSize?: number;
   socialPageSize?: number;
   control?: CardControl | undefined;
 };
 
 export const TAB_LABELS: Record<Tab, string> = {
-  apps: 'Apps',
-  games: 'Games',
-  tools: 'Tools',
+  projects: 'Projects',
+  played: 'Games played',
 };
 
 const NOUNS: Record<Tab, Noun> = {
-  apps: { one: 'app', many: 'apps' },
-  games: { one: 'game', many: 'games' },
-  tools: { one: 'tool', many: 'tools' },
+  projects: { one: 'project', many: 'projects' },
+  played: { one: 'game', many: 'games' },
 };
 const COMMUNITY_NOUN: Noun = { one: 'community', many: 'communities' };
 
-const TABS: readonly Tab[] = ['apps', 'games', 'tools'];
-const TAB_KIND: Record<Tab, ItemKind> = {
-  apps: 'app',
-  games: 'game',
-  tools: 'tool',
-};
-const KIND_TAB: Record<ItemKind, Tab> = {
-  app: 'apps',
-  game: 'games',
-  tool: 'tools',
-};
+const TABS: readonly Tab[] = ['projects', 'played'];
 
 const KIND_TEXT: Record<EntryKind, { label: string; cta: string }> = {
   app: { label: 'App', cta: 'Open' },
@@ -250,6 +268,18 @@ const itemEntry = (item: Item): Entry => {
     placeholder: false,
   };
 };
+
+const playedEntry = (game: PlayedGame): PlayedEntry => ({
+  id: game.id,
+  name: game.name,
+  cover: game.cover,
+  rating: game.rating,
+  score: game.rating > 0 ? ratingText(game.rating) : '–',
+  ratingLabel:
+    game.rating > 0
+      ? `Rated ${ratingText(game.rating)} out of 5`
+      : 'Not rated yet',
+});
 
 const communityEntry = (community: Community): Entry => {
   const text = KIND_TEXT.community;
@@ -346,16 +376,17 @@ const PLACEHOLDER_HOBBIES: Hobby[] = [
   { label: PLACEHOLDER_TEXT.hobbies, placeholder: true },
 ];
 
-/** "Apps", "Apps & games", or "Apps & more" when all three kinds are there. */
-/** The kinds of things the owner has added, in tab order. */
-const tabsOf = (items: Profile['items']): Tab[] =>
-  TABS.filter((id) => items.some((item) => item.kind === TAB_KIND[id]));
+/** The second face's tabs that have something in them, in order. */
+const tabsOf = (profile: Profile): Tab[] =>
+  TABS.filter((id) =>
+    id === 'projects' ? profile.items.length > 0 : profile.played.length > 0
+  );
 
 /** The faces a card has, in the order it turns through them. */
 const facesFor = (tabs: readonly Tab[]): FaceId[] =>
   tabs.length > 0 ? ['profile', 'stuff', 'reddit'] : ['profile', 'reddit'];
 
-/** A face's name on the card's buttons and in the editor: "Apps & games". */
+/** A face's name on the card's buttons and in the editor: "Projects". */
 const faceLabelFor = (face: FaceId, tabs: readonly Tab[]): string =>
   face === 'profile'
     ? 'Profile'
@@ -367,21 +398,18 @@ const faceLabelFor = (face: FaceId, tabs: readonly Tab[]): string =>
 export const cardFaces = (
   profile: Profile
 ): { face: FaceId; label: string }[] => {
-  const tabs = tabsOf(profile.items);
+  const tabs = tabsOf(profile);
   return facesFor(tabs).map((face) => ({
     face,
     label: faceLabelFor(face, tabs),
   }));
 };
 
+/** "Projects", "Games played", or "Projects & games" with both. */
 const backLabelFor = (tabs: readonly Tab[]): string => {
   const [first, second] = tabs;
   if (!first) return '';
-  if (!second) return TAB_LABELS[first];
-  if (tabs.length === 2) {
-    return `${TAB_LABELS[first]} & ${TAB_LABELS[second].toLowerCase()}`;
-  }
-  return `${TAB_LABELS[first]} & more`;
+  return second ? 'Projects & games' : TAB_LABELS[first];
 };
 
 /** Builds a pager over `list`, with its page stored by the caller. */
@@ -414,12 +442,13 @@ export const useCard = (
 ): CardState => {
   const {
     pageSize = 3,
+    playedPageSize = 4,
     communityPageSize = 3,
     socialPageSize = 5,
     control,
   } = options;
   const [view, setView] = useState<View>({
-    tab: 'apps',
+    tab: 'projects',
     page: 0,
     communityPage: 0,
     socialPage: 0,
@@ -441,22 +470,21 @@ export const useCard = (
 
   const entries = useMemo(
     () => ({
-      apps: profile.items
-        .filter((item) => item.kind === TAB_KIND.apps)
-        .map(itemEntry),
-      games: profile.items
-        .filter((item) => item.kind === TAB_KIND.games)
-        .map(itemEntry),
-      tools: profile.items
-        .filter((item) => item.kind === TAB_KIND.tools)
-        .map(itemEntry),
+      projects: profile.items.map(itemEntry),
+      played: profile.played.map(playedEntry),
       communities: !showCommunities
         ? []
         : sampleCommunity
           ? [PLACEHOLDER_COMMUNITY]
           : profile.communities.map(communityEntry),
     }),
-    [profile.items, profile.communities, showCommunities, sampleCommunity]
+    [
+      profile.items,
+      profile.played,
+      profile.communities,
+      showCommunities,
+      sampleCommunity,
+    ]
   );
   const socials = useMemo(
     () =>
@@ -468,7 +496,7 @@ export const useCard = (
     [profile.socials, galleryOn, sampleSocials]
   );
 
-  // Only kinds with something in them get a tab; no tabs means no apps face.
+  // Only lists with something in them get a tab; no tabs, no second face.
   const tabIds = TABS.filter((id) => entries[id].length > 0);
   const faces = facesFor(tabIds);
 
@@ -488,23 +516,40 @@ export const useCard = (
   const turn = target === showing ? savedTurn : turnTo(savedTurn, target);
   if (turn !== savedTurn) setTurn(turn);
   const face = shownOf(turn);
-  const all = [...entries.apps, ...entries.games, ...entries.tools];
-  // An item the page around the card points at opens on its own tab.
-  const focused = control?.focus
-    ? all.find((entry) => entry.id === control.focus)
+  // A project the page around the card points at opens on Projects; a
+  // played game turns Games played to the page it's on.
+  const focus = control?.focus ?? null;
+  const focused = focus
+    ? entries.projects.find((entry) => entry.id === focus)
     : undefined;
-  const focusedTab =
-    focused && focused.kind !== 'community' ? KIND_TAB[focused.kind] : null;
+  const focusedGame = focus
+    ? entries.played.findIndex((game) => game.id === focus)
+    : -1;
+  const focusedTab: Tab | null = focused
+    ? 'projects'
+    : focusedGame >= 0
+      ? 'played'
+      : null;
+  const wantedTab = control?.tab ?? view.tab;
   const tab =
     focusedTab ??
-    (tabIds.includes(view.tab) ? view.tab : (tabIds[0] ?? 'apps'));
+    (tabIds.includes(wantedTab) ? wantedTab : (tabIds[0] ?? 'projects'));
 
+  const setPage = (page: number) =>
+    setView((current) => ({ ...current, page }));
   const rows = makePager(
-    entries[tab],
+    entries.projects,
     pageSize,
     view.page,
-    NOUNS[tab],
-    (page) => setView((current) => ({ ...current, page }))
+    NOUNS.projects,
+    setPage
+  );
+  const played = makePager(
+    entries.played,
+    playedPageSize,
+    focusedGame >= 0 ? Math.floor(focusedGame / playedPageSize) : view.page,
+    NOUNS.played,
+    setPage
   );
   const communities = makePager(
     entries.communities,
@@ -518,7 +563,8 @@ export const useCard = (
   const socialPage = clampPage(view.socialPage, socials.length, socialPageSize);
   const socialsLeft = socials.length - (socialPage + 1) * socialPageSize;
 
-  const detail = focused ?? all.find((entry) => entry.id === view.open) ?? null;
+  const detail =
+    focused ?? entries.projects.find((entry) => entry.id === view.open) ?? null;
 
   const photos = galleryOn ? profile.photos : [];
   const photoCount = photos.length;
@@ -552,6 +598,8 @@ export const useCard = (
     })),
     tab,
     rows,
+    played,
+    pager: tab === 'played' ? played : rows,
     socials: {
       all: socials,
       visible: pageSlice(socials, socialPage, socialPageSize),
@@ -593,7 +641,8 @@ export const useCard = (
     faces,
     face,
     turn,
-    // Turning over closes any open item, so the apps face starts on its list.
+    // Turning over closes any open project, so the second face starts on
+    // its list.
     goTo: (next) => {
       setTurn((current) =>
         shownOf(current) === next ? current : turnTo(current, next)

@@ -509,12 +509,7 @@
   color: #00e5ff;
   text-shadow: 0 0 10px rgba(0, 229, 255, 0.8);
 }
-.sw-list {
-  margin-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+
 .sw-socials {
   margin-top: 10px;
   display: flex;
@@ -547,59 +542,10 @@
     system-ui,
     sans-serif;
 }
-.sw-social:hover,
-.sw-row:hover {
+.sw-social:hover {
   background: rgba(255, 47, 208, 0.14);
 }
-.sw-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  height: 48px;
-  flex: none;
-  padding: 0 10px;
-  border: 1px solid rgba(255, 47, 208, 0.22);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  color: #f5ecff;
-  text-align: left;
-}
-.sw-row-icon {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  border-radius: 8px;
-  border: 1.5px solid var(--t);
-  color: var(--t);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.sw-row-text {
-  flex: 1;
-  min-width: 0;
-}
-.sw-row-name {
-  display: block;
-  font-size: 14px;
-  line-height: 18px;
-  font-weight: 600;
-}
-.sw-row-sub {
-  display: block;
-  font-size: 12px;
-  line-height: 16px;
-  color: #c9b6ff;
-}
-.sw-row-cta {
-  flex: none;
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--t);
-}
+
 .sw-foot {
   margin-top: auto;
   height: 44px;
@@ -1015,4 +961,51 @@
   width: 22px;
   background: #ff2fd0;
   box-shadow: 0 0 6px #ff2fd0;
+}
+
+/* Games played: neon tiles, glowing pink stars. */
+.sw .sw-tiles {
+  flex: 1 1 0;
+  margin-top: 10px;
+  --star-on: #ff3ea5;
+  --star-off: rgba(255, 255, 255, 0.14);
+}
+.sw .sw-tiles .tile {
+  border: 1px solid rgba(255, 47, 208, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.sw .sw-tiles .tile-cover {
+  border-radius: 6px;
+  background: rgba(45, 226, 230, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(45, 226, 230, 0.35);
+}
+.sw .sw-tiles .tile-none {
+  color: #2de2e6;
+}
+.sw .sw-tiles .tile-name {
+  color: #ffffff;
+  font-size: 13px;
+}
+.sw .sw-tiles .star-on {
+  filter: drop-shadow(0 0 3px rgba(255, 62, 165, 0.8));
+}
+.sw .sw-tiles .tile-score {
+  font-family: Audiowide, Inter, sans-serif;
+  font-weight: 400;
+  color: #2de2e6;
+}
+.sw .sw-tiles .tile-kind {
+  color: var(--t);
+  filter: drop-shadow(0 0 6px var(--t));
+}
+.sw .sw-tiles .tile-meta {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.sw .sw-tiles .tile-cta {
+  color: var(--t);
+}
+.sw .sw-tiles .tile-cta::after {
+  content: ' ›';
 }

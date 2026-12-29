@@ -6,21 +6,22 @@ import '@fontsource/chakra-petch/latin-700.css';
 import './holo.css';
 import type { ReactNode } from 'react';
 import { Icon, PlayPause, Shape, SocialIcon } from '../../card/icons';
-import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
+import { PATHS, SHAPES } from '../../card/paths';
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import {
   Avatar,
   BannerMedia,
   CommunityTiles,
-  Facts,
   DmButton,
   DmPopup,
   FaceButtons,
+  Facts,
   FlipCard,
   Gallery,
   Hobbies,
   MiniPager,
   MuteButton,
+  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
@@ -77,46 +78,29 @@ const List = ({ card }: { card: CardState }) => (
         </button>
       ))}
     </div>
-    <div className="ho-moves">
-      {card.rows.items.map((entry) => (
-        <button
-          key={entry.id}
-          className="ho-move"
-          onClick={() => card.openEntry(entry)}
-        >
-          <span className={`ho-move-icon tint-${entry.kind}`} aria-hidden>
-            <Icon d={ENTRY_ICON[entry.kind]} size={14} width={2.6} />
-          </span>
-          <span className="ho-move-text">
-            <span className="ho-move-name ellipsis">{entry.name}</span>
-            <span className="ho-move-sub ellipsis">{entry.sub}</span>
-          </span>
-          <span className="ho-move-kind">{entry.kindLabel.toUpperCase()}</span>
-        </button>
-      ))}
-    </div>
+    <Tiles card={card} className="ho-tiles" />
     <div className="ho-foot">
-      <span className="ho-count">{card.rows.countLabel}</span>
-      {card.rows.hasPager && (
+      <span className="ho-count">{card.pager.countLabel}</span>
+      {card.pager.hasPager && (
         <div className="ho-pager">
           <button
             className="ho-pg"
             aria-label="Previous page"
-            onClick={card.rows.prev}
-            disabled={card.rows.atStart}
+            onClick={card.pager.prev}
+            disabled={card.pager.atStart}
           >
             <span>
               <Icon d={PATHS.left} size={12} width={2.8} />
             </span>
           </button>
           <span className="ho-pg-label">
-            {card.rows.pageLabel.replace(' / ', '/')}
+            {card.pager.pageLabel.replace(' / ', '/')}
           </span>
           <button
             className="ho-pg"
             aria-label="Next page"
-            onClick={card.rows.next}
-            disabled={card.rows.atEnd}
+            onClick={card.pager.next}
+            disabled={card.pager.atEnd}
           >
             <span>
               <Icon d={PATHS.right} size={12} width={2.8} />

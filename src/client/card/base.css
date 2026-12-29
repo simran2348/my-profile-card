@@ -854,3 +854,154 @@
 .brand-ink {
   fill: var(--brand-ink, currentColor);
 }
+
+/* The second face's tiles: projects or played games, four to a page, two
+   by two. Themes add the look. */
+.tiles {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tiles > li {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.tile {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 5px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.tile {
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+button.tile:hover {
+  transform: translateY(-2px);
+}
+button.tile:active {
+  transform: scale(0.98);
+}
+.tile-cover {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.tile-fill,
+.tile-pic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tile-fill {
+  object-fit: cover;
+  filter: blur(12px) saturate(1.2);
+  transform: scale(1.25);
+  opacity: 0.7;
+}
+.tile-pic {
+  object-fit: contain;
+}
+.tile-none {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0.55;
+}
+.tile-kind {
+  opacity: 1;
+}
+.tile-name {
+  flex: none;
+  padding: 0 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 16px;
+}
+.tile-rating,
+.tile-meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+}
+.tile-meta {
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+}
+.tile-type {
+  min-width: 0;
+  opacity: 0.65;
+}
+.tile-cta {
+  flex: none;
+}
+.tile-cta::after {
+  content: ' →';
+}
+.tile-cta.is-soon {
+  opacity: 0.6;
+}
+.tile-cta.is-soon::after {
+  content: none;
+}
+.tile-score {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  opacity: 0.85;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 1px;
+}
+.star {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.star svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.star-off {
+  color: var(--star-off, rgba(255, 255, 255, 0.2));
+}
+.star-on {
+  color: var(--star-on, #ffd23f);
+}
+.star.is-half .star-on {
+  clip-path: inset(0 50% 0 0);
+}
+.star.is-none .star-on {
+  display: none;
+}

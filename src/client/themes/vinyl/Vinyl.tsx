@@ -12,15 +12,16 @@ import {
   Avatar,
   BannerMedia,
   CommunityTiles,
-  Facts,
   DmButton,
   DmPopup,
   FaceButtons,
+  Facts,
   FlipCard,
   Gallery,
   Hobbies,
   MiniPager,
   MuteButton,
+  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
@@ -39,11 +40,10 @@ import type { SongState } from '../../card/useSong';
 import type { ThemeProps } from '../types';
 
 const SIDE: Record<Tab, string> = {
-  apps: 'A',
-  games: 'B',
-  tools: 'C',
+  projects: 'A',
+  played: 'B',
 };
-/** Tracks per page on the apps face. */
+/** Tracks per page on the Projects tab. */
 const PAGE = 4;
 const NOTE = 'M10 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3zM10 18V4l7 3';
 /** The gallery's buttons: a deck's skip back and skip forward. */
@@ -109,7 +109,6 @@ const Song = ({ song }: { song: SongState }) => (
 
 const List = ({ card }: { card: CardState }) => {
   const side = SIDE[card.tab];
-  const first = card.rows.page * PAGE;
   return (
     <>
       <div className="vi-tabs" role="tablist">
@@ -125,47 +124,29 @@ const List = ({ card }: { card: CardState }) => {
           </button>
         ))}
       </div>
-      <div className="vi-list">
-        {card.rows.items.map((entry, i) => (
-          <button
-            key={entry.id}
-            className={`vi-row k-${entry.kind}`}
-            onClick={() => card.openEntry(entry)}
-          >
-            <span className="vi-track">
-              {side}
-              {first + i + 1}
-            </span>
-            <span className="vi-row-text">
-              <span className="vi-row-name ellipsis">{entry.name}</span>
-              <span className="vi-row-sub ellipsis">{entry.sub}</span>
-            </span>
-            <span className="vi-row-cta">{entry.cta}</span>
-          </button>
-        ))}
-      </div>
+      <Tiles card={card} className="vi-tiles" />
       <div className="vi-foot">
         <span className="vi-count">
-          Side {side} · {card.rows.countLabel}
+          Side {side} · {card.pager.countLabel}
         </span>
-        {card.rows.hasPager && (
+        {card.pager.hasPager && (
           <div className="vi-pager">
             <button
               className="vi-pg"
               aria-label="Previous page"
-              onClick={card.rows.prev}
-              disabled={card.rows.atStart}
+              onClick={card.pager.prev}
+              disabled={card.pager.atStart}
             >
               <span>
                 <Icon d={PATHS.left} size={14} width={2.4} />
               </span>
             </button>
-            <span className="vi-pg-label">{card.rows.pageLabel}</span>
+            <span className="vi-pg-label">{card.pager.pageLabel}</span>
             <button
               className="vi-pg"
               aria-label="Next page"
-              onClick={card.rows.next}
-              disabled={card.rows.atEnd}
+              onClick={card.pager.next}
+              disabled={card.pager.atEnd}
             >
               <span>
                 <Icon d={PATHS.right} size={14} width={2.4} />

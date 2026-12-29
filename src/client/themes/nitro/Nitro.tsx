@@ -11,16 +11,17 @@ import {
   Avatar,
   BannerMedia,
   CommunityTiles,
-  Eq,
-  Facts,
   DmButton,
   DmPopup,
+  Eq,
   FaceButtons,
+  Facts,
   FlipCard,
   Gallery,
   Hobbies,
   MiniPager,
   MuteButton,
+  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
@@ -152,44 +153,27 @@ const List = ({ card }: { card: CardState }) => (
         </button>
       ))}
     </div>
-    <div className="nt-list">
-      {card.rows.items.map((entry) => (
-        <button
-          key={entry.id}
-          className="nt-row"
-          onClick={() => card.openEntry(entry)}
-        >
-          <span className={`nt-row-icon tint-${entry.kind}`} aria-hidden>
-            <Icon d={ENTRY_ICON[entry.kind]} />
-          </span>
-          <span className="nt-row-text">
-            <span className="nt-row-name ellipsis">{entry.name}</span>
-            <span className="nt-row-sub ellipsis">{entry.sub}</span>
-          </span>
-          <span className={`nt-cta tint-${entry.kind}`}>{entry.cta}</span>
-        </button>
-      ))}
-    </div>
+    <Tiles card={card} className="nt-tiles" />
     <div className="nt-foot">
-      <span className="nt-count">{card.rows.countLabel}</span>
-      {card.rows.hasPager && (
+      <span className="nt-count">{card.pager.countLabel}</span>
+      {card.pager.hasPager && (
         <div className="nt-pager">
           <button
             className="nt-pg"
             aria-label="Previous page"
-            onClick={card.rows.prev}
-            disabled={card.rows.atStart}
+            onClick={card.pager.prev}
+            disabled={card.pager.atStart}
           >
             <span>
               <Icon d={PATHS.left} size={14} width={2.4} />
             </span>
           </button>
-          <span className="nt-pg-label">{card.rows.pageLabel}</span>
+          <span className="nt-pg-label">{card.pager.pageLabel}</span>
           <button
             className="nt-pg"
             aria-label="Next page"
-            onClick={card.rows.next}
-            disabled={card.rows.atEnd}
+            onClick={card.pager.next}
+            disabled={card.pager.atEnd}
           >
             <span>
               <Icon d={PATHS.right} size={14} width={2.4} />

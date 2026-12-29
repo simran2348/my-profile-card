@@ -7,15 +7,16 @@ import {
   Avatar,
   BannerMedia,
   CommunityTiles,
-  Facts,
   DmButton,
   DmPopup,
   FaceButtons,
+  Facts,
   FlipCard,
   Gallery,
   Hobbies,
   MiniPager,
   MuteButton,
+  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
@@ -129,46 +130,27 @@ const List = ({ card }: { card: CardState }) => (
         </button>
       ))}
     </div>
-    <div className="te-list">
-      {card.rows.items.map((entry) => (
-        <button
-          key={entry.id}
-          className={`te-row k-${entry.kind}`}
-          onClick={() => card.openEntry(entry)}
-        >
-          <span className="te-prompt" aria-hidden>
-            &gt;
-          </span>
-          <span className="te-row-text">
-            <span className="te-row-name ellipsis">{entry.name}</span>
-            <span className="te-row-sub ellipsis">{entry.sub}</span>
-          </span>
-          <span className="te-cmd">
-            {entry.url ? COMMAND[entry.kind] : 'soon'} ↵
-          </span>
-        </button>
-      ))}
-    </div>
+    <Tiles card={card} className="te-tiles" />
     <div className="te-foot">
-      <span className="te-count">-- {card.rows.countLabel} --</span>
-      {card.rows.hasPager && (
+      <span className="te-count">-- {card.pager.countLabel} --</span>
+      {card.pager.hasPager && (
         <div className="te-pager">
           <button
             className="te-pg"
             aria-label="Previous page"
-            onClick={card.rows.prev}
-            disabled={card.rows.atStart}
+            onClick={card.pager.prev}
+            disabled={card.pager.atStart}
           >
             <span>&lt;</span>
           </button>
           <span className="te-pg-label">
-            {card.rows.pageLabel.replace(' / ', '/')}
+            {card.pager.pageLabel.replace(' / ', '/')}
           </span>
           <button
             className="te-pg"
             aria-label="Next page"
-            onClick={card.rows.next}
-            disabled={card.rows.atEnd}
+            onClick={card.pager.next}
+            disabled={card.pager.atEnd}
           >
             <span>&gt;</span>
           </button>

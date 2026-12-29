@@ -33,7 +33,7 @@ There are 8 themes: Nitro, Arcade, Holo, Synthwave, Terminal, Scrapbook, Vinyl a
 
 The card has up to three faces and is always its theme's full height. It opens on the profile face.
 
-- **Profile:** your details (name, status and badges), your bio in a box styled to the theme, then your hobbies, your socials, and the song bar with its progress. With the gallery on, a photo carousel fills that space instead: one photo at a time, with previous and next buttons and a dot for each photo, all styled to the theme (Terminal shows `[<]` `[>]` keys and the photo number). A sideways swipe turns it too, and it goes round from the last photo to the first.
+- **Profile:** your details (name, status and badges), your bio in a box styled to the theme, then your hobbies, your socials, and the song bar with its progress. With the gallery on, a photo carousel fills that space instead: one photo at a time, with previous and next buttons and a dot for each photo, all styled to the theme (Terminal shows `[<]` `[>]` keys and the photo number). A sideways swipe turns it too. It stops at the first and last photo: on the first, the previous button is disabled, and on the last, the next one is.
 - **Apps & more:** your apps, games and tools, one tab for each kind you've added. Tap one to see its details and its preview picture, if it has one. With no apps, games or tools, the card skips this face.
 - **Reddit:** a **Redditor since** panel with when you joined Reddit, your post and comment karma, and the trophies on your Reddit profile, then the communities you moderate as big tiles side by side, three at a time. The stats are read from Reddit, refreshed at most every 6 hours, and styled to match each theme. With no communities, or with them switched off, only the panel shows.
 - **Cake day:** on the day and month you joined Reddit (in UTC), the panel says **It’s my cake day!** under its title. Someone who joined on 29 February gets it on the 28th in other years.
@@ -64,8 +64,9 @@ Everything typed or uploaded in **Edit** is posted in the post's comments, so it
 | Avatar               | 512 × 512 px (at least 256 × 256) | the centre (it is cut to a circle)                      |
 | Banner               | 1500 × 500 px (3:1)               | the middle 1200 × 240 px                                |
 | Preview image or GIF | 1200 × 600 px (2:1); any shape    | anywhere: it shows whole, over a blurred copy of itself |
+| Gallery photo or GIF | 1200 × 800 px (3:2); any shape    | anywhere: it shows whole, over a blurred copy of itself |
 
-Banners and previews are pictures only: PNG, JPG or GIF, and GIFs stay animated. In most themes the name sits over the left side of the banner, so pictures with the subject in the centre or on the right look best.
+Banners, previews and gallery photos are pictures only: PNG, JPG or GIF, and GIFs stay animated. In most themes the name sits over the left side of the banner, so pictures with the subject in the centre or on the right look best.
 
 ### Music
 

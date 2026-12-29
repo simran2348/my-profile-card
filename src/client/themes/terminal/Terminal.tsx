@@ -291,7 +291,7 @@ const Front = ({ profile, card, user }: SideProps) => (
           <div className="te-about-cmd" aria-hidden>
             <span className="te-green">$</span> cat about.txt
           </div>
-          <p className="clamp-2">{profile.bio}</p>
+          <p className="clamp-4">{profile.bio}</p>
         </div>
       )}
       <Gallery

@@ -339,8 +339,9 @@ const SWIPE_PX = 36;
 /**
  * The profile face's photo gallery: one photo at a time, shown whole over a
  * blurred copy of itself that fills the rest of the frame. Previous and next
- * buttons and a sideways swipe turn it, round and round, and a dot per photo
- * shows where it's at. Nothing when the gallery is off. It fills the room
+ * buttons and a sideways swipe turn it, from the first photo to the last;
+ * the button with no photo its way is disabled. A dot per photo shows where
+ * it's at. Nothing when the gallery is off. It fills the room
  * left on the face, so its frame, buttons and dots come from `className`;
  * a theme can draw its own arrows.
  */
@@ -417,6 +418,7 @@ export const Gallery = ({
             type="button"
             className="gallery-btn is-prev"
             aria-label="Previous photo"
+            disabled={gallery.atStart}
             onClick={gallery.prev}
           >
             {arrows?.prev ?? <Icon d={PATHS.left} size={16} width={2.8} />}
@@ -425,6 +427,7 @@ export const Gallery = ({
             type="button"
             className="gallery-btn is-next"
             aria-label="Next photo"
+            disabled={gallery.atEnd}
             onClick={gallery.next}
           >
             {arrows?.next ?? <Icon d={PATHS.right} size={16} width={2.8} />}

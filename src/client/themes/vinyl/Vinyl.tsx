@@ -301,7 +301,7 @@ const Front = ({
         <span className="vi-quote vi-quote-open" aria-hidden>
           &ldquo;
         </span>
-        <p className="clamp-2">{profile.bio}</p>
+        <p className="clamp-4">{profile.bio}</p>
         <span className="vi-quote vi-quote-close" aria-hidden>
           &rdquo;
         </span>

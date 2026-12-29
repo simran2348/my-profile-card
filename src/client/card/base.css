@@ -134,6 +134,15 @@
   /* A word longer than the line breaks instead of running past the edge. */
   overflow-wrap: anywhere;
 }
+/* The About text: room for its full 120 characters, even in capitals on a
+   phone. The box is only as tall as the text. */
+.clamp-4 {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 /* Tags next to an item's button: one row, extra tags wrap out of sight. */
 .tag-row {
   display: flex;
@@ -786,6 +795,12 @@
 }
 .gallery-btn:active {
   transform: scale(0.9);
+}
+/* No photo that way: the first photo's back arrow, the last one's next. */
+.gallery .gallery-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
 }
 .gallery-btn.is-prev {
   left: 8px;

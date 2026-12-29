@@ -81,13 +81,20 @@ export type SocialEntry = {
   placeholder: boolean;
 };
 
-/** The profile face's photo gallery, one photo at a time, round and round. */
+/**
+ * The profile face's photo gallery, one photo at a time, from the first to
+ * the last.
+ */
 export type GalleryState = {
   photos: string[];
   /** The photo showing. */
   index: number;
   /** "2 / 5" */
   label: string;
+  /** The first photo is showing: there's none before it. */
+  atStart: boolean;
+  /** The last photo is showing: there's none after it. */
+  atEnd: boolean;
   prev: () => void;
   next: () => void;
   goTo: (index: number) => void;
@@ -515,18 +522,20 @@ export const useCard = (
 
   const photos = galleryOn ? profile.photos : [];
   const photoCount = photos.length;
-  // Wraps round, so the next photo after the last is the first.
-  const wrap = (index: number) =>
-    photoCount === 0 ? 0 : ((index % photoCount) + photoCount) % photoCount;
-  const photo = wrap(control?.photo ?? view.photo);
+  // It stops at the first and the last photo.
+  const clampPhoto = (index: number) =>
+    Math.max(0, Math.min(photoCount - 1, index));
+  const photo = clampPhoto(control?.photo ?? view.photo);
   const setPhoto = (index: number) =>
-    setView((current) => ({ ...current, photo: wrap(index) }));
+    setView((current) => ({ ...current, photo: clampPhoto(index) }));
   const gallery: GalleryState | null =
     photoCount > 0
       ? {
           photos,
           index: photo,
           label: `${photo + 1} / ${photoCount}`,
+          atStart: photo === 0,
+          atEnd: photo === photoCount - 1,
           prev: () => setPhoto(photo - 1),
           next: () => setPhoto(photo + 1),
           goTo: setPhoto,

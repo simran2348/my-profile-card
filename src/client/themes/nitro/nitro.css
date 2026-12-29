@@ -654,24 +654,22 @@
   background: #262833;
 }
 
-/* The apps and Reddit faces: the banner again, then who it belongs to. */
-.nt-strip {
-  flex: none;
-}
+/* The apps and Reddit faces: who it belongs to across the top, no banner. */
 .nt-mini-id {
   position: relative;
   z-index: 1;
   flex: none;
   display: flex;
+  align-items: center;
   gap: 10px;
-  margin: -20px 14px 0;
+  margin: 14px 14px 0;
 }
 .nt-mini-av {
   width: 52px;
   height: 52px;
   flex: none;
   border-radius: 50%;
-  border: 4px solid #17181d;
+  border: 2px solid #8b7bff;
   background: #2c2e3a;
   color: #c9cbd6;
   font:
@@ -685,7 +683,6 @@
 }
 .nt-mini-text {
   min-width: 0;
-  padding-top: 22px;
   display: flex;
   flex-direction: column;
   gap: 2px;

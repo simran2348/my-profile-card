@@ -246,7 +246,7 @@ const Front = ({ profile, card, seal }: SideProps) => (
     </div>
     {profile.bio && (
       <div className="sk-about" aria-label="About me">
-        <p className="clamp-2">{profile.bio}</p>
+        <p className="clamp-4">{profile.bio}</p>
       </div>
     )}
     <Gallery card={card} className="sk-gallery" />

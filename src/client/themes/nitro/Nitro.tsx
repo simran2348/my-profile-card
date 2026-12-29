@@ -339,7 +339,7 @@ const About = ({ bio }: { bio: string }) => {
         <rect width="100%" height="100%" rx="9" stroke={`url(#${gradient})`} />
       </svg>
       <h3 className="nt-label">About me</h3>
-      <p className="nt-bio clamp-2">{bio}</p>
+      <p className="nt-bio clamp-4">{bio}</p>
     </section>
   );
 };
@@ -442,7 +442,7 @@ const Front = ({
   </div>
 );
 
-/** The apps face and the Reddit face: the banner again, who it belongs to, then `children`. */
+/** The apps face and the Reddit face: who it belongs to, then `children`. No banner. */
 const Side = ({
   profile,
   card,
@@ -461,9 +461,6 @@ const Side = ({
   <div className="nt-frame">
     <div className="nt-ring" aria-hidden />
     <div className="nt-card">
-      <div className="nt-banner nt-strip">
-        <Banner profile={profile} />
-      </div>
       <div className="nt-mini-id">
         <Avatar
           className="nt-mini-av"

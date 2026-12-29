@@ -252,7 +252,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
       </div>
       {profile.bio && (
         <div className="sw-about" aria-label="About me">
-          <p className="clamp-2">{profile.bio}</p>
+          <p className="clamp-4">{profile.bio}</p>
         </div>
       )}
       <Gallery card={card} className="sw-gallery" />

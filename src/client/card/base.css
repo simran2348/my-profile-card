@@ -384,6 +384,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.hobby-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .hobby.is-placeholder {
   border-style: dashed;
   opacity: 0.8;

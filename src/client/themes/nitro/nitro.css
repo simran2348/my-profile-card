@@ -364,7 +364,7 @@
 }
 
 .nt-song {
-  margin-top: 10px;
+  margin-top: 14px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -483,7 +483,7 @@
 }
 
 .nt-socials {
-  margin-top: 8px;
+  margin-top: 14px;
   display: flex;
   gap: 8px;
 }
@@ -549,29 +549,74 @@
   box-shadow: none;
 }
 
-/* Hobbies: soft chips under the song. */
+/* Hobbies: shiny badges like the age and gender ones, in four colours.
+   Their shine follows on after the badges' own, one chip after another. */
 .nt-hobbies {
-  margin-top: 10px;
+  --hobby-h: 20px;
+  margin-top: 14px;
 }
 .nt-hobbies .hobby {
-  border: 1px solid rgba(139, 123, 255, 0.45);
-  background: rgba(139, 123, 255, 0.12);
-  color: #dcd6ff;
+  position: relative;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #8b7bff 0%, #c06cff 55%, #ff6fa3 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(23, 24, 29, 0.4);
 }
-.nt-hobbies .hobby:nth-child(3n + 2) {
-  border-color: rgba(255, 111, 163, 0.45);
-  background: rgba(255, 111, 163, 0.12);
-  color: #ffd3e3;
+.nt-hobbies .hobby:nth-child(4n + 2) {
+  background: linear-gradient(135deg, #38bdf8 0%, #6d7bff 100%);
 }
-.nt-hobbies .hobby:nth-child(3n + 3) {
-  border-color: rgba(126, 231, 135, 0.4);
-  background: rgba(126, 231, 135, 0.1);
-  color: #d4f8d7;
+.nt-hobbies .hobby:nth-child(4n + 3) {
+  background: linear-gradient(135deg, #ffb547 0%, #ff6fa3 100%);
+}
+.nt-hobbies .hobby:nth-child(4n + 4) {
+  background: linear-gradient(135deg, #34d399 0%, #22b8cf 100%);
+}
+/* The shine passes behind the words. */
+.nt-hobbies .hobby-text {
+  position: relative;
+  z-index: 1;
+}
+.nt-hobbies .hobby::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.7) 50%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  transform: translateX(-130%);
+  animation: nt-badge-shine 3.6s ease-in-out 0.9s infinite;
+}
+.nt-hobbies .hobby:nth-child(2)::after {
+  animation-delay: 1.05s;
+}
+.nt-hobbies .hobby:nth-child(3)::after {
+  animation-delay: 1.2s;
+}
+.nt-hobbies .hobby:nth-child(4)::after {
+  animation-delay: 1.35s;
+}
+.nt-hobbies .hobby:nth-child(5)::after {
+  animation-delay: 1.5s;
+}
+.nt-hobbies .hobby:nth-child(6)::after {
+  animation-delay: 1.65s;
 }
 .nt-hobbies .hobby.is-placeholder {
   border: 1px dashed #4a4d5a;
   background: none;
+  box-shadow: none;
   color: #a3a6b1;
+  text-shadow: none;
+}
+.nt-hobbies .hobby.is-placeholder::after {
+  content: none;
 }
 
 /* The Reddit face: the label with Reddit's logo, then the stats and tiles. */

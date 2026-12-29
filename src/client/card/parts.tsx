@@ -326,7 +326,7 @@ export const Hobbies = ({
           key={`${index}-${hobby.label}`}
           className={`hobby${hobby.placeholder ? ' is-placeholder' : ''}`}
         >
-          {hobby.label}
+          <span className="hobby-text">{hobby.label}</span>
         </li>
       ))}
     </ul>

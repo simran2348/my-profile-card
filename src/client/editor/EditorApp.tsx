@@ -15,7 +15,6 @@ import {
   labelled,
   shownProfile,
   type DetailsInput,
-  type HideableSection,
   type PlaceholderSlot,
   type Problems,
   type RedditStats,
@@ -31,23 +30,34 @@ import {
 } from '../api';
 import { announceSaved } from '../cardChannel';
 import { RedditStatsContext } from '../card/stats';
+import type { FaceId } from '../card/useCard';
 import { Icon, Shape } from '../card/icons';
 import { PATHS, SHAPES } from '../card/paths';
 import { loadTheme, type Theme } from '../prepare';
 import { GLYPHS } from './glyphs';
-import { Preview, type Device, type Side } from './Preview';
+import { Preview, type Device } from './Preview';
 import { CommunitiesSection } from './sections/CommunitiesSection';
 import { DetailsSection } from './sections/DetailsSection';
 import { DmSection } from './sections/DmSection';
+import { GallerySection } from './sections/GallerySection';
 import { LinksSection } from './sections/LinksSection';
 import { LookSection } from './sections/LookSection';
 import { PicturesSection } from './sections/PicturesSection';
 import { SongSection } from './sections/SongSection';
 import { StuffSection } from './sections/StuffSection';
 import { ShowAllProblems } from './showAll';
+import { HeldByGallery } from './controls';
 
 type SectionId =
-  'look' | 'you' | 'pics' | 'song' | 'stuff' | 'links' | 'mods' | 'dms';
+  | 'look'
+  | 'you'
+  | 'pics'
+  | 'gallery'
+  | 'song'
+  | 'stuff'
+  | 'links'
+  | 'mods'
+  | 'dms';
 
 /** The placeholder each details box fills in. */
 const DETAIL_SLOT: Record<keyof DetailsInput, PlaceholderSlot> = {
@@ -87,12 +97,19 @@ const SECTIONS: ReadonlyArray<{
   { id: 'look', label: 'Vibe', icon: GLYPHS.palette, area: 'look' },
   { id: 'you', label: 'You', icon: GLYPHS.user, area: 'details' },
   { id: 'pics', label: 'Pics', icon: GLYPHS.image, area: 'pictures' },
+  { id: 'gallery', label: 'Gallery', icon: GLYPHS.photos, area: 'gallery' },
   { id: 'song', label: 'Song', icon: PATHS.note, area: 'song' },
   { id: 'stuff', label: 'Stuff', icon: PATHS.game, area: 'items' },
   { id: 'links', label: 'Links', icon: PATHS.link, area: 'socials' },
   { id: 'mods', label: 'Mod of', icon: GLYPHS.shield, area: 'communities' },
   { id: 'dms', label: 'DMs', icon: PATHS.chat, area: 'dms' },
 ];
+
+/** The card face a tab's changes show on, where it isn't the profile. */
+const FACE_OF_SECTION: Partial<Record<SectionId, FaceId>> = {
+  stuff: 'stuff',
+  mods: 'reddit',
+};
 
 const sectionFor = (area: DraftArea): SectionId =>
   SECTIONS.find((section) => section.area === area)?.id ?? 'look';
@@ -139,7 +156,9 @@ const Studio = ({
     JSON.stringify(toDraft(start))
   );
   const [section, setSection] = useState<SectionId>('look');
-  const [side, setSide] = useState<Side>('front');
+  const [face, setFace] = useState<FaceId>('profile');
+  /** The gallery photo the preview shows while the gallery tab is open. */
+  const [photo, setPhoto] = useState(0);
   // The preview starts in the layout of the screen the editor is on.
   const [device, setDevice] = useState<Device>(() =>
     window.innerWidth < 880 ? 'phone' : 'desktop'
@@ -226,6 +245,12 @@ const Studio = ({
       placeholders: without(now.placeholders, slots),
     }));
   };
+  const setHobbies = (update: (hobbies: string[]) => string[]) =>
+    setDraft((now) => ({
+      ...now,
+      hobbies: update(now.hobbies),
+      placeholders: without(now.placeholders, ['hobbies']),
+    }));
   const setItems = (update: (items: DraftItem[]) => DraftItem[]) =>
     setDraft((now) => ({ ...now, items: update(now.items) }));
   const setCommunities = (update: (names: string[]) => string[]) =>
@@ -242,14 +267,6 @@ const Studio = ({
       ),
       placeholders: without(now.placeholders, ['socials']),
     }));
-  /** Turns a part of the card off or back on; what's in it is kept. */
-  const showSection = (section: HideableSection, on: boolean) =>
-    setDraft((now) => ({
-      ...now,
-      hidden: on
-        ? now.hidden.filter((entry) => entry !== section)
-        : [...now.hidden.filter((entry) => entry !== section), section],
-    }));
   /** Everything back to the placeholders; the look stays. Not saved yet. */
   const reset = () => {
     setConfirmReset(false);
@@ -258,6 +275,7 @@ const Studio = ({
     setAlert(null);
     setShowAll(false);
   };
+  const releaseGallery = () => change({ gallery: false });
   const changeLook = (update: Partial<ProfileDraft>) => {
     // Keep showing the current theme until a newly picked one has loaded.
     if (update.theme && themes[draft.theme]) setShown(draft.theme);
@@ -284,8 +302,10 @@ const Studio = ({
 
   const go = (id: SectionId) => {
     setSection(id);
-    // Apps, games and tools are on the back; everything else is on the front.
-    setSide(id === 'stuff' ? 'back' : 'front');
+    // Turn the preview to the face the tab changes: apps, games and tools
+    // have their own face, communities are on the Reddit face, and the
+    // rest is on the profile face.
+    setFace(FACE_OF_SECTION[id] ?? 'profile');
     // Start the new section just under the tabs, or where it is if that's
     // already in view.
     const box = scroller.current;
@@ -444,13 +464,14 @@ const Studio = ({
                 profile={preview}
                 Theme={Theme}
                 loading={!themes[wanted]}
-                both={section === 'look'}
-                side={side}
-                onSide={setSide}
+                all={section === 'look'}
+                face={face}
+                onFace={setFace}
                 device={device}
                 onDevice={setDevice}
                 focus={section === 'stuff' ? editing : null}
                 dm={section === 'dms'}
+                photo={section === 'gallery' ? photo : null}
               />
             </RedditStatsContext.Provider>
           </aside>
@@ -460,7 +481,7 @@ const Studio = ({
               <button
                 key={entry.id}
                 type="button"
-                className={`ed-tab tone-${entry.id}${section === entry.id ? ' is-on' : ''}`}
+                className={`ed-tab tone-${entry.id}${section === entry.id ? ' is-on' : ''}${draft.gallery && (entry.id === 'song' || entry.id === 'links') ? ' is-held' : ''}`}
                 aria-current={section === entry.id ? 'page' : undefined}
                 onClick={() => go(entry.id)}
               >
@@ -503,6 +524,14 @@ const Studio = ({
                 draft={draft}
                 problems={detailProblems}
                 change={changeDetails}
+                setHobbies={setHobbies}
+                hobbiesProblem={
+                  problems.find(
+                    (problem) =>
+                      problem.area === 'details' && problem.field === 'hobbies'
+                  )?.message
+                }
+                releaseGallery={releaseGallery}
               />
             )}
             {section === 'pics' && (
@@ -513,8 +542,30 @@ const Studio = ({
                 change={change}
               />
             )}
+            {section === 'gallery' && (
+              <GallerySection
+                draft={draft}
+                change={change}
+                showing={photo}
+                show={setPhoto}
+                problem={
+                  problems.find((problem) => problem.area === 'gallery')
+                    ?.message
+                }
+              />
+            )}
             {section === 'song' && (
-              <SongSection draft={draft} current={base.song} change={change} />
+              <HeldByGallery
+                held={draft.gallery}
+                what="your song"
+                release={releaseGallery}
+              >
+                <SongSection
+                  draft={draft}
+                  current={base.song}
+                  change={change}
+                />
+              </HeldByGallery>
             )}
             {section === 'stuff' && (
               <StuffSection
@@ -526,19 +577,21 @@ const Studio = ({
               />
             )}
             {section === 'links' && (
-              <LinksSection
-                draft={draft}
-                change={changeSocial}
-                onShow={(on) => showSection('socials', on)}
-              />
+              <HeldByGallery
+                held={draft.gallery}
+                what="your social links"
+                release={releaseGallery}
+              >
+                <LinksSection draft={draft} change={changeSocial} />
+              </HeldByGallery>
             )}
             {section === 'mods' && (
               <CommunitiesSection
                 draft={draft}
                 icons={icons}
                 setCommunities={setCommunities}
+                onShow={(showCommunities) => change({ showCommunities })}
                 lookUp={lookUp}
-                onShow={(on) => showSection('communities', on)}
               />
             )}
             {section === 'dms' && (
@@ -571,7 +624,7 @@ const Studio = ({
           <Confirm
             icon={GLYPHS.reset}
             title="Start over?"
-            text="Your details, pictures, apps, games, tools, links and communities go back to placeholders, the song to Neo Synthwave, and your DMs to open. Your theme stays. Nothing changes on your card until you save."
+            text="Your details, pictures, apps, games, tools, links and communities go back to placeholders, the song to Neo Synthwave, and your DMs to open. Your gallery is emptied and turned off, and your communities shown. Your theme stays. Nothing changes on your card until you save."
             act="Reset it all"
             onKeep={() => setConfirmReset(false)}
             onAct={reset}

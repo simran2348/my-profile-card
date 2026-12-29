@@ -4,7 +4,6 @@ import {
   DETAIL_LABELS,
   DM_MODES,
   EditError,
-  HIDEABLE_SECTIONS,
   ITEM_KINDS,
   ITEM_LABELS,
   LIMITS,
@@ -14,6 +13,7 @@ import {
   SOCIAL_LABELS,
   THEME_IDS,
   cleanAge,
+  cleanHobbies,
   cleanSubreddit,
   cleanTags,
   cleanLines,
@@ -22,6 +22,7 @@ import {
   communityListProblem,
   detailsProblems,
   dmProblem,
+  hobbiesProblem,
   isOneOf,
   isRecord,
   isRedditAvatar,
@@ -34,7 +35,6 @@ import {
   type Community,
   type DetailsInput,
   type Dm,
-  type HideableSection,
   type Item,
   type ItemKind,
   type NitroEffect,
@@ -71,23 +71,29 @@ export type ProfileDraft = {
   effects: boolean;
   nitroEffect: NitroEffect;
   details: DetailsInput;
+  /** Hobbies as typed, one per entry. */
+  hobbies: string[];
   /** A picture's address; empty means the owner's Reddit avatar. */
   avatar: string;
   /** A picture's address; empty means no banner. */
   banner: string;
   /** A library song's id, CURRENT_SONG, or null for no song. */
   song: string | null;
+  /** The gallery's pictures' addresses, in the order they show. */
+  photos: string[];
+  /** The profile face shows the gallery instead of hobbies, socials and song. */
+  gallery: boolean;
   items: DraftItem[];
   /** One entry per site, in the form's order; an empty value leaves it off. */
   socials: SocialInput[];
   /** Subreddit names as typed, in order. */
   communities: string[];
+  /** The Reddit face lists the communities. */
+  showCommunities: boolean;
   /** The DM button's setting, its message as typed. */
   dm: Dm;
   /** Parts showing their sample on the card until they're filled in. */
   placeholders: PlaceholderSlot[];
-  /** Parts turned off; what's in them is kept. */
-  hidden: HideableSection[];
 };
 
 /** The draft a card starts the editor with. */
@@ -102,12 +108,15 @@ export const toDraft = (profile: Profile): ProfileDraft => ({
     age: profile.age === null ? '' : String(profile.age),
     gender: profile.gender,
   },
+  hobbies: [...profile.hobbies],
   // A Reddit avatar is fetched fresh on save, so it shows as "use my Reddit avatar".
   avatar: isRedditAvatar(profile.avatar) ? '' : profile.avatar,
   banner: profile.banner?.src ?? '',
   song: profile.song
     ? (songByFile(profile.song.src)?.id ?? CURRENT_SONG)
     : null,
+  photos: [...profile.photos],
+  gallery: profile.gallery,
   items: profile.items.map((item) => ({
     id: item.id,
     kind: item.kind,
@@ -122,15 +131,15 @@ export const toDraft = (profile: Profile): ProfileDraft => ({
     return { kind, value: social ? socialInput(social) : '' };
   }),
   communities: profile.communities.map((community) => community.name),
+  showCommunities: profile.showCommunities,
   dm: { ...profile.dm },
   placeholders: [...profile.placeholders],
-  hidden: [...profile.hidden],
 });
 
 /**
- * The editor's Reset: every part back to its placeholder and turned on, the
- * Reddit avatar, the default song, and no banner, apps, games or tools. The
- * look (theme and effects) stays as it is.
+ * The editor's Reset: every part back to its placeholder, the Reddit
+ * avatar, the default song, and no banner, photos, apps, games or tools.
+ * The look (theme and effects) stays as it is.
  */
 export const resetDraft = (draft: ProfileDraft): ProfileDraft => ({
   theme: draft.theme,
@@ -143,15 +152,18 @@ export const resetDraft = (draft: ProfileDraft): ProfileDraft => ({
     age: '',
     gender: '',
   },
+  hobbies: [],
   avatar: '',
   banner: '',
   song: DEFAULT_SONG_ID,
+  photos: [],
+  gallery: false,
   items: [],
   socials: SOCIAL_KINDS.map((kind) => ({ kind, value: '' })),
   communities: [],
+  showCommunities: true,
   dm: { mode: 'open', message: '' },
   placeholders: [...PLACEHOLDER_SLOTS],
-  hidden: [],
 });
 
 // ---------------------------------------------------------------- reading
@@ -257,8 +269,13 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
   const placeholders = PLACEHOLDER_SLOTS.filter((slot) =>
     marked.includes(slot)
   );
-  const off = Array.isArray(value.hidden) ? value.hidden : [];
-  const hidden = HIDEABLE_SECTIONS.filter((section) => off.includes(section));
+  // An editor opened before hobbies, the gallery or the communities switch
+  // existed sends none of them.
+  const hobbies = value.hobbies === undefined ? [] : strings(value.hobbies);
+  const photos = value.photos === undefined ? [] : strings(value.photos);
+  const gallery = value.gallery === undefined ? false : value.gallery;
+  const showCommunities =
+    value.showCommunities === undefined ? true : value.showCommunities;
   if (!Array.isArray(value.items) || value.items.length > MAX_LIST) return null;
   const items: DraftItem[] = [];
   for (const entry of value.items) {
@@ -272,6 +289,10 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
     banner === null ||
     !socials ||
     !communities ||
+    !hobbies ||
+    !photos ||
+    typeof gallery !== 'boolean' ||
+    typeof showCommunities !== 'boolean' ||
     !dm
   ) {
     return null;
@@ -281,15 +302,18 @@ export const parseDraft = (value: unknown): ProfileDraft | null => {
     effects,
     nitroEffect,
     details,
+    hobbies,
     avatar,
     banner,
     song,
+    photos,
+    gallery,
     items,
     socials,
     communities,
+    showCommunities,
     dm,
     placeholders,
-    hidden,
   };
 };
 
@@ -308,6 +332,7 @@ export type DraftArea =
   | 'look'
   | 'details'
   | 'pictures'
+  | 'gallery'
   | 'song'
   | 'items'
   | 'socials'
@@ -349,6 +374,15 @@ export const draftProblems = (
       });
     }
   }
+  const hobbies = hobbiesProblem(draft.hobbies);
+  if (hobbies) {
+    problems.push({
+      area: 'details',
+      field: 'hobbies',
+      label: 'Hobbies',
+      message: hobbies,
+    });
+  }
   if (draft.avatar && !cleanUrl(draft.avatar)) {
     problems.push({
       area: 'pictures',
@@ -363,6 +397,31 @@ export const draftProblems = (
       field: 'banner',
       label: 'Banner',
       message: 'Upload an image or GIF.',
+    });
+  }
+  if (draft.photos.length > LIMITS.photos) {
+    problems.push({
+      area: 'gallery',
+      field: 'list',
+      label: 'Gallery',
+      message: `That’s ${draft.photos.length} photos; the limit is ${LIMITS.photos}.`,
+    });
+  }
+  draft.photos.forEach((src, index) => {
+    if (cleanUrl(src)) return;
+    problems.push({
+      area: 'gallery',
+      field: 'photo',
+      label: `Gallery · Photo ${index + 1}`,
+      message: 'Upload a picture or GIF.',
+    });
+  });
+  if (draft.gallery && draft.photos.length === 0) {
+    problems.push({
+      area: 'gallery',
+      field: 'list',
+      label: 'Gallery',
+      message: 'Add at least one photo, or turn the gallery off.',
     });
   }
   const songOk =
@@ -500,6 +559,16 @@ const communitiesFromDraft = (
   return list.slice(0, LIMITS.communities);
 };
 
+/** The gallery's photos as the card keeps them: each once, in order. */
+const photosFromDraft = (draft: ProfileDraft): string[] => {
+  const photos: string[] = [];
+  for (const typed of draft.photos) {
+    const src = cleanUrl(typed);
+    if (src && !photos.includes(src)) photos.push(src);
+  }
+  return photos.slice(0, LIMITS.photos);
+};
+
 const dmFromDraft = (draft: ProfileDraft): Dm => ({
   mode: draft.dm.mode,
   message: cleanLines(draft.dm.message, LIMITS.dm),
@@ -552,15 +621,18 @@ export const applyDraft = (
     bio: cleanText(details.bio, LIMITS.bio),
     age: cleanAge(cleanText(details.age, 8)),
     gender: cleanText(details.gender, LIMITS.gender),
+    hobbies: cleanHobbies(draft.hobbies),
     avatar: cleanUrl(draft.avatar),
     banner: banner ? { src: banner } : null,
     song: songFromDraft(draft, current),
+    photos: photosFromDraft(draft),
+    gallery: draft.gallery,
     items: itemsFromDraft(draft, current, newId),
     socials: socialsFromDraft(draft, current, newId),
     communities: communitiesFromDraft(draft, current, newId),
+    showCommunities: draft.showCommunities,
     dm: dmFromDraft(draft),
     placeholders: draft.placeholders,
-    hidden: draft.hidden,
   };
   // A part that's been filled in no longer shows its sample.
   return { ...profile, placeholders: keptPlaceholders(profile) };
@@ -632,9 +704,12 @@ export const previewProfile = (
     bio: cleanText(details.bio, LIMITS.bio),
     age: cleanAge(cleanText(details.age, 8)),
     gender: cleanText(details.gender, LIMITS.gender),
+    hobbies: cleanHobbies(draft.hobbies),
     avatar: cleanUrl(draft.avatar) || extras.redditAvatar,
     banner: banner ? { src: banner } : null,
     song: songFromDraft(draft, current),
+    photos: photosFromDraft(draft),
+    gallery: draft.gallery,
     items: draft.items.slice(0, LIMITS.items).map((item) => ({
       id: item.id,
       kind: item.kind,
@@ -652,8 +727,8 @@ export const previewProfile = (
       return handle ? [{ id: `preview-${kind}`, kind, handle, url }] : [];
     }),
     communities: communities.slice(0, LIMITS.communities),
+    showCommunities: draft.showCommunities,
     dm: dmFromDraft(draft),
     placeholders: draft.placeholders,
-    hidden: draft.hidden,
   };
 };

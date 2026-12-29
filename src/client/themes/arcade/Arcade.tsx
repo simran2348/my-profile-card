@@ -1,20 +1,23 @@
 import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-400.css';
 import './arcade.css';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { SocialIcon } from '../../card/icons';
 import {
   Avatar,
   BannerMedia,
-  CommunityIcon,
+  CommunityTiles,
   Facts,
   DmButton,
   DmPopup,
-  FlipButton,
+  FaceButtons,
   FlipCard,
+  Gallery,
+  Hobbies,
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditMark,
   RedditStatsPanel,
   Snoo,
   Tags,
@@ -27,6 +30,7 @@ import {
   type CardState,
   type Entry,
   type EntryKind,
+  type FaceId,
   type FactKind,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
@@ -333,7 +337,16 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
       </div>
     )}
 
-    {card.song && <Song song={card.song} />}
+    <Gallery
+      card={card}
+      className="ar-gallery"
+      arrows={{
+        prev: <Pix d={PIX_LEFT} size={14} color="currentColor" />,
+        next: <Pix d={PIX_RIGHT} size={14} color="currentColor" />,
+      }}
+    />
+
+    <Hobbies card={card} className="ar-hobbies" />
     {card.socials.all.length > 0 && (
       <div className="ar-socials">
         {card.socials.visible.map((social) => (
@@ -360,6 +373,65 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
         )}
       </div>
     )}
+    {card.song && <Song song={card.song} />}
+    <div className="ar-footer">
+      <DmButton card={card} className="ar-dm" />
+      <FaceButtons card={card} face="profile" className="ar-flip-btn" />
+    </div>
+  </div>
+);
+
+/** The apps face and the Reddit face: whose card it is, then `children`. */
+const Side = ({
+  profile,
+  card,
+  face,
+  label,
+  children,
+}: {
+  profile: Profile;
+  card: CardState;
+  face: FaceId;
+  label: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className={`ar-card is-${face}`}>
+    <div className="ar-top ar-back-top">
+      <span className="ar-blink ellipsis" style={{ color: '#2de2e6' }}>
+        {profile.displayName}
+      </span>
+      <span style={{ color: '#ffd23f' }}>{label}</span>
+    </div>
+    {children}
+    <div className="ar-footer">
+      <FaceButtons card={card} face={face} className="ar-flip-btn" />
+    </div>
+  </div>
+);
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <Side profile={profile} card={card} face="stuff" label="INVENTORY">
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+  </Side>
+);
+
+const OnReddit = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <Side
+    profile={profile}
+    card={card}
+    face="reddit"
+    label={
+      <span className="ar-reddit-tag">
+        <RedditMark size={12} />
+        REDDIT
+      </span>
+    }
+  >
+    <RedditStatsPanel card={card} className="ar-stats" title="Player since" />
     {card.communities.items.length > 0 && (
       <section className="ar-mods" aria-label="Communities I moderate">
         <div className="ar-sec-head">
@@ -370,58 +442,14 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
             className="ar-mini"
           />
         </div>
-        <div className="ar-subs">
-          {card.communities.items.map((entry) => (
-            <button
-              key={entry.id}
-              disabled={entry.placeholder}
-              data-placeholder={entry.placeholder || undefined}
-              className="ar-cart ar-cart-h"
-              onClick={() => card.activate(entry)}
-            >
-              <span
-                className="ar-cart-side"
-                style={{ background: tint(entry) }}
-              >
-                <CommunityIcon
-                  src={entry.icon}
-                  className="ar-sub-icon"
-                  fallback={<Pix d={PIX.community} size={14} color="#12122a" />}
-                />
-              </span>
-              <span className="ar-cart-body">
-                <span className="ar-cart-name ellipsis">{entry.name}</span>
-              </span>
-            </button>
-          ))}
-        </div>
+        <CommunityTiles
+          card={card}
+          className="ar-tiles"
+          fallback={<Pix d={PIX.community} size={20} color="#12122a" />}
+        />
       </section>
     )}
-    <RedditStatsPanel card={card} className="ar-stats" title="Player since" />
-    <div className="ar-footer">
-      <DmButton card={card} className="ar-dm" />
-      <FlipButton card={card} side="front" className="ar-flip-btn" />
-    </div>
-  </div>
-);
-
-const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
-  <div className="ar-card">
-    <div className="ar-top ar-back-top">
-      <span className="ar-blink ellipsis" style={{ color: '#2de2e6' }}>
-        {profile.displayName}
-      </span>
-      <span style={{ color: '#ffd23f' }}>INVENTORY</span>
-    </div>
-    {card.detail ? (
-      <Detail entry={card.detail} card={card} />
-    ) : (
-      <List card={card} />
-    )}
-    <div className="ar-footer">
-      <FlipButton card={card} side="back" className="ar-flip-btn" />
-    </div>
-  </div>
+  </Side>
 );
 
 export const Arcade = ({ profile, mobile, control }: ThemeProps) => {
@@ -509,10 +537,12 @@ export const Arcade = ({ profile, mobile, control }: ThemeProps) => {
 
       <FlipCard
         className="ar-flip"
-        flipped={card.flipped}
-        fit={card.fit}
-        front={<Front profile={profile} card={card} />}
-        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+        card={card}
+        faces={{
+          profile: <Front profile={profile} card={card} />,
+          stuff: <Back profile={profile} card={card} />,
+          reddit: <OnReddit profile={profile} card={card} />,
+        }}
       />
 
       <div className="ar-scan" aria-hidden />

@@ -20,21 +20,21 @@ type Props = {
   /** Icons found so far, by lower-case name; '' when one has none. */
   icons: ReadonlyMap<string, string>;
   setCommunities: (update: (names: string[]) => string[]) => void;
+  /** Shows or hides the communities on the card. */
+  onShow: (show: boolean) => void;
   /** Looks a newly added subreddit up, for its icon and its spelling. */
   lookUp: (name: string) => void;
-  /** Turns the section on the card on or off. */
-  onShow: (on: boolean) => void;
 };
 
 export const CommunitiesSection = ({
   draft,
   icons,
   setCommunities,
-  lookUp,
   onShow,
+  lookUp,
 }: Props) => {
   const names = draft.communities;
-  const shown = !draft.hidden.includes('communities');
+  const shown = draft.showCommunities;
 
   const accept = (typed: string, taken: readonly string[]): Accepted => {
     const name = cleanSubreddit(typed);
@@ -73,14 +73,14 @@ export const CommunitiesSection = ({
     <section className="ed-section" aria-label="Communities you moderate">
       <SectionHead
         title="Communities you run"
-        aside="They show on the front of your card, each with its own icon."
+        aside="They show on your card’s Reddit side as big tiles, each with its own icon."
       />
       <Toggle
-        label="Show this section on my card"
+        label="Show communities I moderate"
         hint={
           shown
-            ? '“Communities I moderate” sits under your links.'
-            : 'Hidden. Your list is kept for when you turn it back on.'
+            ? 'On: they show under your Reddit stats.'
+            : 'Off: your Reddit side shows just your stats. Your list is kept.'
         }
         on={shown}
         onChange={onShow}
@@ -110,7 +110,8 @@ export const CommunitiesSection = ({
         />
         {shown && names.length === 0 && (
           <p className="ed-aside ed-aside-solo">
-            No communities? No problem: your links get the space instead.
+            No communities? No problem: the Reddit side shows just your Reddit
+            stats.
           </p>
         )}
       </div>

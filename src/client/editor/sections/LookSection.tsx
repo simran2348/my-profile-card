@@ -46,7 +46,7 @@ export const LookSection = ({ draft, change }: Props) => (
   <section className="ed-section" aria-label="Theme">
     <SectionHead
       title="Pick a vibe"
-      aside="Tap one to try it on: both sides of your card show up there."
+      aside="Tap one to try it on: every side of your card shows up there."
     />
     <div className="ed-themes" role="radiogroup" aria-label="Theme">
       {THEME_IDS.map((id) => {

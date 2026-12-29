@@ -3,21 +3,25 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import './synthwave.css';
+import type { ReactNode } from 'react';
 import { Icon, PlayPause, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
-  CommunityIcon,
+  CommunityTiles,
   Eq,
   Facts,
   DmButton,
   DmPopup,
-  FlipButton,
+  FaceButtons,
   FlipCard,
+  Gallery,
+  Hobbies,
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditMark,
   RedditStatsPanel,
   Snoo,
   Tags,
@@ -29,6 +33,7 @@ import {
   useCard,
   type CardState,
   type Entry,
+  type FaceId,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
 import type { ThemeProps } from '../types';
@@ -250,7 +255,8 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
           <p className="clamp-2">{profile.bio}</p>
         </div>
       )}
-      {card.song && <Song song={card.song} />}
+      <Gallery card={card} className="sw-gallery" />
+      <Hobbies card={card} className="sw-hobbies" />
       {card.socials.all.length > 0 && (
         <div className="sw-socials">
           {card.socials.visible.map((social) => (
@@ -277,77 +283,93 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
           )}
         </div>
       )}
-      {card.communities.items.length > 0 && (
-        <section className="sw-mods" aria-label="Communities I moderate">
-          <div className="sw-sec-head">
-            <span>MODERATOR OF</span>
-            <MiniPager
-              pager={card.communities}
-              noun="communities"
-              className="sw-mini"
-            />
-          </div>
-          {card.communities.items.map((entry) => (
-            <button
-              key={entry.id}
-              disabled={entry.placeholder}
-              data-placeholder={entry.placeholder || undefined}
-              className="sw-row sw-mod k-community"
-              onClick={() => card.activate(entry)}
-            >
-              <span className="sw-row-icon" aria-hidden>
-                <CommunityIcon
-                  src={entry.icon}
-                  fallback={
-                    <Icon d={ENTRY_ICON.community} size={16} width={2} />
-                  }
-                />
-              </span>
-              <span className="sw-row-text">
-                <span className="sw-row-name ellipsis">{entry.name}</span>
-              </span>
-              {!entry.placeholder && (
-                <span className="sw-row-cta">VISIT ›</span>
-              )}
-            </button>
-          ))}
-        </section>
-      )}
-      <RedditStatsPanel
-        card={card}
-        className="sw-stats"
-        title="Redditor since"
-      />
+      {card.song && <Song song={card.song} />}
       <div className="sw-footer">
         <DmButton card={card} className="sw-dm" />
-        <FlipButton card={card} side="front" className="sw-flip-btn" />
+        <FaceButtons card={card} face="profile" className="sw-flip-btn" />
       </div>
     </div>
   );
 };
 
-const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
-  <div className="sw-card">
+/** The apps face and the Reddit face: the name again, small, then `children`. */
+const Side = ({
+  profile,
+  card,
+  face,
+  label,
+  children,
+}: {
+  profile: Profile;
+  card: CardState;
+  face: FaceId;
+  label: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className={`sw-card is-${face}`}>
     <div className="sw-neon" aria-hidden />
     <div className="sw-back-head">
       <div className="sw-name sw-name-sm ellipsis">
         {profile.displayName.toUpperCase()}
       </div>
-      <div className="sw-handle ellipsis">{card.backLabel}</div>
+      <div className="sw-handle ellipsis">{label}</div>
     </div>
+    {children}
+    <div className="sw-footer">
+      <FaceButtons card={card} face={face} className="sw-flip-btn" />
+    </div>
+  </div>
+);
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <Side profile={profile} card={card} face="stuff" label={card.backLabel}>
     {card.detail ? (
       <Detail entry={card.detail} card={card} />
     ) : (
       <List card={card} />
     )}
-    <div className="sw-footer">
-      <FlipButton card={card} side="back" className="sw-flip-btn" />
-    </div>
-  </div>
+  </Side>
+);
+
+const OnReddit = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <Side
+    profile={profile}
+    card={card}
+    face="reddit"
+    label={
+      <span className="sw-on-reddit">
+        <RedditMark size={13} />
+        ON REDDIT
+      </span>
+    }
+  >
+    <RedditStatsPanel card={card} className="sw-stats" title="Redditor since" />
+    {card.communities.items.length > 0 && (
+      <section className="sw-mods" aria-label="Communities I moderate">
+        <div className="sw-sec-head">
+          <span>MODERATOR OF</span>
+          <MiniPager
+            pager={card.communities}
+            noun="communities"
+            className="sw-mini"
+          />
+        </div>
+        <CommunityTiles
+          card={card}
+          className="sw-tiles"
+          fallback={<Icon d={ENTRY_ICON.community} size={20} width={2} />}
+        />
+      </section>
+    )}
+  </Side>
 );
 
 export const Synthwave = ({ profile, mobile, control }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4, control });
+  const card = useCard(profile, {
+    pageSize: 4,
+    communityPageSize: 3,
+    control,
+  });
 
   return (
     <div className={`card-board sw${mobile ? ' is-mobile' : ''}`}>
@@ -416,10 +438,12 @@ export const Synthwave = ({ profile, mobile, control }: ThemeProps) => {
 
       <FlipCard
         className="sw-flip"
-        flipped={card.flipped}
-        fit={card.fit}
-        front={<Front profile={profile} card={card} />}
-        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+        card={card}
+        faces={{
+          profile: <Front profile={profile} card={card} />,
+          stuff: <Back profile={profile} card={card} />,
+          reddit: <OnReddit profile={profile} card={card} />,
+        }}
       />
 
       <DmPopup card={card} className="sw-dm-pop" />

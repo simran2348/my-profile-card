@@ -25,7 +25,6 @@ const BACKGROUNDS: Record<ThemeId, string> = {
   scrapbook: '#efe3cf',
   vinyl: '#17110d',
   sakura: '#fbf6ef',
-  deepsea: '#041a33',
 };
 
 type Load =

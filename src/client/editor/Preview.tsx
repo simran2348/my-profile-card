@@ -7,13 +7,12 @@ import {
 } from 'react';
 import { shownProfile, type Profile } from '../../shared/profile';
 import { Icon } from '../card/icons';
-import { PATHS } from '../card/paths';
 import type { Theme } from '../prepare';
 import { HEIGHT } from '../board';
+import { cardFaces, type FaceId } from '../card/useCard';
 import { Segmented } from './controls';
 import { GLYPHS } from './glyphs';
 
-export type Side = 'front' | 'back';
 export type Device = 'phone' | 'desktop';
 
 /**
@@ -23,9 +22,9 @@ export type Device = 'phone' | 'desktop';
 const BOARD_WIDTH: Record<Device, number> = { phone: 380, desktop: 720 };
 /** Room between two boards. */
 const GAP = 14;
-/** A Front / Back label under a board: 24 px tall, 4 px below it. */
+/** A face's label under a board: 24 px tall, 4 px below it. */
 const LABEL = 28;
-/** Room kept under the card for the Front / Back and Phone / Desktop switches. */
+/** Room kept under the card for the face and Phone / Desktop switches. */
 const SWITCHES = 50;
 
 type Fit = { width: number; scale: number; mobile: boolean };
@@ -37,16 +36,52 @@ const fit = (w: number, h: number, width: number): Fit => ({
   mobile: width < 560,
 });
 
+type Group = { board: Fit; columns: number; rows: number };
+
+/** `count` boards in `columns` columns, as big as fits in w × h. */
+const fitGroup = (
+  w: number,
+  h: number,
+  width: number,
+  count: number,
+  columns: number
+): Group => {
+  const rows = Math.ceil(count / columns);
+  return {
+    board: fit(
+      (w - GAP * (columns - 1)) / columns,
+      (h - GAP * (rows - 1)) / rows - LABEL,
+      width
+    ),
+    columns,
+    rows,
+  };
+};
+
 /**
- * Two boards side by side or one above the other, whichever shows them
- * bigger; `stack` always puts them one above the other.
+ * Every face of the card at once, laid out to show them biggest. Phone cards
+ * go side by side and desktop cards one above the other, in the order the
+ * card turns through them. Two columns (the last card centred under the
+ * others) are tried when there are three faces, and a phone-card column only
+ * when the height is limited; either has to show the cards clearly bigger.
  */
-const fitPair = (w: number, h: number, width: number, stack: boolean) => {
-  const row = fit((w - GAP) / 2, h - LABEL, width);
-  const column = fit(w, (h - GAP) / 2 - LABEL, width);
-  return !stack && row.scale >= column.scale
-    ? { board: row, direction: 'row' as const }
-    : { board: column, direction: 'column' as const };
+const fitFaces = (
+  w: number,
+  h: number,
+  width: number,
+  count: number,
+  device: Device
+): Group => {
+  const limited = Number.isFinite(h);
+  const tries = [device === 'phone' ? count : 1];
+  if (device === 'phone' && limited) tries.push(1);
+  if (count > 2 && (device === 'phone' || limited)) tries.push(2);
+  let best = fitGroup(w, h, width, count, tries[0] ?? 1);
+  for (const columns of tries.slice(1)) {
+    const next = fitGroup(w, h, width, count, columns);
+    if (next.board.scale > best.board.scale * 1.1) best = next;
+  }
+  return best;
 };
 
 /** Wide screens put the preview beside the form, filling its column. */
@@ -117,17 +152,6 @@ const Board = ({ at, children }: { at: Fit; children: ReactNode }) => (
   </div>
 );
 
-const NoBack = ({ at }: { at: Fit }) => (
-  <div
-    className="pv-slot pv-empty"
-    style={{ width: at.width * at.scale, height: HEIGHT * at.scale }}
-  >
-    <Icon d={PATHS.flip} size={26} />
-    <p>No back yet</p>
-    <span>Add an app, game or tool and your card gets a flip side.</span>
-  </div>
-);
-
 const noop = () => undefined;
 
 type PreviewProps = {
@@ -135,83 +159,90 @@ type PreviewProps = {
   Theme: Theme | null;
   /** A new theme is still loading; the last one shows until it's in. */
   loading: boolean;
-  /** Both sides at once (while picking a theme), or one card to play with. */
-  both: boolean;
-  side: Side;
-  onSide: (side: Side) => void;
+  /** Every face at once (while picking a theme), or one card to play with. */
+  all: boolean;
+  face: FaceId;
+  onFace: (face: FaceId) => void;
   device: Device;
   onDevice: (device: Device) => void;
-  /** The app, game or tool being edited, shown open on the back. */
+  /** The app, game or tool being edited, shown open on the apps face. */
   focus: string | null;
-  /** The DM popup shows open on the front, while its tab is open. */
+  /** The DM popup shows open on the profile face, while its tab is open. */
   dm: boolean;
+  /** The gallery photo to show, while the gallery tab is open. */
+  photo: number | null;
 };
 
 /**
  * The card as it will look, updated as the owner types. While a theme is
- * being picked it shows the front and back together; otherwise one card
- * that the Front / Back switch turns over.
+ * being picked it shows every face together; otherwise one card that the
+ * face switch turns.
  */
 export const Preview = ({
   profile,
   Theme,
   loading,
-  both,
-  side,
-  onSide,
+  all,
+  face,
+  onFace,
   device,
   onDevice,
   focus,
   dm,
+  photo,
 }: PreviewProps) => {
   const { ref, w, h } = useSize();
   const wide = useWide();
   // Parts still waiting to be filled in show their sample text.
   const shown = shownProfile(profile);
   const [phone] = useState(phoneRoom);
-  // Wide desktop cards always stack, the front above the back.
-  const stack = device === 'desktop';
+  const faces = cardFaces(profile);
+  // A face the card no longer has (its apps were all removed) shows the profile.
+  const shownFace = faces.some((entry) => entry.face === face)
+    ? face
+    : 'profile';
   // The cards are only as tall as they need, up to the column's height
-  // beside the form, or what the screen has room for above it.
-  const pairRoom = w <= PHONE_WIDTH ? Number.POSITIVE_INFINITY : phone.pair;
-  const room = wide ? h - SWITCHES : both && stack ? pairRoom : phone.one;
-  const canFlip = profile.items.length > 0;
+  // beside the form, or what the screen has room for above it. Stacked
+  // desktop cards, or three phone cards, fill a phone's width.
+  const groupRoom = w <= PHONE_WIDTH ? Number.POSITIVE_INFINITY : phone.pair;
+  const tallGroup = device === 'desktop' || faces.length > 2;
+  const room = wide ? h - SWITCHES : all && tallGroup ? groupRoom : phone.one;
   const ready = Theme !== null && w > 0 && room > 0;
 
   let body: ReactNode = null;
   let used = Number.isFinite(room) ? room : phone.one;
-  if (ready && both) {
-    const { board, direction } = fitPair(w, room, BOARD_WIDTH[device], stack);
-    const tall = HEIGHT * board.scale + LABEL;
-    used = direction === 'row' ? tall : tall * 2 + GAP;
+  if (ready && all) {
+    const { board, columns, rows } = fitFaces(
+      w,
+      room,
+      BOARD_WIDTH[device],
+      faces.length,
+      device
+    );
+    const slot = board.width * board.scale;
+    used = rows * (HEIGHT * board.scale + LABEL) + (rows - 1) * GAP;
     body = (
-      <div className={`pv-pair is-${direction}`}>
-        <figure className="pv-side">
-          <Board at={board}>
-            <Theme
-              key="front"
-              profile={shown}
-              mobile={board.mobile}
-              control={{ side: 'front', onFlip: noop }}
-            />
-          </Board>
-          <figcaption className="pv-tag">Front</figcaption>
-        </figure>
-        <figure className="pv-side">
-          {canFlip ? (
+      <div
+        className="pv-faces"
+        style={{ width: Math.ceil(columns * slot + (columns - 1) * GAP) }}
+      >
+        {faces.map((entry) => (
+          <figure key={entry.face} className="pv-side">
             <Board at={board}>
               <Theme
-                key="back"
                 profile={shown}
                 mobile={board.mobile}
-                control={{ side: 'back', onFlip: noop }}
+                control={{ face: entry.face, onFlip: noop }}
               />
             </Board>
-          ) : (
-            <NoBack at={board} />
-          )}
-          <figcaption className="pv-tag is-back">Back</figcaption>
-        </figure>
+            <figcaption className={`pv-tag is-${entry.face}`}>
+              {entry.face === 'reddit' && (
+                <Icon d={GLYPHS.reddit} size={13} width={2.2} />
+              )}
+              {entry.label}
+            </figcaption>
+          </figure>
+        ))}
       </div>
     );
   } else if (ready) {
@@ -223,7 +254,7 @@ export const Preview = ({
           key="single"
           profile={shown}
           mobile={board.mobile}
-          control={{ side: canFlip ? side : 'front', onFlip: noop, focus, dm }}
+          control={{ face: shownFace, onFlip: noop, focus, dm, photo }}
         />
       </Board>
     );
@@ -241,14 +272,21 @@ export const Preview = ({
         )}
       </div>
       <div className="pv-switch">
-        {!both && (
+        {!all && (
           <Segmented
-            label="Card side"
-            value={canFlip ? side : 'front'}
-            onChange={onSide}
+            label="Card face"
+            value={shownFace}
+            onChange={onFace}
             choices={[
-              { value: 'front', label: 'Front' },
-              { value: 'back', label: 'Back', disabled: !canFlip },
+              { value: 'profile', label: 'Profile' },
+              {
+                value: 'stuff',
+                label:
+                  faces.find((entry) => entry.face === 'stuff')?.label ??
+                  'Apps & more',
+                disabled: !faces.some((entry) => entry.face === 'stuff'),
+              },
+              { value: 'reddit', label: 'Reddit' },
             ]}
           />
         )}

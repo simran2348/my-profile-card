@@ -2,7 +2,7 @@ import '@fontsource/caveat/latin-700.css';
 import '@fontsource/nunito/latin-400.css';
 import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-800.css';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import './scrapbook.css';
 import { Icon, PlayPause, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
@@ -10,15 +10,18 @@ import type { Profile } from '../../../shared/profile';
 import {
   Avatar,
   BannerMedia,
-  CommunityIcon,
+  CommunityTiles,
   Facts,
   DmButton,
   DmPopup,
-  FlipButton,
+  FaceButtons,
   FlipCard,
+  Gallery,
+  Hobbies,
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditMark,
   RedditStatsPanel,
   Tags,
 } from '../../card/parts';
@@ -28,6 +31,7 @@ import {
   useCard,
   type CardState,
   type Entry,
+  type FaceId,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
 import type { ThemeProps } from '../types';
@@ -434,7 +438,9 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
       </div>
     )}
 
-    {card.song && <Song song={card.song} />}
+    <Gallery card={card} className="sb-gallery" />
+
+    <Hobbies card={card} className="sb-hobbies" />
     {card.socials.all.length > 0 && (
       <div className="sb-socials">
         {card.socials.visible.map((social) => (
@@ -461,6 +467,75 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
         )}
       </div>
     )}
+    {card.song && <Song song={card.song} />}
+    <div className="sb-footer">
+      <DmButton card={card} className="sb-dm" />
+      <FaceButtons card={card} face="profile" className="sb-flip-btn" />
+    </div>
+  </div>
+);
+
+/** The apps face and the Reddit face: whose page it is, then `children`. */
+const Side = ({
+  profile,
+  card,
+  face,
+  label,
+  children,
+}: {
+  profile: Profile;
+  card: CardState;
+  face: FaceId;
+  label: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className={`sb-card is-${face}`}>
+    <Washi />
+    <div className="sb-back-head">
+      <span className="sb-name sb-name-sm ellipsis">
+        {profile.displayName}&apos;s
+      </span>
+      <span className="sb-back-sub">{label}</span>
+    </div>
+    {children}
+    <div className="sb-footer">
+      <FaceButtons card={card} face={face} className="sb-flip-btn" />
+    </div>
+  </div>
+);
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <Side
+    profile={profile}
+    card={card}
+    face="stuff"
+    label={card.backLabel.toLowerCase()}
+  >
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+  </Side>
+);
+
+const OnReddit = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <Side
+    profile={profile}
+    card={card}
+    face="reddit"
+    label={
+      <span className="sb-on-reddit">
+        <RedditMark size={14} />
+        reddit page
+      </span>
+    }
+  >
+    <RedditStatsPanel
+      card={card}
+      className="sb-stats"
+      title="on Reddit since"
+    />
     {card.communities.items.length > 0 && (
       <section className="sb-mods" aria-label="Communities I moderate">
         <div className="sb-sec-head">
@@ -471,69 +546,27 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
             className="sb-mini"
           />
         </div>
-        {card.communities.items.map((entry) => (
-          <button
-            key={entry.id}
-            disabled={entry.placeholder}
-            data-placeholder={entry.placeholder || undefined}
-            className="sb-row sb-mod"
-            onClick={() => card.activate(entry)}
-          >
-            <span className="sb-row-icon k-community" aria-hidden>
-              <CommunityIcon
-                src={entry.icon}
-                fallback={
-                  <Icon d={ENTRY_ICON.community} size={13} width={2.4} />
-                }
-              />
-            </span>
-            <span className="sb-row-text">
-              <span className="sb-row-name ellipsis">{entry.name}</span>
-            </span>
-            {!entry.placeholder && <span className="sb-row-cta">visit →</span>}
-          </button>
-        ))}
+        <CommunityTiles
+          card={card}
+          className="sb-tiles"
+          fallback={<Icon d={ENTRY_ICON.community} size={20} width={2.4} />}
+        />
       </section>
     )}
-    <RedditStatsPanel
-      card={card}
-      className="sb-stats"
-      title="on Reddit since"
-    />
-    <div className="sb-footer">
-      <DmButton card={card} className="sb-dm" />
-      <FlipButton card={card} side="front" className="sb-flip-btn" />
-    </div>
-  </div>
-);
-
-const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
-  <div className="sb-card">
-    <Washi />
-    <div className="sb-back-head">
-      <span className="sb-name sb-name-sm ellipsis">
-        {profile.displayName}&apos;s
-      </span>
-      <span className="sb-back-sub">{card.backLabel.toLowerCase()}</span>
-    </div>
-    {card.detail ? (
-      <Detail entry={card.detail} card={card} />
-    ) : (
-      <List card={card} />
-    )}
-    <div className="sb-footer">
-      <FlipButton card={card} side="back" className="sb-flip-btn" />
-    </div>
-  </div>
+  </Side>
 );
 
 export const Scrapbook = ({ profile, mobile, control }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4, control });
+  const card = useCard(profile, {
+    pageSize: 4,
+    communityPageSize: 3,
+    control,
+  });
 
   return (
     <div
       className={`card-board sb${mobile ? ' is-mobile' : ''}${
-        card.flipped ? ' is-flipped' : ''
+        card.face !== 'profile' ? ' is-flipped' : ''
       }`}
     >
       {card.effects && (
@@ -646,10 +679,12 @@ export const Scrapbook = ({ profile, mobile, control }: ThemeProps) => {
 
         <FlipCard
           className="sb-flip"
-          flipped={card.flipped}
-          fit={card.fit}
-          front={<Front profile={profile} card={card} />}
-          back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+          card={card}
+          faces={{
+            profile: <Front profile={profile} card={card} />,
+            stuff: <Back profile={profile} card={card} />,
+            reddit: <OnReddit profile={profile} card={card} />,
+          }}
         />
       </div>
 

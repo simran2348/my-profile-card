@@ -428,6 +428,7 @@ void test('a new card saves with its placeholders until each part is filled in',
     'displayName',
     'tags',
     'bio',
+    'hobbies',
     'communities',
   ]);
   // A slot that's been filled in is dropped even if the draft still marks it.
@@ -461,17 +462,22 @@ void test('Reset puts every part back to its placeholder but keeps the look', ()
   const profile = { ...blank(), theme: 'holo' as const, effects: false };
   const draft = edit(profile, {
     details: { ...toDraft(profile).details, status: 'Hello', age: '30' },
-    hidden: ['socials', 'communities'],
+    hobbies: ['Chess'],
     items: [item()],
     socials: links({ github: 'octo' }),
     communities: ['devvit'],
+    showCommunities: false,
     banner: 'https://i.redd.it/banner.png',
+    photos: ['https://i.redd.it/photo.png'],
+    gallery: true,
   });
   const reset = resetDraft(draft);
+  assert.deepEqual([reset.photos, reset.gallery], [[], false]);
+  assert.equal(reset.showCommunities, true);
   assert.equal(reset.theme, 'holo');
   assert.equal(reset.effects, false);
   assert.deepEqual(reset.placeholders, [...PLACEHOLDER_SLOTS]);
-  assert.deepEqual(reset.hidden, []);
+  assert.deepEqual(reset.hobbies, []);
   assert.equal(reset.song, 'neo-synthwave');
   assert.deepEqual(
     [reset.items, reset.communities, reset.avatar, reset.banner],
@@ -491,27 +497,29 @@ void test('a Reddit avatar opens in the editor as "use my Reddit avatar"', () =>
   );
 });
 
-void test('turning a part off is saved, and keeps what is in it', () => {
-  const profile = {
-    ...blank(),
-    communities: [{ id: 'c1', name: 'devvit', desc: '', icon: null }],
-  };
+void test('hobbies are saved cleaned, checked, and read back', () => {
+  const profile = blank();
   const saved = applyDraft(
     profile,
-    edit(profile, { hidden: ['communities', 'socials'] }),
+    edit(profile, { hobbies: ['  Chess ', 'Synth   wave'] }),
     counter()
   );
-  assert.deepEqual(saved.hidden, ['communities', 'socials']);
-  assert.equal(saved.communities.length, 1);
-  const draft = edit(profile, { hidden: ['socials'] });
-  assert.deepEqual(parseDraft(JSON.parse(JSON.stringify(draft)))?.hidden, [
-    'socials',
-  ]);
-  // Cards saved while About and badges could be turned off show them again.
+  assert.deepEqual(saved.hobbies, ['Chess', 'Synth wave']);
+  assert.deepEqual(toDraft(saved).hobbies, ['Chess', 'Synth wave']);
+  // Too many, or one too long, can't be saved.
+  const many = edit(profile, { hobbies: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] });
   assert.deepEqual(
-    parseProfile({ ...profile, hidden: ['bio', 'tags', 'socials'] }).hidden,
-    ['socials']
+    draftProblems(many, profile).map((problem) => problem.field),
+    ['hobbies']
   );
+  const draft = edit(profile, { hobbies: ['Chess'] });
+  assert.deepEqual(parseDraft(JSON.parse(JSON.stringify(draft)))?.hobbies, [
+    'Chess',
+  ]);
+  // An editor opened before hobbies existed sends none.
+  const { hobbies: _, ...older } = draft;
+  assert.deepEqual(parseDraft(JSON.parse(JSON.stringify(older)))?.hobbies, []);
+  assert.equal(parseDraft({ ...draft, hobbies: [3] }), null);
 });
 
 void test('the DM setting is saved, checked, previewed and reset', () => {
@@ -565,4 +573,63 @@ void test('the DM setting is saved, checked, previewed and reset', () => {
     mode: 'open',
     message: '',
   });
+});
+
+void test('the gallery needs a photo to be on, and keeps its photos when off', () => {
+  const profile = blank();
+  const photo = (n: number) => `https://i.redd.it/photo-${n}.gif`;
+  const empty = draftProblems(edit(profile, { gallery: true }), profile);
+  assert.deepEqual(
+    empty.map((problem) => [problem.area, problem.message]),
+    [['gallery', 'Add at least one photo, or turn the gallery off.']]
+  );
+  const tooMany = draftProblems(
+    edit(profile, { photos: [1, 2, 3, 4, 5, 6].map(photo) }),
+    profile
+  );
+  assert.equal(tooMany[0]?.area, 'gallery');
+  const bad = draftProblems(edit(profile, { photos: ['nope'] }), profile);
+  assert.equal(bad[0]?.label, 'Gallery · Photo 1');
+
+  const on = applyDraft(
+    profile,
+    edit(profile, { gallery: true, photos: [photo(2), photo(1), photo(2)] }),
+    counter()
+  );
+  assert.deepEqual([on.gallery, on.photos], [true, [photo(2), photo(1)]]);
+  const off = applyDraft(on, edit(on, { gallery: false }), counter());
+  assert.deepEqual([off.gallery, off.photos], [false, [photo(2), photo(1)]]);
+  assert.deepEqual(toDraft(off).photos, [photo(2), photo(1)]);
+  const shown = previewProfile(on, edit(on, { photos: [photo(3)] }), {
+    redditAvatar: '',
+    icons: new Map(),
+  });
+  assert.deepEqual(shown.photos, [photo(3)]);
+});
+
+void test('the communities can be hidden, and an older editor still saves', () => {
+  const profile = blank();
+  const hidden = applyDraft(
+    profile,
+    edit(profile, { communities: ['devvit'], showCommunities: false }),
+    counter()
+  );
+  assert.equal(hidden.showCommunities, false);
+  assert.equal(hidden.communities[0]?.name, 'devvit');
+  assert.equal(toDraft(hidden).showCommunities, false);
+
+  // A draft from before the gallery and the switch reads with both at rest.
+  const older = JSON.parse(JSON.stringify(toDraft(profile)));
+  delete older.photos;
+  delete older.gallery;
+  delete older.showCommunities;
+  const read = parseDraft(older);
+  assert.deepEqual(
+    [read?.photos, read?.gallery, read?.showCommunities],
+    [[], false, true]
+  );
+  const good = JSON.parse(JSON.stringify(toDraft(profile)));
+  assert.equal(parseDraft({ ...good, gallery: 'yes' }), null);
+  assert.equal(parseDraft({ ...good, photos: [3] }), null);
+  assert.equal(parseDraft({ ...good, showCommunities: 1 }), null);
 });

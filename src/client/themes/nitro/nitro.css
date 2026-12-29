@@ -28,11 +28,10 @@
   animation: nt-rise linear infinite;
 }
 
-/* Both sides share the card's full size. A card with no back can be shorter. */
+/* Every face shares the card's full size. */
 .nt-flip {
   width: 440px;
-  --card-full: 500px;
-  height: var(--card-full);
+  height: 500px;
   z-index: 2;
 }
 .is-mobile .nt-flip {
@@ -82,7 +81,7 @@
   flex-direction: column;
 }
 
-/* The flip button, centred at the bottom of both sides. */
+/* The flip button, centred at the bottom of every face. */
 .nt-footer {
   flex: none;
   margin-top: auto;
@@ -99,6 +98,15 @@
 .nt-flip-btn:hover {
   background: #2f3140;
   border-color: #ff6fa3;
+}
+.nt-flip-btn.is-current {
+  border-color: transparent;
+  background: linear-gradient(90deg, #8b7bff, #ff6fa3);
+  color: #ffffff;
+}
+/* Reddit's orange would vanish into the highlight, so its logo goes white. */
+.nt-flip-btn.is-current .reddit-mark {
+  color: #ffffff;
 }
 
 .nt-banner {
@@ -296,7 +304,7 @@
   font-size: 18px;
   line-height: 22px;
 }
-/* The small line under the name on the back: what the back holds. */
+/* The small line under the name on the apps and Reddit faces: what the face holds. */
 .nt-handle {
   font-size: 13px;
   line-height: 18px;
@@ -563,9 +571,75 @@
   color: #17181d;
 }
 
-/* Communities I moderate: compact rows, two at a time. */
+/* Communities I moderate: round tiles, three at a time. */
 .nt-mods {
-  margin-top: 8px;
+  margin-top: 12px;
+}
+.nt-tiles {
+  margin-top: 6px;
+  --tile-icon: 42px;
+}
+.nt-tiles .sub-tile {
+  background: #1f2027;
+  color: #f2f3f5;
+}
+.nt-tiles .sub-tile:hover {
+  background: #272934;
+}
+.nt-tiles .sub-tile[data-placeholder] {
+  border: 1px dashed #4a4d5a;
+  background: none;
+  color: #a3a6b1;
+}
+.nt-tiles .sub-tile-icon {
+  background: #ffb547;
+  color: #17181d;
+  box-shadow:
+    0 0 0 2px #17181d,
+    0 0 0 3.5px rgba(139, 123, 255, 0.7);
+}
+.nt-tiles .sub-tile[data-placeholder] .sub-tile-icon {
+  background: #262833;
+  color: #a3a6b1;
+  box-shadow: none;
+}
+
+/* Hobbies: soft chips under the song. */
+.nt-hobbies {
+  margin-top: 10px;
+}
+.nt-hobbies .hobby {
+  border: 1px solid rgba(139, 123, 255, 0.45);
+  background: rgba(139, 123, 255, 0.12);
+  color: #dcd6ff;
+}
+.nt-hobbies .hobby:nth-child(3n + 2) {
+  border-color: rgba(255, 111, 163, 0.45);
+  background: rgba(255, 111, 163, 0.12);
+  color: #ffd3e3;
+}
+.nt-hobbies .hobby:nth-child(3n + 3) {
+  border-color: rgba(126, 231, 135, 0.4);
+  background: rgba(126, 231, 135, 0.1);
+  color: #d4f8d7;
+}
+.nt-hobbies .hobby.is-placeholder {
+  border: 1px dashed #4a4d5a;
+  background: none;
+  color: #a3a6b1;
+}
+
+/* The Reddit face: the label with Reddit's logo, then the stats and tiles. */
+.nt {
+  --reddit: #ff6a3d;
+}
+.nt-on-reddit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.nt-back-body.is-reddit {
+  padding-top: 12px;
 }
 .nt-sec-head {
   display: flex;
@@ -579,30 +653,8 @@
 .nt-mini > button {
   background: #262833;
 }
-.nt-mod-rows {
-  margin-top: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.nt-mod {
-  height: 34px;
-  gap: 10px;
-  padding: 0 6px 0 6px;
-}
-.nt-mod .nt-row-icon {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-}
-.nt-mod .nt-row-name {
-  font-size: 13px;
-}
-.nt-mod .nt-cta {
-  padding: 2px 9px;
-}
 
-/* The back: the banner again, then who it belongs to, then the lists. */
+/* The apps and Reddit faces: the banner again, then who it belongs to. */
 .nt-strip {
   flex: none;
 }
@@ -849,18 +901,12 @@
   color: #b5bac1;
 }
 
-/* Communities sit in a round tile, like their icons on Reddit. */
-.nt-mod .nt-row-icon {
-  border-radius: 50%;
-}
-
 .nt-hint {
   color: #ff6fa3;
 }
 
-/* "Redditor since": fills the front when nothing's below the song. */
+/* "Redditor since", on the Reddit face. */
 .nt-stats {
-  margin-top: 18px;
   --stats-bg: #1f2027;
   --stats-border: 1px dashed #4a4d5a;
   --stats-label: #a3a6b1;
@@ -888,4 +934,31 @@
   --dm-pop-border: 1px solid rgba(139, 123, 255, 0.5);
   --dm-pop-accent: #b4a9ff;
   --dm-pop-btn-border: 1px solid rgba(139, 123, 255, 0.45);
+}
+
+/* The photo gallery: a rounded frame edged in the ring's gradient, with
+   glassy round buttons and a gradient pill for the photo showing. */
+.nt-gallery {
+  /* Fills the room left above the footer. */
+  flex: 1 1 0;
+  margin: 10px 14px 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background:
+    linear-gradient(#0e0f13, #0e0f13) padding-box,
+    linear-gradient(120deg, #8b7bff, #ff6fa3) border-box;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.nt-gallery .gallery-window {
+  border-radius: 10px;
+}
+.nt-gallery .gallery-btn {
+  background: rgba(23, 24, 29, 0.72);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(139, 123, 255, 0.85),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+}
+.nt-gallery .gallery-dots > i.is-on {
+  background: linear-gradient(90deg, #8b7bff, #ff6fa3);
 }

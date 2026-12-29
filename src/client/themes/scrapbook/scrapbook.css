@@ -174,12 +174,11 @@
   width: calc(100% - 32px);
   max-width: 440px;
 }
-/* Both sides share the card's full size. A card with no back can be shorter. */
+/* Every face shares the card's full size. */
 .sb-flip {
   z-index: 2;
   width: 100%;
-  --card-full: 476px;
-  height: var(--card-full);
+  height: 476px;
 }
 .sb-card {
   position: relative;
@@ -203,7 +202,7 @@
   flex: 1 1 auto;
   min-height: 0;
 }
-/* The doodle points at the photo, which is on the front. */
+/* The doodle points at the photo, which is on the profile face. */
 .sb-doodle {
   transition: opacity 0.3s;
 }
@@ -318,7 +317,7 @@
     700 36px/54px Caveat,
     cursive;
 }
-/* The small line under the name on the back: what the back holds. */
+/* The small line under the name on the apps and Reddit faces: what the face holds. */
 .sb-handle {
   margin-top: 2px;
   font-size: 13px;
@@ -874,16 +873,89 @@
 .sb-mini > span {
   font-family: Nunito, system-ui, sans-serif;
 }
-.sb-mod {
+/* Communities as little polaroids, each pinned a touch crooked. */
+.sb-tiles {
   margin-top: 6px;
-  height: 36px;
+  --tile-icon: 42px;
 }
-.sb-mod .sb-row-icon {
-  width: 24px;
-  height: 24px;
+.sb-tiles .sub-tile {
+  border: 1.5px solid #2b2a33;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #2b2a33;
+  box-shadow: 2px 2px 0 #2b2a33;
+  transform: rotate(-1.2deg);
+}
+.sb-tiles .sub-tile:nth-child(2n) {
+  transform: rotate(1.4deg);
+}
+.sb-tiles .sub-tile:hover {
+  background: #fff8e1;
+}
+.sb-tiles .sub-tile[data-placeholder] {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+  color: #5f5a52;
+}
+.sb-tiles .sub-tile-icon {
+  background: #fff3c4;
+  color: #2b2a33;
+  box-shadow: 0 0 0 1.5px #2b2a33;
+}
+.sb-tiles .sub-tile-name {
+  font:
+    700 12px/15px Nunito,
+    system-ui,
+    sans-serif;
 }
 
-/* The back: whose stuff it is, in handwriting. */
+/* Hobbies as paper labels in the sticker colours. */
+.sb-hobbies {
+  margin-top: 12px;
+  --hobby-h: 23px;
+}
+.sb-hobbies .hobby {
+  border: 1.5px solid #2b2a33;
+  border-radius: 4px;
+  background: #fff3c4;
+  color: #2b2a33;
+  font:
+    700 12px/14px Nunito,
+    system-ui,
+    sans-serif;
+  transform: rotate(-1deg);
+}
+.sb-hobbies .hobby:nth-child(3n + 2) {
+  background: #ffd9e1;
+  transform: rotate(1deg);
+}
+.sb-hobbies .hobby:nth-child(3n) {
+  background: #d7ecff;
+}
+.sb-hobbies .hobby.is-placeholder {
+  border-style: dashed;
+  background: none;
+  color: #5f5a52;
+  transform: none;
+}
+
+/* The Reddit face: Reddit's logo as a little sticker. */
+.sb {
+  --reddit: #ff5c28;
+}
+.sb-on-reddit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sb-on-reddit .reddit-mark {
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 1.5px #2b2a33;
+}
+
+/* The apps and Reddit faces: whose page it is, in handwriting. */
 .sb-back-head {
   display: flex;
   align-items: baseline;
@@ -903,13 +975,13 @@
   color: #5f5a52;
 }
 
-/* The flip button: a paper tag pinned to the bottom-right of both sides. */
+/* The flip button: a paper tag pinned to the bottom centre of every face. */
 .sb-footer {
   margin-top: auto;
   padding-top: 8px;
   display: flex;
   gap: 8px;
-  justify-content: flex-end;
+  justify-content: center;
 }
 .sb-foot + .sb-footer,
 .sb-detail + .sb-footer {
@@ -919,7 +991,7 @@
   height: 28px;
   border: 1.5px solid #2b2a33;
   border-radius: 4px 14px 14px 4px;
-  background: #ffd23f;
+  background: #fffdf7;
   color: #2b2a33;
   font:
     700 18px/20px Caveat,
@@ -928,7 +1000,10 @@
   transform: rotate(-1.5deg);
 }
 .sb-flip-btn:hover {
-  background: #ffe066;
+  background: #fff4b8;
+}
+.sb-flip-btn.is-current {
+  background: #ffd23f;
 }
 
 /* "Tap to play" in handwriting, where the tape progress goes. */
@@ -942,9 +1017,9 @@
   color: #ff6b6b;
 }
 
-/* "on Reddit since": fills the front when nothing's below the song. */
+/* "on Reddit since", on the Reddit face. */
 .sb-stats {
-  margin-top: 23px;
+  margin-top: 14px;
   --stats-bg: #fffdf7;
   --stats-border: 1.5px solid #2b2a33;
   --stats-radius: 8px;
@@ -982,4 +1057,76 @@
   --dm-pop-accent: #2f6fde;
   --dm-pop-shadow: 4px 4px 0 #2b2a33;
   --dm-pop-btn-border: 1.5px solid #2b2a33;
+}
+
+/* The photo gallery: a polaroid taped to the page, with sticker buttons and
+   the dots inked in its bottom strip. */
+.sb-gallery {
+  /* Fills the room left above the footer. */
+  flex: 1 1 0;
+  margin: 16px 8px 4px;
+  border-radius: 2px;
+  background: #ffffff;
+  box-shadow:
+    0 2px 6px rgba(80, 60, 30, 0.28),
+    inset 0 0 0 1px #ece4d2;
+  transform: rotate(-1deg);
+}
+.sb-gallery .gallery-window {
+  inset: 7px 7px 22px;
+  border-radius: 0;
+  background: #2b2a33;
+}
+.sb-gallery::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: -10px;
+  left: 50%;
+  width: 74px;
+  height: 20px;
+  margin-left: -37px;
+  transform: rotate(-3deg);
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(255, 107, 107, 0.6) 0 6px,
+    rgba(255, 214, 165, 0.65) 6px 12px
+  );
+  pointer-events: none;
+}
+.sb-gallery .gallery-btn {
+  width: 30px;
+  height: 30px;
+  margin-top: -22px;
+  border: 1.5px solid #2b2a33;
+  background: #fff4b8;
+  color: #2b2a33;
+  box-shadow: 1.5px 2px 0 rgba(43, 42, 51, 0.35);
+}
+.sb-gallery .gallery-btn.is-prev {
+  left: 12px;
+  transform: rotate(-6deg);
+}
+.sb-gallery .gallery-btn.is-next {
+  right: 12px;
+  transform: rotate(5deg);
+}
+.sb-gallery .gallery-btn:active {
+  transform: scale(0.9);
+}
+.sb-gallery .gallery-dots {
+  bottom: 7px;
+  gap: 6px;
+}
+.sb-gallery .gallery-dots > i,
+.sb-gallery .gallery-dots > i.is-on {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid #2b2a33;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+.sb-gallery .gallery-dots > i.is-on {
+  background: #ff6b6b;
 }

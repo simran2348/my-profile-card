@@ -4,7 +4,6 @@ import { applyDraft, parseDraft } from '../../shared/draft';
 import {
   EditError,
   cleanSubreddit,
-  showsRedditStats,
   type ProfileResponse,
 } from '../../shared/profile';
 import {
@@ -55,12 +54,8 @@ api.get('/profile', async (c) => {
       console.error(`Could not record card ${postId}: ${String(error)}`);
     });
   }
-  // Visitors only need the stats when the card shows them; the owner gets
-  // them anyway, for the editor's preview.
-  const stats =
-    isOwner || showsRedditStats(profile)
-      ? await redditStats(profile.username)
-      : null;
+  // Every card has a Reddit side with the owner's stats.
+  const stats = await redditStats(profile.username);
   return c.json<ProfileResponse>({ profile, isOwner, stats });
 });
 

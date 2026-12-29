@@ -20,6 +20,7 @@
   --lime: #a6e86b;
   --red: #ff5d6c;
   --blurple: #8f9bff;
+  --aqua: #3ee0e8;
   --tone: var(--pink);
   font:
     600 15px/1.45 Nunito,
@@ -52,6 +53,9 @@
 }
 .tone-pics {
   --tone: var(--mint);
+}
+.tone-gallery {
+  --tone: var(--aqua);
 }
 .tone-song {
   --tone: var(--lilac);
@@ -446,15 +450,14 @@
   text-align: left;
   -webkit-font-smoothing: auto;
 }
-.pv-pair {
+/* Every face at once, in rows as wide as the layout allows; a last card
+   on its own is centred under the others. */
+.pv-faces {
   display: flex;
+  flex-wrap: wrap;
   gap: 14px;
   align-items: flex-start;
   justify-content: center;
-}
-.pv-pair.is-column {
-  flex-direction: column;
-  align-items: center;
 }
 .pv-side {
   display: flex;
@@ -463,6 +466,9 @@
   gap: 4px;
 }
 .pv-tag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   padding: 0 12px;
   border-radius: 6px;
   background: var(--sun);
@@ -474,30 +480,14 @@
   transform: rotate(-3deg);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
-.pv-tag.is-back {
+.pv-tag.is-stuff {
   background: var(--sky);
   transform: rotate(2.5deg);
 }
-.pv-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 16px;
-  border: 2px dashed rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow: none;
-  color: var(--muted);
-  text-align: center;
-}
-.pv-empty p {
-  color: var(--text);
-  font-weight: 900;
-  font-size: 15px;
-}
-.pv-empty span {
-  font-size: 12px;
+.pv-tag.is-reddit {
+  background: #ff5722;
+  color: #ffffff;
+  transform: rotate(-1.5deg);
 }
 .pv-loading {
   position: absolute;
@@ -524,6 +514,7 @@
 }
 .pv-switch {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   padding: 14px 0 0;
@@ -1457,38 +1448,6 @@ textarea.ed-input {
   animation-delay: -1.6s;
 }
 
-.ed-sw-deepsea {
-  background: linear-gradient(#0b5089, #041a33);
-}
-.ed-sw-deepsea i {
-  left: 14px;
-  top: 12px;
-  width: 50px;
-  height: 50px;
-  border: 5px solid #c9a227;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #3c9ad6, #0a3b6b);
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35);
-}
-.ed-sw-deepsea b,
-.ed-sw-deepsea em {
-  bottom: -14px;
-  border: 2px solid rgba(255, 255, 255, 0.75);
-  border-radius: 50%;
-  animation: ed-bubble 2.8s ease-in infinite;
-}
-.ed-sw-deepsea b {
-  right: 26px;
-  width: 12px;
-  height: 12px;
-}
-.ed-sw-deepsea em {
-  right: 52px;
-  width: 7px;
-  height: 7px;
-  animation-delay: -1.3s;
-}
-
 /* ---------------------------------------------------------------- pictures */
 
 .ed-avatar-row {
@@ -1601,6 +1560,126 @@ textarea.ed-input {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* ---------------------------------------------------------------- gallery */
+
+.ed-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ed-photo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ed-photo-pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #0e0c18;
+  transition:
+    border-color 0.2s,
+    transform 0.15s;
+}
+.ed-photo-pic:active {
+  transform: scale(0.97);
+}
+/* The whole photo over a blurred copy filling the tile, as on the card. */
+.ed-photo-pic > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ed-photo.is-showing .ed-photo-pic {
+  border-color: var(--tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 30%, transparent);
+}
+.ed-photo-num {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: rgba(18, 15, 31, 0.8);
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 800;
+}
+.ed-photo.is-showing .ed-photo-num {
+  background: var(--tone);
+  color: var(--ink);
+}
+.ed-photo-tools {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.ed-photo-tools button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--panel-2);
+}
+.ed-photo-tools button.is-danger {
+  color: var(--red);
+}
+.ed-photo-tools button:disabled {
+  opacity: 0.35;
+}
+.ed-photo.is-add .ed-photo-pic {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  border: 2px dashed color-mix(in srgb, var(--tone) 60%, transparent);
+  background: color-mix(in srgb, var(--tone) 8%, transparent);
+  color: var(--tone);
+  font-size: 13px;
+  font-weight: 800;
+}
+/* A part the gallery has taken the place of: shown, but can't be changed
+   until the gallery is off. */
+.ed-is-held {
+  opacity: 0.4;
+  filter: grayscale(0.6);
+}
+.ed-held-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 14px 0 6px;
+  padding: 12px 14px;
+  border: 2px dashed color-mix(in srgb, var(--aqua) 55%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--aqua) 8%, var(--panel));
+}
+.ed-held-note p {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.ed-tab.is-held {
+  opacity: 0.5;
 }
 
 /* ---------------------------------------------------------------- songs */
@@ -2290,12 +2369,6 @@ textarea.ed-input {
 @keyframes ed-petal {
   to {
     transform: translate(-28px, 100px) rotate(320deg);
-  }
-}
-@keyframes ed-bubble {
-  to {
-    transform: translateY(-96px);
-    opacity: 0.2;
   }
 }
 @keyframes ed-pulse {

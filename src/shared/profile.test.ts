@@ -3,18 +3,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import {
+  LIMITS,
   PLACEHOLDER_SLOTS,
   applyCommunityLookups,
   applyFreshPictures,
   compactNumber,
   joinedLabel,
   parseProfileResponse,
-  showsRedditStats,
-  fitsContent,
+  cleanHobbies,
+  hobbiesProblem,
+  isCakeDay,
   dmLink,
   dmNote,
   initialOf,
   keptPlaceholders,
+  showsGallery,
   showsPlaceholder,
   shownProfile,
   cleanCommunityIcon,
@@ -129,9 +132,13 @@ void test('a filled-in part stops showing its placeholder', () => {
   assert.deepEqual(keptPlaceholders(filled), [
     'displayName',
     'bio',
+    'hobbies',
     'socials',
     'communities',
   ]);
+  assert.ok(
+    !keptPlaceholders({ ...filled, hobbies: ['Chess'] }).includes('hobbies')
+  );
 });
 
 void test('cleanUrl only allows web links', () => {
@@ -514,93 +521,106 @@ void test('an avatar with no picture shows the first character, capitalized', ()
   assert.equal(initialOf('   '), '?');
 });
 
-void test('a part turned off is left off the card, placeholder and all', () => {
-  const sample = sampleProfile('tester', '');
+void test('an older card shows the links it once hid, but not hidden communities', () => {
   const filled = {
     ...blank(),
     bio: 'Hi',
-    gender: 'Woman',
     socials: [{ id: 's', kind: 'github' as const, handle: 'octo', url: '' }],
     communities: [{ id: 'c', name: 'devvit', desc: '', icon: null }],
-    hidden: ['socials' as const, 'communities' as const],
+    hidden: ['socials', 'communities'],
   };
-  const shown = shownProfile(filled);
-  assert.deepEqual(
-    [shown.bio, shown.gender, shown.socials, shown.communities],
-    ['Hi', 'Woman', [], []]
-  );
-  // What's in a hidden part is kept, for turning it back on.
+  // Stored before the switch existed: no showCommunities, only `hidden`.
+  const stored: Record<string, unknown> = JSON.parse(JSON.stringify(filled));
+  delete stored.showCommunities;
+  const card = shownProfile(parseProfile(stored));
+  assert.equal(card.socials[0]?.handle, 'octo');
+  // The communities stay hidden, and are kept for turning them back on.
+  assert.equal(card.showCommunities, false);
+  assert.equal(card.communities[0]?.name, 'devvit');
+  assert.ok(!('hidden' in card));
+  assert.equal(parseProfile({ ...stored, hidden: [] }).showCommunities, true);
   assert.equal(
-    parseProfile(JSON.parse(JSON.stringify(filled))).socials[0]?.handle,
-    'octo'
+    parseProfile({ ...stored, showCommunities: true }).showCommunities,
+    true
   );
-  // A new card's samples go too when their part is off.
-  const quiet = shownProfile({ ...sample, hidden: ['socials'] });
-  assert.equal(quiet.bio, '[About Text]');
-  assert.ok(!showsPlaceholder(quiet, 'socials'));
-  assert.ok(showsPlaceholder(quiet, 'communities'));
 });
 
-const link = { id: 's', kind: 'github' as const, handle: 'octo', url: '' };
-const community = { id: 'c', name: 'devvit', desc: '', icon: null };
-const app = {
-  id: 'i',
-  kind: 'app' as const,
-  name: 'A',
-  desc: '',
-  tags: [],
-  url: '',
-  preview: '',
-};
-const song = sampleProfile('tester', '').song;
-
-void test('the Redditor since panel takes the place of the communities', () => {
-  assert.ok(showsRedditStats(blank()));
-  // A new card has sample links and a sample community there.
-  assert.ok(!showsRedditStats(sampleProfile('tester', '')));
-  // Any community, or links under a song, leave it no room.
-  assert.ok(!showsRedditStats({ ...blank(), communities: [community] }));
-  const linksAndSong = { ...blank(), socials: [link], song };
-  assert.ok(!showsRedditStats(linksAndSong));
-  // With no song it goes under the links.
-  assert.ok(showsRedditStats({ ...linksAndSong, song: null }));
-  // Turning the links off frees the space again.
-  assert.ok(showsRedditStats({ ...linksAndSong, hidden: ['socials'] }));
-  // Apps, games and tools are on the back, so they don't matter.
-  assert.ok(showsRedditStats({ ...blank(), song, items: [app] }));
+void test('gallery photos are web links, each once, five at most', () => {
+  const photo = (n: number) => `https://i.redd.it/photo-${n}.png`;
+  const card = parseProfile({
+    ...blank(),
+    gallery: true,
+    photos: [
+      photo(1),
+      'javascript:alert(1)',
+      photo(1),
+      7,
+      ...[2, 3, 4, 5, 6].map(photo),
+    ],
+  });
+  assert.deepEqual(card.photos, [1, 2, 3, 4, 5].map(photo));
+  assert.equal(card.photos.length, LIMITS.photos);
+  assert.equal(showsGallery(card), true);
+  // Off, or on with nothing in it, the profile shows its usual parts.
+  assert.equal(showsGallery({ ...card, gallery: false }), false);
+  assert.equal(showsGallery({ ...card, photos: [] }), false);
+  // Cards from before the gallery have it off and empty.
+  const older = parseProfile(blank());
+  assert.deepEqual([older.gallery, older.photos], [false, []]);
 });
 
-void test('a card is only as tall as what is on it, unless it is full', () => {
-  const full = (profile: Profile) =>
-    !fitsContent(profile, showsRedditStats(profile));
-  // A song, links and communities fill it; so does a new card's samples.
-  assert.ok(
-    full({ ...blank(), song, socials: [link], communities: [community] })
+void test('hobbies are trimmed, kept once each, and cut to fit', () => {
+  assert.deepEqual(cleanHobbies('  gaming , Hiking,gaming,, '), [
+    'gaming',
+    'Hiking',
+  ]);
+  assert.deepEqual(cleanHobbies(['  synth   wave ', 7, '']), ['synth wave']);
+  assert.equal(cleanHobbies(['x'.repeat(30)])[0], 'x'.repeat(18));
+  assert.equal(cleanHobbies('a,b,c,d,e,f,g,h').length, 6);
+  assert.deepEqual(cleanHobbies(null), []);
+  // Older cards have none.
+  assert.deepEqual(parseProfile({}).hobbies, []);
+  assert.deepEqual(parseProfile({ hobbies: ['Chess', 'chess'] }).hobbies, [
+    'Chess',
+    'chess',
+  ]);
+});
+
+void test('hobbies that are too long or too many are explained', () => {
+  assert.equal(hobbiesProblem(['Chess', 'Hiking']), null);
+  assert.equal(hobbiesProblem([]), null);
+  assert.match(hobbiesProblem(['x'.repeat(19)]) ?? '', /up to 18/);
+  assert.match(
+    hobbiesProblem(['a', 'b', 'c', 'd', 'e', 'f', 'g']) ?? '',
+    /limit is 6/
   );
-  assert.ok(full(sampleProfile('tester', '')));
-  // Apps, games or tools to flip to keep it full, whatever the front holds.
-  assert.ok(full({ ...blank(), items: [app] }));
-  // The panel under a song fills it.
-  assert.ok(full({ ...blank(), song }));
-  // Without Reddit's numbers there's no panel, so it shrinks.
-  assert.ok(fitsContent({ ...blank(), song }, false));
-  // The panel with no song, or only one or two of song, links and
-  // communities, and it shrinks.
-  assert.ok(!full(blank()));
-  assert.ok(!full({ ...blank(), socials: [link] }));
-  assert.ok(!full({ ...blank(), song, socials: [link] }));
-  assert.ok(!full({ ...blank(), socials: [link], communities: [community] }));
-  assert.ok(!full({ ...blank(), song, communities: [community] }));
-  // A part that's turned off counts as missing.
-  assert.ok(
-    !full({
-      ...blank(),
-      song,
-      socials: [link],
-      communities: [community],
-      hidden: ['communities'],
-    })
-  );
+});
+
+void test('a new card shows sample hobbies until some are added', () => {
+  const sample = sampleProfile('tester', '');
+  assert.ok(showsPlaceholder(sample, 'hobbies'));
+  assert.ok(!showsPlaceholder({ ...sample, hobbies: ['Chess'] }, 'hobbies'));
+  // Emptied once typed in, they're left off instead.
+  assert.ok(!showsPlaceholder(blank(), 'hobbies'));
+});
+
+void test('cake day is the day and month someone joined, in a later year', () => {
+  const joined = '2019-03-12T22:30:00.000Z';
+  assert.ok(isCakeDay(joined, new Date('2026-03-12T00:00:00.000Z')));
+  assert.ok(isCakeDay(joined, new Date('2026-03-12T23:59:59.000Z')));
+  assert.ok(!isCakeDay(joined, new Date('2026-03-13T00:00:00.000Z')));
+  assert.ok(!isCakeDay(joined, new Date('2026-04-12T12:00:00.000Z')));
+  // The day they joined isn't a cake day yet.
+  assert.ok(!isCakeDay(joined, new Date('2019-03-12T23:00:00.000Z')));
+  assert.ok(!isCakeDay('not a date', new Date('2026-03-12T12:00:00.000Z')));
+});
+
+void test('someone who joined on 29 February celebrates on the 28th', () => {
+  const leap = '2020-02-29T12:00:00.000Z';
+  assert.ok(isCakeDay(leap, new Date('2023-02-28T12:00:00.000Z')));
+  assert.ok(!isCakeDay(leap, new Date('2023-03-01T12:00:00.000Z')));
+  assert.ok(isCakeDay(leap, new Date('2024-02-29T12:00:00.000Z')));
+  assert.ok(!isCakeDay(leap, new Date('2024-02-28T12:00:00.000Z')));
 });
 
 void test('Reddit stats are read safely and shown short', () => {

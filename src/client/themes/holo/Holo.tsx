@@ -4,21 +4,25 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import '@fontsource/chakra-petch/latin-700.css';
 import './holo.css';
+import type { ReactNode } from 'react';
 import { Icon, PlayPause, Shape, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import {
   Avatar,
   BannerMedia,
-  CommunityIcon,
+  CommunityTiles,
   Facts,
   DmButton,
   DmPopup,
-  FlipButton,
+  FaceButtons,
   FlipCard,
+  Gallery,
+  Hobbies,
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditMark,
   RedditStatsPanel,
   Snoo,
   Tags,
@@ -29,6 +33,7 @@ import {
   useCard,
   type CardState,
   type Entry,
+  type FaceId,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
 import type { ThemeProps } from '../types';
@@ -273,7 +278,8 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
           <span className="clamp-2">{profile.bio}</span>
         </p>
       )}
-      {card.song && <Song song={card.song} />}
+      <Gallery card={card} className="ho-gallery" />
+      <Hobbies card={card} className="ho-hobbies" />
       {card.socials.all.length > 0 && (
         <div className="ho-socials">
           {card.socials.visible.map((social) => (
@@ -300,57 +306,32 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
           )}
         </div>
       )}
-      {card.communities.items.length > 0 && (
-        <section className="ho-mods" aria-label="Communities I moderate">
-          <div className="ho-sec-head">
-            <span className="ho-label">COMMUNITIES I MODERATE</span>
-            <MiniPager
-              pager={card.communities}
-              noun="communities"
-              className="ho-mini"
-            />
-          </div>
-          {card.communities.items.map((entry) => (
-            <button
-              key={entry.id}
-              disabled={entry.placeholder}
-              data-placeholder={entry.placeholder || undefined}
-              className="ho-move ho-mod"
-              onClick={() => card.activate(entry)}
-            >
-              <span className="ho-move-icon tint-community" aria-hidden>
-                <CommunityIcon
-                  src={entry.icon}
-                  fallback={<Icon d={PATHS.sub} size={14} width={2.4} />}
-                />
-              </span>
-              <span className="ho-move-text">
-                <span className="ho-move-name ellipsis">{entry.name}</span>
-              </span>
-              {!entry.placeholder && (
-                <span className="ho-move-kind">VISIT</span>
-              )}
-            </button>
-          ))}
-        </section>
-      )}
-      <RedditStatsPanel
-        card={card}
-        className="ho-stats"
-        title="Redditor since"
-      />
+      {card.song && <Song song={card.song} />}
       <div className="ho-footer">
         <DmButton card={card} className="ho-dm" />
-        <FlipButton card={card} side="front" className="ho-flip-btn" />
+        <FaceButtons card={card} face="profile" className="ho-flip-btn" />
       </div>
     </div>
     <div className="ho-glare" aria-hidden />
   </div>
 );
 
-const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+/** The apps face and the Reddit face: a holo band with whose card it is, then `children`. */
+const Side = ({
+  profile,
+  card,
+  face,
+  label,
+  children,
+}: {
+  profile: Profile;
+  card: CardState;
+  face: FaceId;
+  label: ReactNode;
+  children: ReactNode;
+}) => (
   <div className="ho-face">
-    <div className="ho-front">
+    <div className={`ho-front is-${face}`}>
       <div className="ho-emblem">
         <div className="ho-holo" style={{ opacity: 0.22 }} aria-hidden />
         <Avatar
@@ -362,20 +343,59 @@ const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
           <div className="ho-name ho-name-back ellipsis">
             {profile.displayName}
           </div>
-          <div className="ho-emblem-sub ellipsis">{card.backLabel}</div>
+          <div className="ho-emblem-sub ellipsis">{label}</div>
         </div>
       </div>
-      {card.detail ? (
-        <Detail entry={card.detail} card={card} />
-      ) : (
-        <List card={card} />
-      )}
+      {children}
       <div className="ho-footer">
-        <FlipButton card={card} side="back" className="ho-flip-btn" />
+        <FaceButtons card={card} face={face} className="ho-flip-btn" />
       </div>
     </div>
     <div className="ho-glare ho-glare-soft" aria-hidden />
   </div>
+);
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <Side profile={profile} card={card} face="stuff" label={card.backLabel}>
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+  </Side>
+);
+
+const OnReddit = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <Side
+    profile={profile}
+    card={card}
+    face="reddit"
+    label={
+      <span className="ho-on-reddit">
+        <RedditMark size={12} />
+        On Reddit
+      </span>
+    }
+  >
+    <RedditStatsPanel card={card} className="ho-stats" title="Redditor since" />
+    {card.communities.items.length > 0 && (
+      <section className="ho-mods" aria-label="Communities I moderate">
+        <div className="ho-sec-head">
+          <span className="ho-label">COMMUNITIES I MODERATE</span>
+          <MiniPager
+            pager={card.communities}
+            noun="communities"
+            className="ho-mini"
+          />
+        </div>
+        <CommunityTiles
+          card={card}
+          className="ho-tiles"
+          fallback={<Icon d={PATHS.sub} size={20} width={2.4} />}
+        />
+      </section>
+    )}
+  </Side>
 );
 
 export const Holo = ({ profile, mobile, control }: ThemeProps) => {
@@ -406,10 +426,12 @@ export const Holo = ({ profile, mobile, control }: ThemeProps) => {
 
       <FlipCard
         className="ho-card"
-        flipped={card.flipped}
-        fit={card.fit}
-        front={<Front profile={profile} card={card} />}
-        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+        card={card}
+        faces={{
+          profile: <Front profile={profile} card={card} />,
+          stuff: <Back profile={profile} card={card} />,
+          reddit: <OnReddit profile={profile} card={card} />,
+        }}
       />
 
       <DmPopup card={card} className="ho-dm-pop" />

@@ -1,19 +1,23 @@
 import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-700.css';
 import './terminal.css';
+import type { ReactNode } from 'react';
 import { SocialIcon } from '../../card/icons';
 import {
   Avatar,
   BannerMedia,
-  CommunityIcon,
+  CommunityTiles,
   Facts,
   DmButton,
   DmPopup,
-  FlipButton,
+  FaceButtons,
   FlipCard,
+  Gallery,
+  Hobbies,
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditMark,
   RedditStatsPanel,
   Snoo,
   Tags,
@@ -25,6 +29,7 @@ import {
   type CardState,
   type Entry,
   type EntryKind,
+  type FaceId,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
 import type { ThemeProps } from '../types';
@@ -229,23 +234,11 @@ const TitleBar = ({ user, command }: { user: string; command: string }) => (
   </div>
 );
 
-/** A tmux-style status line along the bottom, holding the flip button. */
-const StatusBar = ({
-  card,
-  side,
-  mode,
-  path,
-}: {
-  card: CardState;
-  side: 'front' | 'back';
-  mode: string;
-  path: string;
-}) => (
+/** The status line along the bottom: just the buttons, in the middle. */
+const StatusBar = ({ card, face }: { card: CardState; face: FaceId }) => (
   <div className="te-status">
-    <span className="te-mode">{mode}</span>
-    <span className="te-status-path ellipsis">{path}</span>
-    {side === 'front' && <DmButton card={card} className="te-dm" />}
-    <FlipButton card={card} side={side} className="te-flip-btn" />
+    {face === 'profile' && <DmButton card={card} className="te-dm" />}
+    <FaceButtons card={card} face={face} className="te-flip-btn" />
   </div>
 );
 
@@ -301,7 +294,12 @@ const Front = ({ profile, card, user }: SideProps) => (
           <p className="clamp-2">{profile.bio}</p>
         </div>
       )}
-      {card.song && <Song song={card.song} />}
+      <Gallery
+        card={card}
+        className="te-gallery"
+        arrows={{ prev: '<', next: '>' }}
+      />
+      <Hobbies card={card} className="te-hobbies" />
       {card.socials.all.length > 0 && (
         <div className="te-socials">
           {card.socials.visible.map((social) => (
@@ -328,78 +326,106 @@ const Front = ({ profile, card, user }: SideProps) => (
           )}
         </div>
       )}
-      {card.communities.items.length > 0 && (
-        <section className="te-mods" aria-label="Communities I moderate">
-          <div className="te-sec-head">
-            <span>
-              <span className="te-green">$</span> ls /r --mod
-            </span>
-            <MiniPager
-              pager={card.communities}
-              noun="communities"
-              className="te-mini"
-            />
-          </div>
-          {card.communities.items.map((entry) => (
-            <button
-              key={entry.id}
-              disabled={entry.placeholder}
-              data-placeholder={entry.placeholder || undefined}
-              className="te-row te-mod k-community"
-              onClick={() => card.activate(entry)}
-            >
-              <span className="te-prompt" aria-hidden>
-                &gt;
-              </span>
-              <CommunityIcon
-                src={entry.icon}
-                className="te-sub-icon"
-                fallback={null}
-              />
-              <span className="te-row-text">
-                <span className="te-row-name ellipsis">{entry.name}</span>
-              </span>
-              {!entry.placeholder && <span className="te-cmd">cd ↵</span>}
-            </button>
-          ))}
-        </section>
-      )}
-      <RedditStatsPanel
-        card={card}
-        className="te-stats"
-        title="$ whoami --since"
-      />
+      {card.song && <Song song={card.song} />}
     </div>
-    <StatusBar card={card} side="front" mode="PROFILE" path={`~/${user}`} />
+    <StatusBar card={card} face="profile" />
+  </div>
+);
+
+/** The apps face and the Reddit face: a typed command, the name, then `children`. */
+const Side = ({
+  profile,
+  card,
+  user,
+  face,
+  command,
+  label,
+  children,
+}: SideProps & {
+  face: FaceId;
+  command: string;
+  label: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className={`te-window is-${face}`}>
+    <div className="te-scan" aria-hidden />
+    <TitleBar user={user} command={command} />
+    <div className="te-body">
+      <div className="te-back-head ellipsis">
+        <span className="te-name-sm">{profile.displayName}</span>
+        <span className="te-dim"> · </span>
+        {label}
+      </div>
+      {children}
+    </div>
+    <StatusBar card={card} face={face} />
   </div>
 );
 
 const Back = ({ profile, card, user }: SideProps) => (
-  <div className="te-window">
-    <div className="te-scan" aria-hidden />
-    <TitleBar user={user} command="ls -la" />
-    <div className="te-body">
-      <div className="te-back-head ellipsis">
-        <span className="te-name-sm">{profile.displayName}</span>
-        <span className="te-dim"> · {card.backLabel.toLowerCase()}</span>
-      </div>
-      {card.detail ? (
-        <Detail entry={card.detail} card={card} />
-      ) : (
-        <List card={card} />
-      )}
-    </div>
-    <StatusBar
+  <Side
+    profile={profile}
+    card={card}
+    user={user}
+    face="stuff"
+    command="ls -la"
+    label={<span className="te-dim">{card.backLabel.toLowerCase()}</span>}
+  >
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+  </Side>
+);
+
+const OnReddit = ({ profile, card, user }: SideProps) => (
+  <Side
+    profile={profile}
+    card={card}
+    user={user}
+    face="reddit"
+    command="reddit"
+    label={
+      <span className="te-on-reddit">
+        <RedditMark size={12} />
+        on reddit
+      </span>
+    }
+  >
+    <RedditStatsPanel
       card={card}
-      side="back"
-      mode="LS"
-      path={`~/${user}/${card.tab}`}
+      className="te-stats"
+      title="$ whoami --since"
     />
-  </div>
+    {card.communities.items.length > 0 && (
+      <section className="te-mods" aria-label="Communities I moderate">
+        <div className="te-sec-head">
+          <span>
+            <span className="te-green">$</span> ls /r --mod
+          </span>
+          <MiniPager
+            pager={card.communities}
+            noun="communities"
+            className="te-mini"
+          />
+        </div>
+        <CommunityTiles
+          card={card}
+          className="te-tiles"
+          fallback={<span className="te-tile-glyph">r/</span>}
+        />
+      </section>
+    )}
+  </Side>
 );
 
 export const Terminal = ({ profile, mobile, control }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4, control });
+  const card = useCard(profile, {
+    pageSize: 4,
+    communityPageSize: 3,
+    control,
+  });
   const user = slug(profile.username || profile.displayName);
 
   return (
@@ -428,14 +454,12 @@ export const Terminal = ({ profile, mobile, control }: ThemeProps) => {
 
       <FlipCard
         className="te-flip"
-        flipped={card.flipped}
-        fit={card.fit}
-        front={<Front profile={profile} card={card} user={user} />}
-        back={
-          card.canFlip ? (
-            <Back profile={profile} card={card} user={user} />
-          ) : null
-        }
+        card={card}
+        faces={{
+          profile: <Front profile={profile} card={card} user={user} />,
+          stuff: <Back profile={profile} card={card} user={user} />,
+          reddit: <OnReddit profile={profile} card={card} user={user} />,
+        }}
       />
 
       <DmPopup card={card} className="te-dm-pop" />

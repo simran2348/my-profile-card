@@ -86,6 +86,7 @@ const aboutYou = (before: Profile, after: Profile): LogLine[] => [
         line('Age', { text: after.age === null ? REMOVED : String(after.age) }),
       ]),
   ...textChange('Gender', before.gender, after.gender),
+  ...textChange('Hobbies', before.hobbies.join(', '), after.hobbies.join(', ')),
 ];
 
 const pictures = (before: Profile, after: Profile): LogLine[] => {
@@ -114,6 +115,44 @@ const pictures = (before: Profile, after: Profile): LogLine[] => {
     );
   }
   return lines;
+};
+
+/**
+ * The gallery: turned on or off, photos added (each linked) or removed, and
+ * a new order. Photos are told apart by their address.
+ */
+const gallery = (before: Profile, after: Profile): LogLine[] => {
+  const added = after.photos.filter((src) => !before.photos.includes(src));
+  const removed = before.photos.filter((src) => !after.photos.includes(src));
+  const kept = after.photos.filter((src) => before.photos.includes(src));
+  const keptBefore = before.photos.filter((src) => after.photos.includes(src));
+  return [
+    ...(before.gallery === after.gallery
+      ? []
+      : [
+          line('Gallery', {
+            text: after.gallery
+              ? 'on, in place of hobbies, links and song'
+              : 'off',
+          }),
+        ]),
+    ...added.map((src) =>
+      line('Added photo', {
+        text: pictureWord(src),
+        picture: picture(src),
+      })
+    ),
+    ...(removed.length === 0
+      ? []
+      : [
+          line('Removed', {
+            text: removed.length === 1 ? '1 photo' : `${removed.length} photos`,
+          }),
+        ]),
+    ...(kept.join('\n') === keptBefore.join('\n')
+      ? []
+      : [line('Photo order', { text: 'changed' })]),
+  ];
 };
 
 const dms = (before: Profile, after: Profile): LogLine[] => [
@@ -180,6 +219,13 @@ const communities = (before: Profile, after: Profile): LogLine[] => {
     after.communities
   );
   return [
+    ...(before.showCommunities === after.showCommunities
+      ? []
+      : [
+          line('On the card', {
+            text: after.showCommunities ? 'shown' : 'hidden',
+          }),
+        ]),
     ...added.map((community) =>
       line('Added', { text: communityText(community) })
     ),
@@ -303,6 +349,7 @@ export const describeChanges = (
   [
     { title: 'About you', lines: aboutYou(before, after) },
     { title: 'Pictures', lines: pictures(before, after) },
+    { title: 'Gallery', lines: gallery(before, after) },
     { title: 'DMs', lines: dms(before, after) },
     { title: 'Links', lines: links(before, after) },
     { title: 'Communities I moderate', lines: communities(before, after) },

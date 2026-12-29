@@ -6,9 +6,9 @@ import {
   SOCIAL_LABELS,
   dmLink,
   dmNote,
-  fitsContent,
+  isCakeDay,
+  showsGallery,
   showsPlaceholder,
-  showsRedditStats,
   type Community,
   type Item,
   type ItemKind,
@@ -28,10 +28,21 @@ import { copyHandle, openUrl } from './links';
 import { RedditStatsContext } from './stats';
 import { useSong, type SongState } from './useSong';
 
-// The card has two sides. The front shows who the owner is: their details,
-// song, socials and the communities they moderate. The back lists their
-// apps, games and tools, one tab per kind, and only exists when there are
-// some.
+// The card has three faces, turned over one after another, always the same
+// way round. The profile shows who the owner is: their details, then their
+// hobbies, socials and song, or a gallery of photos in their place. The
+// next lists their apps, games and tools, one tab per kind, and is skipped
+// when there are none. The Reddit face shows their Reddit stats and the
+// communities they moderate, unless they've hidden them.
+
+export type FaceId = 'profile' | 'stuff' | 'reddit';
+
+/** The two physical sides of the card: what each shows, and how far it's turned. */
+export type Turn = {
+  /** Half-turns so far; even shows the first side, odd the second. */
+  count: number;
+  sides: readonly [FaceId, FaceId];
+};
 
 export type Tab = 'apps' | 'games' | 'tools';
 export type EntryKind = ItemKind | 'community';
@@ -56,6 +67,9 @@ export type Entry = {
   placeholder: boolean;
 };
 
+/** A hobby chip, or the sample one a new card shows. */
+export type Hobby = { label: string; placeholder: boolean };
+
 export type SocialEntry = {
   id: string;
   kind: SocialKind;
@@ -65,6 +79,18 @@ export type SocialEntry = {
   open: () => void;
   /** A new card's sample link: dotted, and a tap does nothing. */
   placeholder: boolean;
+};
+
+/** The profile face's photo gallery, one photo at a time, round and round. */
+export type GalleryState = {
+  photos: string[];
+  /** The photo showing. */
+  index: number;
+  /** "2 / 5" */
+  label: string;
+  prev: () => void;
+  next: () => void;
+  goTo: (index: number) => void;
 };
 
 export type Pager<T> = {
@@ -90,7 +116,7 @@ export type TabInfo = {
 };
 
 export type CardState = {
-  /** The back's tabs: only kinds that have something in them. */
+  /** The apps face's tabs: only kinds that have something in them. */
   tabs: TabInfo[];
   tab: Tab;
   rows: Pager<Entry>;
@@ -102,8 +128,11 @@ export type CardState = {
     moreAria: string;
     cycle: () => void;
   };
-  /** The front's communities, a page at a time. */
+  /** The Reddit face's communities, a page at a time. */
   communities: Pager<Entry>;
+  hobbies: Hobby[];
+  /** The photo gallery, when it takes the hobbies, socials and song's place. */
+  gallery: GalleryState | null;
   detail: Entry | null;
   openEntry: (entry: Entry) => void;
   back: () => void;
@@ -111,17 +140,22 @@ export type CardState = {
   activate: (entry: Entry) => void;
   song: SongState | null;
   effects: boolean;
-  /** Whether there's a back to flip to (any apps, games or tools). */
-  canFlip: boolean;
-  /** The "Redditor since" panel's numbers, when the front has room for it. */
+  /** The "Redditor since" panel's numbers, when Reddit sent them. */
   stats: RedditStats | null;
-  /** The card is only as tall as what's on it; see `fitsContent`. */
-  fit: boolean;
-  flipped: boolean;
-  flip: () => void;
-  /** What the back holds, for the front's flip button: "Apps & games". */
+  /** Today is the owner's cake day. */
+  cakeDay: boolean;
+  /** The faces the card has, in the order it turns to them. */
+  faces: FaceId[];
+  /** The face toward the viewer. */
+  face: FaceId;
+  turn: Turn;
+  /** Turns the card over to `face`, the same way round as always. */
+  goTo: (face: FaceId) => void;
+  /** A face's name on its button: "Profile", "Apps & games", "Reddit". */
+  faceLabel: (face: FaceId) => string;
+  /** What the apps face holds: "Apps & games". */
   backLabel: string;
-  /** The front's DM button and the popup it opens. */
+  /** The profile's DM button and the popup it opens. */
   dm: {
     open: boolean;
     /** The popup's message: the owner's own, or a default. */
@@ -142,13 +176,15 @@ export type CardState = {
  * its own state.
  */
 export type CardControl = {
-  side: 'front' | 'back';
-  /** The card's own flip button was pressed. */
+  face: FaceId;
+  /** One of the card's own face buttons was pressed. */
   onFlip: () => void;
-  /** An app, game or tool to show open on the back. */
+  /** An app, game or tool to show open on the apps face. */
   focus?: string | null;
   /** Shows the DM popup open, for the editor's DMs tab. */
   dm?: boolean;
+  /** The gallery photo to show, for the editor's gallery tab. */
+  photo?: number | null;
 };
 
 export type CardOptions = {
@@ -279,12 +315,58 @@ type View = {
   communityPage: number;
   socialPage: number;
   open: string | null;
-  flipped: boolean;
   /** The DM popup is showing. */
   dm: boolean;
+  /** The gallery photo showing. */
+  photo: number;
 };
 
+/** The face on the side toward the viewer. */
+const shownOf = (turn: Turn): FaceId =>
+  turn.count % 2 === 0 ? turn.sides[0] : turn.sides[1];
+
+/** One more half-turn, with `face` put on the side coming round. */
+const turnTo = (turn: Turn, face: FaceId): Turn => {
+  const count = turn.count + 1;
+  return {
+    count,
+    sides: count % 2 === 0 ? [face, turn.sides[1]] : [turn.sides[0], face],
+  };
+};
+
+/** The sample hobby a new card shows until the owner adds theirs. */
+const PLACEHOLDER_HOBBIES: Hobby[] = [
+  { label: PLACEHOLDER_TEXT.hobbies, placeholder: true },
+];
+
 /** "Apps", "Apps & games", or "Apps & more" when all three kinds are there. */
+/** The kinds of things the owner has added, in tab order. */
+const tabsOf = (items: Profile['items']): Tab[] =>
+  TABS.filter((id) => items.some((item) => item.kind === TAB_KIND[id]));
+
+/** The faces a card has, in the order it turns through them. */
+const facesFor = (tabs: readonly Tab[]): FaceId[] =>
+  tabs.length > 0 ? ['profile', 'stuff', 'reddit'] : ['profile', 'reddit'];
+
+/** A face's name on the card's buttons and in the editor: "Apps & games". */
+const faceLabelFor = (face: FaceId, tabs: readonly Tab[]): string =>
+  face === 'profile'
+    ? 'Profile'
+    : face === 'reddit'
+      ? 'Reddit'
+      : backLabelFor(tabs);
+
+/** The faces `profile`'s card has, each with its name, for the editor's preview. */
+export const cardFaces = (
+  profile: Profile
+): { face: FaceId; label: string }[] => {
+  const tabs = tabsOf(profile.items);
+  return facesFor(tabs).map((face) => ({
+    face,
+    label: faceLabelFor(face, tabs),
+  }));
+};
+
 const backLabelFor = (tabs: readonly Tab[]): string => {
   const [first, second] = tabs;
   if (!first) return '';
@@ -325,7 +407,7 @@ export const useCard = (
 ): CardState => {
   const {
     pageSize = 3,
-    communityPageSize = 2,
+    communityPageSize = 3,
     socialPageSize = 5,
     control,
   } = options;
@@ -335,14 +417,20 @@ export const useCard = (
     communityPage: 0,
     socialPage: 0,
     open: null,
-    flipped: false,
     dm: false,
+    photo: 0,
   });
-  const song = useSong(profile.song);
-  const loadedStats = useContext(RedditStatsContext);
-  const stats = loadedStats && showsRedditStats(profile) ? loadedStats : null;
-  const sampleCommunity = showsPlaceholder(profile, 'communities');
-  const sampleSocials = showsPlaceholder(profile, 'socials');
+  // The gallery takes the place of the hobbies, socials and song, so the
+  // song doesn't load while it's on.
+  const galleryOn = showsGallery(profile);
+  const song = useSong(galleryOn ? null : profile.song);
+  const stats = useContext(RedditStatsContext);
+  // When the card opened: a cake day doesn't end while someone's looking.
+  const [openedAt] = useState(() => Date.now());
+  const showCommunities = profile.showCommunities;
+  const sampleCommunity =
+    showCommunities && showsPlaceholder(profile, 'communities');
+  const sampleSocials = !galleryOn && showsPlaceholder(profile, 'socials');
 
   const entries = useMemo(
     () => ({
@@ -355,23 +443,44 @@ export const useCard = (
       tools: profile.items
         .filter((item) => item.kind === TAB_KIND.tools)
         .map(itemEntry),
-      communities: sampleCommunity
-        ? [PLACEHOLDER_COMMUNITY]
-        : profile.communities.map(communityEntry),
+      communities: !showCommunities
+        ? []
+        : sampleCommunity
+          ? [PLACEHOLDER_COMMUNITY]
+          : profile.communities.map(communityEntry),
     }),
-    [profile.items, profile.communities, sampleCommunity]
+    [profile.items, profile.communities, showCommunities, sampleCommunity]
   );
   const socials = useMemo(
     () =>
-      sampleSocials
-        ? PLACEHOLDER_SOCIAL_ENTRIES
-        : profile.socials.map(socialEntry),
-    [profile.socials, sampleSocials]
+      galleryOn
+        ? []
+        : sampleSocials
+          ? PLACEHOLDER_SOCIAL_ENTRIES
+          : profile.socials.map(socialEntry),
+    [profile.socials, galleryOn, sampleSocials]
   );
 
-  // Only kinds with something in them get a tab; no tabs means no back.
+  // Only kinds with something in them get a tab; no tabs means no apps face.
   const tabIds = TABS.filter((id) => entries[id].length > 0);
-  const canFlip = tabIds.length > 0;
+  const faces = facesFor(tabIds);
+
+  // The page around the card picks the face, or the card's own buttons do.
+  // Either way the card makes one more half-turn, the same way round, with
+  // the new face on the side coming into view.
+  const [savedTurn, setTurn] = useState<Turn>(() => ({
+    count: 0,
+    sides: [
+      control && faces.includes(control.face) ? control.face : 'profile',
+      'profile',
+    ],
+  }));
+  const showing = shownOf(savedTurn);
+  const wanted = control ? control.face : showing;
+  const target = faces.includes(wanted) ? wanted : 'profile';
+  const turn = target === showing ? savedTurn : turnTo(savedTurn, target);
+  if (turn !== savedTurn) setTurn(turn);
+  const face = shownOf(turn);
   const all = [...entries.apps, ...entries.games, ...entries.tools];
   // An item the page around the card points at opens on its own tab.
   const focused = control?.focus
@@ -382,7 +491,6 @@ export const useCard = (
   const tab =
     focusedTab ??
     (tabIds.includes(view.tab) ? view.tab : (tabIds[0] ?? 'apps'));
-  const flipped = canFlip && (control ? control.side === 'back' : view.flipped);
 
   const rows = makePager(
     entries[tab],
@@ -404,6 +512,26 @@ export const useCard = (
   const socialsLeft = socials.length - (socialPage + 1) * socialPageSize;
 
   const detail = focused ?? all.find((entry) => entry.id === view.open) ?? null;
+
+  const photos = galleryOn ? profile.photos : [];
+  const photoCount = photos.length;
+  // Wraps round, so the next photo after the last is the first.
+  const wrap = (index: number) =>
+    photoCount === 0 ? 0 : ((index % photoCount) + photoCount) % photoCount;
+  const photo = wrap(control?.photo ?? view.photo);
+  const setPhoto = (index: number) =>
+    setView((current) => ({ ...current, photo: wrap(index) }));
+  const gallery: GalleryState | null =
+    photoCount > 0
+      ? {
+          photos,
+          index: photo,
+          label: `${photo + 1} / ${photoCount}`,
+          prev: () => setPhoto(photo - 1),
+          next: () => setPhoto(photo + 1),
+          goTo: setPhoto,
+        }
+      : null;
 
   return {
     tabs: tabIds.map((id) => ({
@@ -431,6 +559,12 @@ export const useCard = (
         })),
     },
     communities,
+    hobbies: galleryOn
+      ? []
+      : showsPlaceholder(profile, 'hobbies')
+        ? PLACEHOLDER_HOBBIES
+        : profile.hobbies.map((label) => ({ label, placeholder: false })),
+    gallery,
     detail,
     openEntry: (entry) =>
       setView((current) => ({ ...current, open: entry.id })),
@@ -438,27 +572,27 @@ export const useCard = (
     activate: (entry) => openUrl(entry.url),
     song,
     effects: profile.effects,
-    canFlip,
     stats,
-    fit: fitsContent(profile, stats !== null),
+    cakeDay: stats !== null && isCakeDay(stats.joined, new Date(openedAt)),
     dm: {
       ...dmNote(profile),
-      showing: !flipped && (control?.dm ?? view.dm),
+      showing: face === 'profile' && (control?.dm ?? view.dm),
       show: () => setView((current) => ({ ...current, dm: true })),
       hide: () => setView((current) => ({ ...current, dm: false })),
       send: () => openUrl(dmLink(profile.username)),
     },
-    flipped,
-    // Turning over closes any open item, so the back starts on its list.
-    flip: () => {
-      setView((current) => ({
-        ...current,
-        flipped: !current.flipped,
-        open: null,
-        dm: false,
-      }));
+    faces,
+    face,
+    turn,
+    // Turning over closes any open item, so the apps face starts on its list.
+    goTo: (next) => {
+      setTurn((current) =>
+        shownOf(current) === next ? current : turnTo(current, next)
+      );
+      setView((current) => ({ ...current, open: null, dm: false }));
       control?.onFlip();
     },
+    faceLabel: (shown) => faceLabelFor(shown, tabIds),
     backLabel: backLabelFor(tabIds),
   };
 };

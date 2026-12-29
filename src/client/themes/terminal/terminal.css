@@ -47,12 +47,11 @@
   animation: te-rise linear infinite;
 }
 
-/* Both sides share the card's full size. A card with no back can be shorter. */
+/* Every face shares the card's full size. */
 .te-flip {
   z-index: 2;
   width: 440px;
-  --card-full: 472px;
-  height: var(--card-full);
+  height: 472px;
 }
 .is-mobile .te-flip {
   width: calc(100% - 32px);
@@ -683,9 +682,9 @@
   color: #39ff88;
 }
 
-/* Communities I moderate: `ls /r --mod`, two at a time. */
+/* Communities I moderate: `ls /r --mod`, as tiles three to a row. */
 .te-mods {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .te-sec-head {
   display: flex;
@@ -702,39 +701,103 @@
 .te-mini > span {
   font-family: 'JetBrains Mono', monospace;
 }
-.te-mod {
+.te-tiles {
   margin-top: 6px;
-  height: 34px;
+  --tile-icon: 40px;
+}
+.te-tiles .sub-tile {
+  border: 1px solid #1f3a2a;
+  border-radius: 4px;
+  background: #0f1d15;
+  color: #e8fff0;
+}
+.te-tiles .sub-tile:hover {
+  border-color: #39ff88;
+  background: #13241a;
+}
+.te-tiles .sub-tile[data-placeholder] {
+  border: 1px dashed #2c5a3f;
+  background: none;
+  color: #7fa58b;
+}
+.te-tiles .sub-tile-icon {
+  background: #06110a;
+  color: #39ff88;
+  box-shadow: 0 0 0 1px #2c5a3f;
+}
+.te-tiles .sub-tile-name {
+  font:
+    400 11.5px/15px 'JetBrains Mono',
+    monospace;
+}
+.te-tile-glyph {
+  font:
+    700 15px/1 'JetBrains Mono',
+    monospace;
 }
 
-/* The status line: mode, path, and the flip button on the right. */
+/* Hobbies as `--flags`, coloured like syntax highlighting. */
+.te-hobbies {
+  margin-top: 12px;
+  --hobby-h: 22px;
+}
+.te-hobbies .hobby {
+  border: 1px solid #1f3a2a;
+  border-radius: 3px;
+  background: #0f1d15;
+  color: #9cdcfe;
+  font:
+    400 11.5px/14px 'JetBrains Mono',
+    monospace;
+}
+.te-hobbies .hobby::before {
+  content: '--';
+  color: #7fa58b;
+}
+.te-hobbies .hobby:nth-child(3n + 2) {
+  color: #ffc857;
+}
+.te-hobbies .hobby:nth-child(3n) {
+  color: #c586c0;
+}
+.te-hobbies .hobby.is-placeholder {
+  border-style: dashed;
+  background: none;
+  color: #7fa58b;
+}
+.te-hobbies .hobby.is-placeholder::before {
+  content: none;
+}
+
+/* The Reddit face: Reddit's logo in the prompt's warm amber-orange. */
+.te {
+  --reddit: #ff7a3d;
+}
+.te-on-reddit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: -1px;
+  color: #ffb27a;
+}
+.te-on-reddit .reddit-mark {
+  filter: drop-shadow(0 0 4px rgba(255, 122, 61, 0.6));
+}
+
+/* The status line along the bottom: just the buttons, in the middle. */
 .te-status {
   position: relative;
   flex: none;
   height: 32px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 0 8px 0 0;
+  padding: 0 8px;
   border-top: 1px solid #1f3a2a;
   background: #101c15;
   font-size: 11px;
   line-height: 14px;
-}
-.te-mode {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  padding: 0 8px;
-  background: #39ff88;
-  color: #06110a;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-.te-status-path {
-  flex: 1;
-  min-width: 0;
-  color: #7fa58b;
 }
 .te-dm {
   height: 22px;
@@ -753,15 +816,12 @@
 .te-flip-btn:hover {
   background: rgba(57, 255, 136, 0.12);
 }
-/* A phone-width bar has no room for the path next to both buttons. */
+.te-flip-btn.is-current {
+  background: #39ff88;
+  color: #06110a;
+}
 .is-mobile .te-status {
   gap: 6px;
-}
-.is-mobile .te-status-path {
-  display: none;
-}
-.is-mobile .te-mode {
-  margin-right: auto;
 }
 .is-mobile .te-dm,
 .is-mobile .te-flip-btn {
@@ -770,15 +830,6 @@
 .is-mobile .te-dm {
   gap: 5px;
   padding: 0 8px 0 7px;
-}
-
-/* A subreddit's icon after the prompt. */
-.te-sub-icon {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px #1f3a2a;
 }
 
 /* "[tap to play]" in place of the progress bar, in the prompt's amber. */
@@ -795,9 +846,9 @@
   content: ']';
 }
 
-/* "$ whoami --since": fills the front when nothing's below the song. */
+/* "$ whoami --since", on the Reddit face. */
 .te-stats {
-  margin-top: 17px;
+  margin-top: 12px;
   --stats-bg: none;
   --stats-border: 1px solid #1a2e22;
   --stats-radius: 4px;
@@ -848,4 +899,72 @@
   --dm-pop-accent: #39ff88;
   --dm-pop-shadow: 0 0 30px rgba(57, 255, 136, 0.12);
   --dm-pop-btn-border: 1px solid #2c5a3f;
+}
+
+/* The photo gallery: a plain console pane, [<] [>] keys, and the photo
+   number in the corner like a pager. */
+.te-gallery {
+  /* Fills the room left above the footer. */
+  flex: 1 1 0;
+  margin-top: 12px;
+  border: 1px solid #1f3a2a;
+  border-radius: 4px;
+}
+.te-gallery .gallery-window {
+  border-radius: 3px;
+}
+.te-gallery .gallery-btn {
+  display: flex;
+  align-items: center;
+  width: auto;
+  height: 22px;
+  margin-top: -11px;
+  padding: 0 5px;
+  border: 1px solid #39ff88;
+  border-radius: 3px;
+  background: rgba(12, 20, 16, 0.88);
+  color: #39ff88;
+  font:
+    700 12px/20px 'JetBrains Mono',
+    ui-monospace,
+    monospace;
+}
+.te-gallery .gallery-btn::before {
+  content: '[';
+  color: #7fa58b;
+}
+.te-gallery .gallery-btn::after {
+  content: ']';
+  color: #7fa58b;
+}
+.te-gallery .gallery-btn.is-prev {
+  left: 6px;
+}
+.te-gallery .gallery-btn.is-next {
+  right: 6px;
+}
+.te-gallery .gallery-dots {
+  display: none;
+}
+.te-gallery .gallery-count {
+  right: 6px;
+  bottom: 6px;
+  z-index: 2;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  padding: 0 6px;
+  border: 1px solid #1f3a2a;
+  border-radius: 3px;
+  background: rgba(12, 20, 16, 0.88);
+  color: #7fa58b;
+  font:
+    700 11px/18px 'JetBrains Mono',
+    ui-monospace,
+    monospace;
+}
+.te-gallery .gallery-count::before {
+  content: 'img ';
+  color: #39ff88;
 }

@@ -5,20 +5,24 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import './sakura.css';
+import type { ReactNode } from 'react';
 import { Icon, PlayPause, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
-  CommunityIcon,
+  CommunityTiles,
   Facts,
   DmButton,
   DmPopup,
-  FlipButton,
+  FaceButtons,
   FlipCard,
+  Gallery,
+  Hobbies,
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditMark,
   RedditStatsPanel,
   Snoo,
   Tags,
@@ -34,6 +38,7 @@ import {
   useCard,
   type CardState,
   type Entry,
+  type FaceId,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
 import type { ThemeProps } from '../types';
@@ -244,7 +249,8 @@ const Front = ({ profile, card, seal }: SideProps) => (
         <p className="clamp-2">{profile.bio}</p>
       </div>
     )}
-    {card.song && <Song song={card.song} />}
+    <Gallery card={card} className="sk-gallery" />
+    <Hobbies card={card} className="sk-hobbies" />
     {card.socials.all.length > 0 && (
       <div className="sk-socials">
         {card.socials.visible.map((social) => (
@@ -271,6 +277,74 @@ const Front = ({ profile, card, seal }: SideProps) => (
         )}
       </div>
     )}
+    {card.song && <Song song={card.song} />}
+    <div className="sk-footer">
+      <DmButton card={card} className="sk-dm" />
+      <FaceButtons card={card} face="profile" className="sk-flip-btn" />
+    </div>
+  </div>
+);
+
+/** The apps face and the Reddit face: the seal and name, then `children`. */
+const Side = ({
+  profile,
+  card,
+  seal,
+  face,
+  label,
+  children,
+}: SideProps & { face: FaceId; label: ReactNode; children: ReactNode }) => (
+  <div className={`sk-card is-${face}`}>
+    <div className="sk-seal" aria-hidden>
+      {seal}
+    </div>
+    <div className="sk-back-head">
+      <div className="sk-name sk-name-sm ellipsis">
+        <span>{profile.displayName}</span>
+      </div>
+      <div className="sk-handle ellipsis">{label}</div>
+    </div>
+    {children}
+    <div className="sk-footer">
+      <FaceButtons card={card} face={face} className="sk-flip-btn" />
+    </div>
+  </div>
+);
+
+const Back = ({ profile, card, seal }: SideProps) => (
+  <Side
+    profile={profile}
+    card={card}
+    seal={seal}
+    face="stuff"
+    label={card.backLabel}
+  >
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+  </Side>
+);
+
+const OnReddit = ({ profile, card, seal }: SideProps) => (
+  <Side
+    profile={profile}
+    card={card}
+    seal={seal}
+    face="reddit"
+    label={
+      <span className="sk-on-reddit">
+        <RedditMark size={13} />
+        On Reddit
+      </span>
+    }
+  >
+    <RedditStatsPanel
+      card={card}
+      className="sk-stats"
+      title="On Reddit since"
+    />
     {card.communities.items.length > 0 && (
       <section className="sk-mods" aria-label="Communities I moderate">
         <div className="sk-sec-head">
@@ -281,68 +355,22 @@ const Front = ({ profile, card, seal }: SideProps) => (
             className="sk-mini"
           />
         </div>
-        {card.communities.items.map((entry) => (
-          <button
-            key={entry.id}
-            disabled={entry.placeholder}
-            data-placeholder={entry.placeholder || undefined}
-            className="sk-row sk-mod k-community"
-            onClick={() => card.activate(entry)}
-          >
-            <span className="sk-row-icon" aria-hidden>
-              <CommunityIcon
-                src={entry.icon}
-                fallback={
-                  <Icon d={ENTRY_ICON.community} size={14} width={2.2} />
-                }
-              />
-            </span>
-            <span className="sk-row-text">
-              <span className="sk-row-name ellipsis">{entry.name}</span>
-            </span>
-            {!entry.placeholder && (
-              <span className="sk-row-cta">{entry.cta}</span>
-            )}
-          </button>
-        ))}
+        <CommunityTiles
+          card={card}
+          className="sk-tiles"
+          fallback={<Icon d={ENTRY_ICON.community} size={18} width={2.2} />}
+        />
       </section>
     )}
-    <RedditStatsPanel
-      card={card}
-      className="sk-stats"
-      title="On Reddit since"
-    />
-    <div className="sk-footer">
-      <DmButton card={card} className="sk-dm" />
-      <FlipButton card={card} side="front" className="sk-flip-btn" />
-    </div>
-  </div>
-);
-
-const Back = ({ profile, card, seal }: SideProps) => (
-  <div className="sk-card">
-    <div className="sk-seal" aria-hidden>
-      {seal}
-    </div>
-    <div className="sk-back-head">
-      <div className="sk-name sk-name-sm ellipsis">
-        <span>{profile.displayName}</span>
-      </div>
-      <div className="sk-handle ellipsis">{card.backLabel}</div>
-    </div>
-    {card.detail ? (
-      <Detail entry={card.detail} card={card} />
-    ) : (
-      <List card={card} />
-    )}
-    <div className="sk-footer">
-      <FlipButton card={card} side="back" className="sk-flip-btn" />
-    </div>
-  </div>
+  </Side>
 );
 
 export const Sakura = ({ profile, mobile, control }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4, control });
+  const card = useCard(profile, {
+    pageSize: 4,
+    communityPageSize: 3,
+    control,
+  });
   const seal = initialOf(profile.displayName);
 
   return (
@@ -415,14 +443,12 @@ export const Sakura = ({ profile, mobile, control }: ThemeProps) => {
 
       <FlipCard
         className="sk-flip"
-        flipped={card.flipped}
-        fit={card.fit}
-        front={<Front profile={profile} card={card} seal={seal} />}
-        back={
-          card.canFlip ? (
-            <Back profile={profile} card={card} seal={seal} />
-          ) : null
-        }
+        card={card}
+        faces={{
+          profile: <Front profile={profile} card={card} seal={seal} />,
+          stuff: <Back profile={profile} card={card} seal={seal} />,
+          reddit: <OnReddit profile={profile} card={card} seal={seal} />,
+        }}
       />
 
       {card.effects && (

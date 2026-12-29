@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { Profile, ThemeId } from '../shared/profile';
+import { showsGallery, type Profile, type ThemeId } from '../shared/profile';
 import type { ThemeProps } from './themes/types';
 
 export type Theme = ComponentType<ThemeProps>;
@@ -17,7 +17,6 @@ const THEMES: Record<ThemeId, () => Promise<Theme>> = {
     import('./themes/scrapbook/Scrapbook').then((m) => m.Scrapbook),
   vinyl: () => import('./themes/vinyl/Vinyl').then((m) => m.Vinyl),
   sakura: () => import('./themes/sakura/Sakura').then((m) => m.Sakura),
-  deepsea: () => import('./themes/deepsea/DeepSea').then((m) => m.DeepSea),
 };
 
 /** The longest the card waits for fonts and pictures, so a slow one never keeps it hidden. */
@@ -59,11 +58,15 @@ export const loadTheme = async (id: ThemeId): Promise<Theme> => {
   return theme;
 };
 
-/** The pictures on the front of the card. The back's previews load when it's turned over. */
+/**
+ * The pictures on the front of the card, including the gallery's first
+ * photo. The other photos and the apps face's previews load meanwhile.
+ */
 const frontImages = (profile: Profile): string[] =>
   [
     profile.avatar,
     profile.banner?.src ?? '',
+    showsGallery(profile) ? (profile.photos[0] ?? '') : '',
     ...profile.communities.map((community) => community.icon ?? ''),
   ].filter((src) => src !== '');
 

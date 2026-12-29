@@ -73,6 +73,7 @@ void test('the first save logs everything typed, section by section', () => {
     bio: 'I make Reddit games.',
     age: 27,
     gender: 'Woman',
+    hobbies: ['Chess', 'Synthwave'],
     avatar: 'https://i.redd.it/me.png',
     banner: { src: 'https://i.redd.it/sky.gif' },
     dm: {
@@ -106,6 +107,7 @@ void test('the first save logs everything typed, section by section', () => {
       'About “I make Reddit games.”',
       'Age: 27',
       'Gender: Woman',
+      'Hobbies: Chess, Synthwave',
     ],
     Pictures: ['Avatar: new picture [image]', 'Banner: new GIF [gif]'],
     DMs: [
@@ -130,6 +132,7 @@ void test('later saves log only what changed, and what was removed', () => {
     ...fresh(),
     displayName: 'Sam',
     status: 'Old status',
+    hobbies: ['Chess'],
     avatar: 'https://i.redd.it/me.png',
     banner: { src: 'https://i.redd.it/sky.png' },
     socials: [
@@ -151,6 +154,7 @@ void test('later saves log only what changed, and what was removed', () => {
   const after: Profile = {
     ...before,
     status: '',
+    hobbies: [],
     // Back to the Reddit avatar; it's Reddit's own picture, so none is posted.
     avatar: 'https://i.redd.it/snoovatar/avatars/sam.png',
     banner: null,
@@ -165,7 +169,7 @@ void test('later saves log only what changed, and what was removed', () => {
     ],
   };
   assert.deepEqual(read(describeChanges(before, after)), {
-    'About you': ['Status: removed'],
+    'About you': ['Status: removed', 'Hobbies: removed'],
     Pictures: ['Avatar: their Reddit avatar', 'Banner: removed'],
     Links: ['Removed X: sam_x'],
     Apps: ['Changed: App i1', '  Tags: new', 'Removed: Gone'],
@@ -239,5 +243,38 @@ void test('log times read the same everywhere, in UTC', () => {
   assert.equal(
     logStamp(new Date(Date.UTC(2026, 2, 5, 9, 0))),
     'Thu, 5 Mar 2026 · 09:00 UTC'
+  );
+});
+
+void test('the gallery is logged: on or off, each new photo, removals and order', () => {
+  const before = fresh();
+  const a = 'https://i.redd.it/a.png';
+  const b = 'https://i.redd.it/b.gif';
+  const c = 'https://i.redd.it/c.png';
+  const on = { ...before, gallery: true, photos: [a, b] };
+  assert.deepEqual(read(describeChanges(before, on)), {
+    Gallery: [
+      'Gallery: on, in place of hobbies, links and song',
+      'Added photo: new picture [image]',
+      'Added photo: new GIF [gif]',
+    ],
+  });
+  const later = { ...on, photos: [c, b] };
+  assert.deepEqual(read(describeChanges(on, later)), {
+    Gallery: ['Added photo: new picture [image]', 'Removed: 1 photo'],
+  });
+  assert.deepEqual(read(describeChanges(on, { ...on, photos: [b, a] })), {
+    Gallery: ['Photo order: changed'],
+  });
+  assert.deepEqual(read(describeChanges(on, { ...on, gallery: false })), {
+    Gallery: ['Gallery: off'],
+  });
+});
+
+void test('hiding or showing the communities is logged', () => {
+  const before = fresh();
+  assert.deepEqual(
+    read(describeChanges(before, { ...before, showCommunities: false })),
+    { 'Communities I moderate': ['On the card: hidden'] }
   );
 });

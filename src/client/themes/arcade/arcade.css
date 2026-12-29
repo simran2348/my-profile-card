@@ -31,12 +31,11 @@
   animation: kf-blink 1.4s steps(1) infinite;
 }
 
-/* Both sides share the card's full size. A card with no back can be shorter. */
+/* Every face shares the card's full size. */
 .ar-flip {
   z-index: 2;
   width: 440px;
-  --card-full: 468px;
-  height: var(--card-full);
+  height: 468px;
 }
 .is-mobile .ar-flip {
   width: calc(100% - 32px);
@@ -463,9 +462,79 @@
     9px 'Press Start 2P',
     monospace;
 }
-/* Communities I moderate: two cartridges side by side. */
+/* Communities I moderate: cartridge tiles, three side by side. */
 .ar-mods {
+  margin-top: 12px;
+}
+.ar-tiles {
+  margin-top: 4px;
+  --tile-icon: 40px;
+}
+.ar-tiles .sub-tile {
+  border: 3px solid #3a3a6e;
+  border-radius: 0;
+  background: #1c1c3f;
+  color: #ffffff;
+}
+.ar-tiles .sub-tile:hover {
+  border-color: #ffd23f;
+}
+.ar-tiles .sub-tile[data-placeholder] {
+  border: 3px dashed #4a4a8a;
+  background: none;
+  color: #b9b9e6;
+}
+.ar-tiles .sub-tile-icon {
+  background: #ffd23f;
+  box-shadow:
+    0 0 0 3px #12122a,
+    0 0 0 5px #2de2e6;
+}
+.ar-tiles .sub-tile[data-placeholder] .sub-tile-icon {
+  background: #3a3a6e;
+  box-shadow: none;
+}
+.ar-tiles .sub-tile-name {
+  font:
+    18px/18px VT323,
+    monospace;
+  text-transform: none;
+}
+
+/* Hobbies: pixel chips under the song. */
+.ar-hobbies {
   margin-top: 10px;
+  --hobby-h: 24px;
+}
+.ar-hobbies .hobby {
+  border: 2px solid #ff3d81;
+  border-radius: 0;
+  background: #1c1c3f;
+  color: #ffffff;
+  font:
+    17px/17px VT323,
+    monospace;
+  text-transform: uppercase;
+}
+.ar-hobbies .hobby:nth-child(3n + 2) {
+  border-color: #2de2e6;
+}
+.ar-hobbies .hobby:nth-child(3n + 3) {
+  border-color: #ffd23f;
+}
+.ar-hobbies .hobby.is-placeholder {
+  border: 2px dashed #4a4a8a;
+  color: #b9b9e6;
+}
+
+/* The Reddit face: Reddit's logo in a hot pixel orange. */
+.ar {
+  --reddit: #ff6a2b;
+}
+.ar-reddit-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .ar-sec-head {
   display: flex;
@@ -484,45 +553,6 @@
   font:
     8px/12px 'Press Start 2P',
     monospace;
-}
-.ar-subs {
-  margin-top: 4px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.ar-cart-h {
-  height: 40px;
-  flex-direction: row;
-  text-align: left;
-}
-.ar-cart-side {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  flex: none;
-}
-.ar-cart-body {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-  padding: 0 8px;
-  font-family: VT323, monospace;
-}
-.ar-cart-name {
-  display: block;
-  font-size: 18px;
-  line-height: 18px;
-  color: #ffffff;
-  text-transform: none;
-}
-.ar-cart-sub {
-  display: block;
-  font-size: 15px;
-  line-height: 15px;
-  color: #b9b9e6;
 }
 
 .ar-foot {
@@ -647,7 +677,7 @@
   text-transform: uppercase;
 }
 
-/* The flip button, centred at the bottom of both sides. */
+/* The flip button, centred at the bottom of every face. */
 .ar-footer {
   margin-top: auto;
   padding-top: 8px;
@@ -668,6 +698,10 @@
 }
 .ar-flip-btn:hover {
   background: #26265a;
+}
+.ar-flip-btn.is-current {
+  background: #ffd23f;
+  color: #12122a;
 }
 .ar-back-top {
   gap: 12px;
@@ -737,13 +771,6 @@
   color: #ffd23f;
 }
 
-/* A subreddit's icon on its cartridge's coloured side. */
-.ar-sub-icon {
-  width: 22px;
-  height: 22px;
-  box-shadow: 0 0 0 2px #12122a;
-}
-
 /* "Tap to play" blinks like an arcade's PRESS START. */
 .ar-hint {
   font:
@@ -754,9 +781,9 @@
   animation: kf-blink 1s steps(1) infinite;
 }
 
-/* "Player since": fills the front when nothing's below the song. */
+/* "Player since", on the Reddit face. */
 .ar-stats {
-  margin-top: 17px;
+  margin-top: 14px;
   --stats-bg: #1c1c3f;
   --stats-border: 3px solid #3a3a6e;
   --stats-radius: 0;
@@ -811,4 +838,44 @@
   --dm-pop-accent: #ff3d81;
   --dm-pop-shadow: 6px 6px 0 #ff3d81;
   --dm-pop-btn-border: 2px solid #3a3a6e;
+}
+
+/* The photo gallery: a cyan screen in a pink bezel, with chunky yellow
+   pixel buttons and square dots. */
+.ar-gallery {
+  /* Fills the room left above the footer. */
+  flex: 1 1 0;
+  margin: 12px 4px 4px;
+  border: 3px solid #2de2e6;
+  box-shadow:
+    0 0 0 3px #0b0b1a,
+    0 0 0 5px #ff3d81;
+}
+.ar-gallery .gallery-btn {
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: 0;
+  background: #ffd23f;
+  color: #12122a;
+  box-shadow:
+    inset -3px -3px 0 #c99a00,
+    0 3px 0 #0b0b1a;
+}
+.ar-gallery .gallery-btn.is-prev {
+  left: 6px;
+}
+.ar-gallery .gallery-btn.is-next {
+  right: 6px;
+}
+.ar-gallery .gallery-dots > i,
+.ar-gallery .gallery-dots > i.is-on {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
+  background: #4a4a8a;
+  box-shadow: 0 0 0 1px #0b0b1a;
+}
+.ar-gallery .gallery-dots > i.is-on {
+  background: #ff3d81;
 }

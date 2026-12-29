@@ -6,9 +6,17 @@ import {
   type Banner,
   type Trophy,
 } from '../../shared/profile';
-import { Icon } from './icons';
-import { FACT_ICON, PATHS } from './paths';
-import type { CardState, Entry, Fact, FactKind, Pager } from './useCard';
+import { Icon, Shape } from './icons';
+import { FACT_ICON, PATHS, REDDIT_MARK, SHAPES } from './paths';
+import type {
+  CardState,
+  Entry,
+  Fact,
+  FactKind,
+  FaceId,
+  Pager,
+  Tab,
+} from './useCard';
 import type { SongState } from './useSong';
 
 /** A Reddit avatar, shown whole with no frame. Its size comes from `className`. */
@@ -180,72 +188,298 @@ export const Facts = ({
   ) : null;
 
 /**
- * The card's two sides, turning over around the vertical axis like a card
- * in the hand. The theme's `className` gives the card its full size, and
- * each side fills it. The side facing away can't be reached by keyboard or
- * screen reader. With no back (no apps, games or tools) the front stands
- * alone, and with `fit` it's only as tall as what's on it.
+ * The card, turning over around the vertical axis like a card in the hand,
+ * always the same way round. It has two physical sides; each shows one of
+ * the faces in `faces`, as `card.turn` says, so a third face goes on
+ * whichever side is turned away. The theme's `className` gives the card its
+ * size, and each side fills it. The side facing away can't be reached by
+ * keyboard or screen reader.
  */
 export const FlipCard = ({
-  flipped,
-  fit,
-  front,
-  back,
-  className,
-}: {
-  flipped: boolean;
-  fit: boolean;
-  front: ReactNode;
-  back: ReactNode;
-  className: string;
-}) => (
-  <div className={`flip ${className}${fit ? ' is-fit' : ''}`}>
-    <div className={`flip-turn${flipped ? ' is-flipped' : ''}`}>
-      <div className="flip-face" aria-hidden={flipped} inert={flipped}>
-        {front}
-      </div>
-      {back !== null && (
-        <div
-          className="flip-face flip-back"
-          aria-hidden={!flipped}
-          inert={!flipped}
-        >
-          {back}
-        </div>
-      )}
-    </div>
-  </div>
-);
-
-/**
- * The small button that turns the card over. On the front it names what's
- * on the back ("Apps & games"); on the back it reads "Profile". Nothing when
- * the card has no back.
- */
-export const FlipButton = ({
   card,
-  side,
+  faces,
   className,
 }: {
   card: CardState;
-  side: 'front' | 'back';
+  faces: Record<FaceId, ReactNode>;
+  className: string;
+}) => {
+  const { count, sides } = card.turn;
+  const second = count % 2 === 1;
+  return (
+    <div className={`flip ${className}`}>
+      <div
+        className="flip-turn"
+        style={{ transform: `rotateY(${count * 180}deg)` }}
+      >
+        <div
+          className={`flip-face${second ? ' is-away' : ''}`}
+          aria-hidden={second}
+          inert={second}
+        >
+          {faces[sides[0]]}
+        </div>
+        <div
+          className={`flip-face flip-back${second ? '' : ' is-away'}`}
+          aria-hidden={!second}
+          inert={!second}
+        >
+          {faces[sides[1]]}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** Reddit's logo, filled with the theme's Reddit colour (`--reddit`). */
+export const RedditMark = ({
+  size = 14,
+  className = '',
+}: {
+  size?: number;
+  className?: string;
+}) => (
+  <svg
+    className={`reddit-mark ${className}`}
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    aria-hidden
+  >
+    <path d={REDDIT_MARK} fill="currentColor" />
+  </svg>
+);
+
+/** The icon on the apps face's button: its first kind's. */
+const STUFF_ICON: Record<Tab, string> = {
+  apps: PATHS.app,
+  games: PATHS.game,
+  tools: PATHS.tool,
+};
+
+/**
+ * A button for each of the card's faces, along the bottom of every face:
+ * the one showing is marked and named, the others are just their icon (with
+ * their name for screen readers and on hover), so they fit beside the DM
+ * button on the narrowest theme. A tap turns the card straight to that
+ * face. Each button takes the theme's `className`, plus `is-current` on the
+ * face showing or `is-icon` on the others.
+ */
+export const FaceButtons = ({
+  card,
+  face,
+  className,
+}: {
+  card: CardState;
+  /** The face the buttons are on. */
+  face: FaceId;
+  className: string;
+}) => (
+  <nav className="face-nav" aria-label="Card faces">
+    {card.faces.map((target) => {
+      const here = target === face;
+      const label = card.faceLabel(target);
+      return (
+        <button
+          key={target}
+          type="button"
+          className={`flip-btn is-to-${target} ${here ? 'is-current' : 'is-icon'} ${className}`}
+          aria-current={here ? 'page' : undefined}
+          aria-label={here ? `${label}, showing` : `Turn the card to ${label}`}
+          title={here ? undefined : label}
+          onClick={here ? undefined : () => card.goTo(target)}
+        >
+          {target === 'reddit' ? (
+            <RedditMark size={14} />
+          ) : (
+            <Icon
+              d={
+                target === 'profile'
+                  ? PATHS.user
+                  : STUFF_ICON[card.tabs[0]?.id ?? 'apps']
+              }
+              size={13}
+              width={2.2}
+            />
+          )}
+          {here && <span>{label}</span>}
+        </button>
+      );
+    })}
+  </nav>
+);
+
+/**
+ * The owner's hobbies as chips, or the sample one a new card shows. Nothing
+ * when there are none. Two rows at most; a chip that doesn't fit is left out.
+ */
+export const Hobbies = ({
+  card,
+  className,
+}: {
+  card: CardState;
   className: string;
 }) =>
-  card.canFlip ? (
-    <button
-      type="button"
-      className={`flip-btn ${className}`}
-      onClick={card.flip}
-      aria-label={
-        side === 'front'
-          ? `Turn the card over: ${card.backLabel.toLowerCase()}`
-          : 'Turn the card back over: profile'
-      }
-    >
-      <Icon d={PATHS.flip} size={13} width={2.2} />
-      <span>{side === 'front' ? card.backLabel : 'Profile'}</span>
-    </button>
+  card.hobbies.length > 0 ? (
+    <ul className={`hobbies ${className}`} aria-label="Hobbies">
+      {card.hobbies.map((hobby, index) => (
+        <li
+          key={`${index}-${hobby.label}`}
+          className={`hobby${hobby.placeholder ? ' is-placeholder' : ''}`}
+        >
+          {hobby.label}
+        </li>
+      ))}
+    </ul>
   ) : null;
+
+/** How far a finger must move sideways to turn the gallery, in screen px. */
+const SWIPE_PX = 36;
+
+/**
+ * The profile face's photo gallery: one photo at a time, shown whole over a
+ * blurred copy of itself that fills the rest of the frame. Previous and next
+ * buttons and a sideways swipe turn it, round and round, and a dot per photo
+ * shows where it's at. Nothing when the gallery is off. It fills the room
+ * left on the face, so its frame, buttons and dots come from `className`;
+ * a theme can draw its own arrows.
+ */
+export const Gallery = ({
+  card,
+  className,
+  arrows,
+}: {
+  card: CardState;
+  className: string;
+  /** The theme's own arrows, in place of chevrons. */
+  arrows?: { prev: ReactNode; next: ReactNode };
+}) => {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const gallery = card.gallery;
+  if (!gallery) return null;
+  const count = gallery.photos.length;
+  const many = count > 1;
+  return (
+    <section
+      className={`gallery ${className}`}
+      aria-roledescription="carousel"
+      aria-label="Photos"
+      onPointerDown={(event) => {
+        start.current = many ? { x: event.clientX, y: event.clientY } : null;
+      }}
+      onPointerUp={(event) => {
+        const from = start.current;
+        start.current = null;
+        if (!from) return;
+        const dx = event.clientX - from.x;
+        const dy = event.clientY - from.y;
+        if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
+        if (dx < 0) gallery.next();
+        else gallery.prev();
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+      }}
+    >
+      <div className="gallery-window">
+        <div
+          className="gallery-track"
+          style={{ transform: `translateX(${-gallery.index * 100}%)` }}
+        >
+          {gallery.photos.map((src, index) => (
+            <div
+              key={`${index}-${src}`}
+              className="gallery-slide"
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`Photo ${index + 1} of ${count}`}
+              aria-hidden={index !== gallery.index}
+            >
+              <img
+                className="gallery-fill"
+                src={src}
+                alt=""
+                draggable={false}
+              />
+              <img
+                className="gallery-pic"
+                src={src}
+                alt={`Photo ${index + 1}`}
+                draggable={false}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+      {many && (
+        <>
+          <button
+            type="button"
+            className="gallery-btn is-prev"
+            aria-label="Previous photo"
+            onClick={gallery.prev}
+          >
+            {arrows?.prev ?? <Icon d={PATHS.left} size={16} width={2.8} />}
+          </button>
+          <button
+            type="button"
+            className="gallery-btn is-next"
+            aria-label="Next photo"
+            onClick={gallery.next}
+          >
+            {arrows?.next ?? <Icon d={PATHS.right} size={16} width={2.8} />}
+          </button>
+          <span className="gallery-dots" aria-hidden>
+            {gallery.photos.map((src, index) => (
+              <i
+                key={`${index}-${src}`}
+                className={index === gallery.index ? 'is-on' : undefined}
+              />
+            ))}
+          </span>
+          <span className="gallery-count" aria-live="polite">
+            {gallery.label}
+          </span>
+        </>
+      )}
+    </section>
+  );
+};
+
+/**
+ * The communities the owner moderates, as tiles side by side: each a big
+ * round icon over its name. A tap visits the community; a new card's sample
+ * tile does nothing.
+ */
+export const CommunityTiles = ({
+  card,
+  className,
+  fallback,
+}: {
+  card: CardState;
+  className: string;
+  /** The theme's icon, for a community with no icon of its own. */
+  fallback: ReactNode;
+}) => (
+  <div className={`sub-tiles ${className}`}>
+    {card.communities.items.map((entry) => (
+      <button
+        key={entry.id}
+        type="button"
+        className="sub-tile"
+        disabled={entry.placeholder}
+        data-placeholder={entry.placeholder || undefined}
+        aria-label={entry.placeholder ? entry.name : `Visit ${entry.name}`}
+        onClick={() => card.activate(entry)}
+      >
+        <span className="sub-tile-icon" aria-hidden>
+          <CommunityIcon src={entry.icon} fallback={fallback} />
+        </span>
+        <span className="sub-tile-name">{entry.name}</span>
+      </button>
+    ))}
+  </div>
+);
 
 /**
  * The front's DM button: "DMs open" with a green dot when the owner is open to
@@ -536,10 +770,33 @@ const TrophyIcon = ({ trophy }: { trophy: Trophy }) => {
 };
 
 /**
+ * A slice of cake: sponge, cream, pink icing and a cherry. Its colours come
+ * from --cake-* variables, so a theme can tint it.
+ */
+export const CakeSlice = ({ size = 22 }: { size?: number }) => (
+  <svg
+    className="cake-slice"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    aria-hidden
+  >
+    <path className="cake-side" d="M2.6 11.2 21.4 8.6v9.3L2.6 20.2z" />
+    <path className="cake-cream" d="M2.6 15 21.4 12.6v2.1L2.6 17.1z" />
+    <path
+      className="cake-icing"
+      d="M2.6 11.2 14.6 5.2l6.8 3.4L2.6 11.2zM2.6 11.2l18.8-2.6v1.6c-1.2.5-2 .1-3 .6-1 .5-1.8-.2-3 .3-1.1.5-1.9-.1-3.1.4-1.1.4-1.9-.1-3 .3-1.2.5-2-.1-3.2.4-1.1.4-1.8-.2-3.5.6z"
+    />
+    <circle className="cake-cherry" cx="14.6" cy="4.6" r="2.3" />
+    <path className="cake-stem" d="M14.9 2.4c.4-1 1.2-1.6 2.3-1.8" />
+    <circle className="cake-shine" cx="13.8" cy="3.9" r=".6" />
+  </svg>
+);
+
+/**
  * The owner's Reddit account at a glance: when they joined, their karma and
- * their trophies. It goes where the communities would be, on a card with no
- * communities and either no links or no song (`showsRedditStats`), and
- * shows nothing otherwise, or when Reddit's stats aren't known.
+ * their trophies, on the card's Reddit face. On their cake day it says so.
+ * Nothing when Reddit's stats aren't known.
  */
 export const RedditStatsPanel = ({
   card,
@@ -558,12 +815,22 @@ export const RedditStatsPanel = ({
   const trophies = stats.trophies.slice(0, maxTrophies);
   const more = stats.trophies.length - trophies.length;
   return (
-    <section className={`stats ${className}`} aria-label="On Reddit">
+    <section
+      className={`stats ${className}${card.cakeDay ? ' is-cake-day' : ''}`}
+      aria-label="On Reddit"
+    >
       <p className="stats-title">{title}</p>
       <p className="stats-since">
-        <Icon d={PATHS.cake} size={18} width={2.2} />
+        <CakeSlice />
         <span>{joinedLabel(stats.joined)}</span>
       </p>
+      {card.cakeDay && (
+        <p className="stats-cake-day">
+          <Shape d={SHAPES.sparkle} size={11} color="currentColor" />
+          It’s my cake day!
+          <Shape d={SHAPES.sparkle} size={11} color="currentColor" />
+        </p>
+      )}
       <div className="stats-karma">
         <span className="stats-num">
           <b>{compactNumber(stats.postKarma)}</b> post karma

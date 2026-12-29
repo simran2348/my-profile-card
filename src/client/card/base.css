@@ -271,7 +271,8 @@
 }
 
 /* The card's two sides (FlipCard). The theme sizes .flip; both sides fill
-   it, and the back starts turned away. Nothing between .flip-turn and the
+   it, and the second starts turned away. FlipCard turns .flip-turn half a
+   turn at a time, always the same way. Nothing between .flip-turn and the
    sides may clip or filter, or the 3D turn flattens. */
 .flip {
   position: relative;
@@ -285,9 +286,6 @@
   transform-style: preserve-3d;
   transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.flip-turn.is-flipped {
-  transform: rotateY(180deg);
-}
 .flip-face {
   position: absolute;
   inset: 0;
@@ -299,37 +297,12 @@
    */
   transition: visibility 0s linear 0.12s;
 }
-.flip-turn.is-flipped > .flip-face:not(.flip-back),
-.flip-turn:not(.is-flipped) > .flip-back {
+.flip-face.is-away {
   visibility: hidden;
 }
 .flip-back {
   transform: rotateY(180deg);
 }
-/*
- * A card with no back that's only as tall as what's on it: the front sits in
- * the flow instead of filling the theme's full height, which is the most it
- * can grow to. A front with more than that shrinks back to it.
- */
-.flip.is-fit {
-  height: auto;
-  max-height: var(--card-full, none);
-}
-.flip.is-fit .flip-turn {
-  height: auto;
-  max-height: inherit;
-}
-.flip.is-fit .flip-face {
-  position: relative;
-  inset: auto;
-  max-height: inherit;
-  display: flex;
-  flex-direction: column;
-}
-.flip.is-fit .flip-face > * {
-  min-height: 0;
-}
-
 /* The flip button: a small pill. Its touch area reaches past the pill so
    it's easy to tap. Themes set the colours and font. */
 .flip-btn {
@@ -349,10 +322,163 @@
 .flip-btn::before {
   content: '';
   position: absolute;
-  inset: -9px -4px;
+  inset: -9px -3px;
+}
+/* The face buttons (FaceButtons): one per face, the one showing marked. */
+.face-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.flip-btn.is-current {
+  cursor: default;
+}
+/* Another face's button: just its icon, in a round (or square) button as
+   tall as the theme makes it. */
+.flip-btn.is-icon {
+  aspect-ratio: 1;
+  justify-content: center;
+  padding: 0;
 }
 .flip-btn > svg {
   flex: none;
+}
+/* Reddit's logo on the button that turns to the Reddit face, in the
+   theme's take on Reddit orange. */
+.reddit-mark {
+  color: var(--reddit, #ff4500);
+}
+
+/* Hobbies: chips on two rows at most. Themes colour .hobby. */
+.hobbies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: calc(2 * var(--hobby-h, 22px) + 6px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+.hobby {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: var(--hobby-h, 22px);
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hobby.is-placeholder {
+  border-style: dashed;
+  opacity: 0.8;
+}
+
+/* Communities as tiles side by side: a big round icon over the name. */
+.sub-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--tiles, 3), minmax(0, 1fr));
+  gap: 8px;
+}
+.sub-tile {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: center;
+}
+.sub-tile[data-placeholder] {
+  border-style: dashed;
+}
+.sub-tile:disabled {
+  opacity: 1;
+}
+.sub-tile-icon {
+  width: var(--tile-icon, 44px);
+  height: var(--tile-icon, 44px);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.sub-tile-icon .sub-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.sub-tile-name {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The cake slice in the "Redditor since" line. */
+.cake-slice {
+  flex: none;
+  overflow: visible;
+}
+.cake-side {
+  fill: var(--cake-sponge, #f2c27f);
+}
+.cake-cream {
+  fill: var(--cake-cream, #fff6e8);
+}
+.cake-icing {
+  fill: var(--cake-icing, #ff8fb3);
+}
+.cake-cherry {
+  fill: var(--cake-cherry, #e8344e);
+}
+.cake-stem {
+  fill: none;
+  stroke: var(--cake-stem, #5b8c3a);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.cake-shine {
+  fill: #ffffff;
+  opacity: 0.8;
+}
+/* On the owner's cake day, a label under the title. */
+.stats-cake-day {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--cake-day-bg, linear-gradient(90deg, #ff8fb3, #ffd166));
+  color: var(--cake-day-fg, #3a1d10);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 14px;
+  animation: kf-cake-day 2.4s ease-in-out infinite;
+}
+@keyframes kf-cake-day {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg) scale(1.04);
+  }
 }
 
 /*
@@ -590,6 +716,119 @@
 }
 .preview-pic {
   object-fit: contain;
+}
+
+/* The profile face's photo gallery (Gallery). It fills the room left above
+   the footer; each theme gives it a frame, buttons and dots. */
+.gallery {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 110px;
+  isolation: isolate;
+  /* Sideways swipes turn the gallery; up and down still scroll the page. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* What shows of the photos. A theme with a frame around them insets it. */
+.gallery-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #000000;
+}
+.gallery-track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  transition: transform 0.45s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.gallery-slide {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.gallery-slide > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  -webkit-user-drag: none;
+}
+.gallery-fill {
+  object-fit: cover;
+  filter: blur(14px) brightness(0.65) saturate(1.2);
+  transform: scale(1.2);
+}
+.gallery-pic {
+  object-fit: contain;
+}
+.gallery-btn {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.gallery-btn:active {
+  transform: scale(0.9);
+}
+.gallery-btn.is-prev {
+  left: 8px;
+}
+.gallery-btn.is-next {
+  right: 8px;
+}
+.gallery-btn > svg {
+  display: block;
+}
+.gallery-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none;
+}
+.gallery-dots > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition:
+    width 0.3s,
+    background 0.3s;
+}
+.gallery-dots > i.is-on {
+  width: 16px;
+  background: #ffffff;
+}
+/* "2 / 5", for screen readers; a theme may show it instead of dots. */
+.gallery-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Social logos (SocialIcon). Black-or-white ones take the theme's ink. */

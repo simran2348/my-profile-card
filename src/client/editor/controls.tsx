@@ -376,6 +376,44 @@ export const ChipInput = ({
   );
 };
 
+/**
+ * A part of the card the photo gallery has taken the place of: a note that
+ * says so, with a button to turn the gallery off, then the part itself,
+ * faded and locked until it's off. Nothing changes while the gallery is off.
+ */
+export const HeldByGallery = ({
+  held,
+  what,
+  release,
+  children,
+}: {
+  held: boolean;
+  /** What the card shows photos instead of: "your song". */
+  what: string;
+  /** Turns the gallery off. */
+  release: () => void;
+  children: ReactNode;
+}) =>
+  held ? (
+    <>
+      <div className="ed-held-note" role="note">
+        <p>
+          Your gallery is on, so your card shows photos instead of {what}. It’s
+          kept for when you turn the gallery off.
+        </p>
+        <button type="button" className="ed-btn is-ghost" onClick={release}>
+          <Icon d={GLYPHS.photos} size={15} width={2.4} />
+          Turn the gallery off
+        </button>
+      </div>
+      <div className="ed-is-held" inert>
+        {children}
+      </div>
+    </>
+  ) : (
+    children
+  );
+
 /** A section's heading, with a short line in the section's colour under it. */
 export const SectionHead = ({
   title,

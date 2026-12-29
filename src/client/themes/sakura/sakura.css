@@ -80,8 +80,7 @@
 .sk-flip {
   z-index: 2;
   width: 440px;
-  --card-full: 476px;
-  height: var(--card-full);
+  height: 476px;
 }
 .is-mobile .sk-flip {
   width: calc(100% - 32px);
@@ -235,7 +234,7 @@
   font-size: 26px;
   line-height: 34px;
 }
-/* The small line under the name on the back: what the back holds. */
+/* The small line under the name on the apps and Reddit faces: what the face holds. */
 .sk-handle {
   margin-top: 2px;
   font-size: 12px;
@@ -716,20 +715,74 @@
 .sk-mini > span {
   font-family: Inter, system-ui, sans-serif;
 }
-.sk-mod {
-  margin-top: 4px;
-  height: 38px;
+/* Communities as quiet paper tiles, each icon in a red-ink ring. */
+.sk-tiles {
+  margin-top: 6px;
+  --tile-icon: 42px;
 }
-.sk-mod .sk-row-icon {
-  width: 24px;
-  height: 24px;
+.sk-tiles .sub-tile {
+  border: 1.5px solid #e2b8b5;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #2b2420;
+}
+.sk-tiles .sub-tile:hover {
+  background: #fff5f6;
+}
+.sk-tiles .sub-tile[data-placeholder] {
+  border-style: dashed;
+  background: none;
+  color: #8a7a70;
+}
+.sk-tiles .sub-tile-icon {
+  background: #fbeef0;
+  color: #c8323f;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 3.5px #c8323f;
+}
+.sk-tiles .sub-tile-name {
+  font:
+    600 12px/15px Inter,
+    system-ui,
+    sans-serif;
+}
+
+/* Hobbies as soft petal-pink chips. */
+.sk-hobbies {
+  margin-top: 12px;
+  --hobby-h: 22px;
+}
+.sk-hobbies .hobby {
+  border: 1px solid #f3c4cd;
+  background: #fdeef1;
+  color: #8f2431;
+  font:
+    italic 700 14px/14px 'Cormorant Garamond',
+    Georgia,
+    serif;
+}
+.sk-hobbies .hobby.is-placeholder {
+  border-style: dashed;
+  background: none;
+  color: #8a7a70;
+}
+
+/* The Reddit face: Reddit's logo in a vermilion close to the seal's ink. */
+.sk {
+  --reddit: #e8452c;
+}
+.sk-on-reddit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .sk-back-head {
   padding-right: 46px;
 }
 
-/* The flip button: a red-ink outline, centred at the bottom of both sides. */
+/* The flip button: a red-ink outline, centred at the bottom of every face. */
 .sk-footer {
   margin-top: auto;
   padding-top: 8px;
@@ -749,6 +802,14 @@
 .sk-flip-btn:hover {
   background: #fdf0f0;
 }
+.sk-flip-btn.is-current {
+  background: #c8323f;
+  color: #fffdfa;
+}
+/* Reddit's orange would vanish into the highlight, so its logo goes white. */
+.sk-flip-btn.is-current .reddit-mark {
+  color: #ffffff;
+}
 
 /* "Tap to play" in the song title's italic serif. */
 .sk-hint {
@@ -761,9 +822,9 @@
   color: #c8323f;
 }
 
-/* "On Reddit since": fills the front when nothing's below the song. */
+/* "On Reddit since", on the Reddit face. */
 .sk-stats {
-  margin-top: 17px;
+  margin-top: 14px;
   --stats-bg: #ffffff;
   --stats-border: 1.5px solid #e2b8b5;
   --stats-radius: 4px;
@@ -803,4 +864,55 @@
   --dm-pop-accent: #c8323f;
   --dm-pop-shadow: 0 12px 30px rgba(43, 36, 32, 0.25);
   --dm-pop-btn-border: 1.5px solid #e2b8b5;
+}
+
+/* The photo gallery: a mounted print with an ink border, red seal buttons,
+   and petals for dots. */
+.sk-gallery {
+  /* Fills the room left above the footer. */
+  flex: 1 1 0;
+  margin: 14px 6px 4px;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px #2b2420,
+    0 0 0 5px #fffdfa,
+    0 0 0 6px #e2b8b5,
+    0 10px 22px rgba(90, 60, 40, 0.16);
+}
+.sk-gallery .gallery-window {
+  border-radius: 4px;
+}
+.sk-gallery .gallery-btn {
+  border-radius: 6px;
+  background: #c8323f;
+  color: #fffdfa;
+  box-shadow:
+    inset 0 0 0 2px #c8323f,
+    inset 0 0 0 3px rgba(255, 253, 250, 0.7),
+    0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.sk-gallery .gallery-btn.is-prev {
+  transform: rotate(-6deg);
+}
+.sk-gallery .gallery-btn.is-next {
+  transform: rotate(6deg);
+}
+.sk-gallery .gallery-btn:active {
+  transform: scale(0.9);
+}
+.sk-gallery .gallery-dots {
+  gap: 6px;
+}
+.sk-gallery .gallery-dots > i,
+.sk-gallery .gallery-dots > i.is-on {
+  width: 8px;
+  height: 8px;
+  border-radius: 0 70% 0 70%;
+  background: rgba(255, 253, 250, 0.7);
+  transform: rotate(-20deg);
+}
+.sk-gallery .gallery-dots > i.is-on {
+  background: #f4b6c2;
+  box-shadow: 0 0 0 1px #c8323f;
+  transform: rotate(-20deg) scale(1.3);
 }

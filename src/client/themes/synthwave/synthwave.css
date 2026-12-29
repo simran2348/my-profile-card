@@ -105,12 +105,11 @@
   }
 }
 
-/* Both sides share the card's full size. A card with no back can be shorter. */
+/* Every face shares the card's full size. */
 .sw-flip {
   z-index: 2;
   width: 440px;
-  --card-full: 472px;
-  height: var(--card-full);
+  height: 472px;
 }
 .is-mobile .sw-flip {
   width: calc(100% - 32px);
@@ -246,7 +245,7 @@
   background-clip: text;
   color: transparent;
 }
-/* The small line under the name on the back: what the back holds. */
+/* The small line under the name on the apps and Reddit faces: what the face holds. */
 .sw-handle {
   margin-top: 3px;
   font-size: 13px;
@@ -811,17 +810,83 @@
 .sw-mini > button {
   border: 1px solid #ff2fd0;
 }
-.sw-mod {
+/* Communities I moderate: neon tiles, three to a row. */
+.sw-tiles {
   margin-top: 6px;
-  height: 36px;
+  --tile-icon: 42px;
 }
-.sw-mod .sw-row-icon {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
+.sw-tiles .sub-tile {
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f5ecff;
+}
+.sw-tiles .sub-tile:hover {
+  background: rgba(0, 229, 255, 0.1);
+}
+.sw-tiles .sub-tile[data-placeholder] {
+  border: 1px dashed rgba(255, 47, 208, 0.6);
+  background: none;
+  color: #c9b6ff;
+}
+.sw-tiles .sub-tile-icon {
+  background: #1d0b3a;
+  color: #00e5ff;
+  box-shadow:
+    0 0 0 2px #ff2fd0,
+    0 0 12px rgba(255, 47, 208, 0.6);
+}
+.sw-tiles .sub-tile-name {
+  font:
+    600 12px/15px Inter,
+    sans-serif;
 }
 
-/* The back: the name again, small. */
+/* Hobbies: neon-edged chips under the song. */
+.sw-hobbies {
+  margin-top: 12px;
+  --hobby-h: 22px;
+}
+.sw-hobbies .hobby {
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  background: rgba(0, 229, 255, 0.08);
+  color: #c9f6ff;
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.25);
+  font:
+    600 11.5px/14px Inter,
+    sans-serif;
+}
+.sw-hobbies .hobby:nth-child(2n) {
+  border-color: rgba(255, 47, 208, 0.6);
+  background: rgba(255, 47, 208, 0.1);
+  color: #ffd6f6;
+  box-shadow: 0 0 8px rgba(255, 47, 208, 0.25);
+}
+.sw-hobbies .hobby.is-placeholder {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+}
+
+/* The Reddit face: Reddit's logo in a sunset orange glow. */
+.sw {
+  --reddit: #ff6a2b;
+}
+.sw-on-reddit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffb08a;
+  font:
+    12px/18px Audiowide,
+    Inter,
+    sans-serif;
+  letter-spacing: 0.1em;
+}
+.sw-on-reddit .reddit-mark {
+  filter: drop-shadow(0 0 5px rgba(255, 106, 43, 0.7));
+}
+
+/* The apps and Reddit faces: the name again, small. */
 .sw-back-head {
   position: relative;
 }
@@ -830,7 +895,7 @@
   line-height: 24px;
 }
 
-/* The flip button: a neon pill, centred at the bottom of both sides. */
+/* The flip button: a neon pill, centred at the bottom of every face. */
 .sw-footer {
   margin-top: auto;
   padding-top: 8px;
@@ -853,15 +918,17 @@
 .sw-flip-btn:hover {
   background: rgba(255, 47, 208, 0.24);
 }
+.sw-flip-btn.is-current {
+  background: #ff2fd0;
+  color: #ffffff;
+}
+/* Reddit's orange would vanish into the highlight, so its logo goes white. */
+.sw-flip-btn.is-current .reddit-mark {
+  color: #ffffff;
+}
 .sw-dm {
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-
-/* Communities sit in a round frame, like their icons on Reddit. */
-.sw-mod .sw-row-icon {
-  border-radius: 50%;
-  overflow: hidden;
 }
 
 .sw-hint {
@@ -869,9 +936,9 @@
   text-shadow: 0 0 6px rgba(0, 229, 255, 0.6);
 }
 
-/* "Redditor since": fills the front when nothing's below the song. */
+/* "Redditor since", on the Reddit face. */
 .sw-stats {
-  margin-top: 17px;
+  margin-top: 14px;
   --stats-bg: rgba(255, 255, 255, 0.04);
   --stats-border: 1px solid rgba(0, 229, 255, 0.4);
   --stats-radius: 8px;
@@ -913,4 +980,39 @@
   --dm-pop-accent: #00e5ff;
   --dm-pop-shadow: 0 0 30px rgba(255, 47, 208, 0.35);
   --dm-pop-btn-border: 1px solid rgba(0, 229, 255, 0.45);
+}
+
+/* The photo gallery: a hot-pink neon frame, cyan neon buttons, and laser
+   lines for dots. */
+.sw-gallery {
+  /* Fills the room left above the footer. */
+  flex: 1 1 0;
+  margin-top: 12px;
+  border: 1.5px solid #ff2fd0;
+  border-radius: 8px;
+  box-shadow:
+    0 0 10px rgba(255, 47, 208, 0.5),
+    0 0 22px rgba(255, 47, 208, 0.18);
+}
+.sw-gallery .gallery-window {
+  border-radius: 6px;
+}
+.sw-gallery .gallery-btn {
+  background: rgba(18, 6, 36, 0.72);
+  color: #00e5ff;
+  box-shadow:
+    0 0 0 1.5px #00e5ff,
+    0 0 10px rgba(0, 229, 255, 0.6);
+  filter: drop-shadow(0 0 3px rgba(0, 229, 255, 0.8));
+}
+.sw-gallery .gallery-dots > i {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.4);
+}
+.sw-gallery .gallery-dots > i.is-on {
+  width: 22px;
+  background: #ff2fd0;
+  box-shadow: 0 0 6px #ff2fd0;
 }

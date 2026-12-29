@@ -3,23 +3,26 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import '@fontsource/space-grotesk/latin-700.css';
 import './nitro.css';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { NitroEffect, Profile } from '../../../shared/profile';
 import { Icon, PlayPause, Shape, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
 import {
   Avatar,
   BannerMedia,
-  CommunityIcon,
+  CommunityTiles,
   Eq,
   Facts,
   DmButton,
   DmPopup,
-  FlipButton,
+  FaceButtons,
   FlipCard,
+  Gallery,
+  Hobbies,
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditMark,
   RedditStatsPanel,
   Tags,
 } from '../../card/parts';
@@ -29,6 +32,7 @@ import {
   useCard,
   type CardState,
   type Entry,
+  type FaceId,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
 import type { ThemeProps } from '../types';
@@ -280,7 +284,7 @@ const Banner = ({ profile }: { profile: Profile }) =>
     </>
   );
 
-/** Falling shapes and a passing shine, inside the card on both sides. */
+/** Falling shapes and a passing shine, inside the card on every face. */
 const Fall = ({ fx }: { fx: (typeof EFFECTS)[NitroEffect] }) => (
   <div className="fx-layer nt-fx" aria-hidden>
     {FALL.map(([x, size, duration, delay], i) => (
@@ -311,30 +315,11 @@ const Communities = ({ card }: { card: CardState }) => (
         className="nt-mini"
       />
     </div>
-    <div className="nt-mod-rows">
-      {card.communities.items.map((entry) => (
-        <button
-          key={entry.id}
-          disabled={entry.placeholder}
-          data-placeholder={entry.placeholder || undefined}
-          className="nt-row nt-mod"
-          onClick={() => card.activate(entry)}
-        >
-          <span className="nt-row-icon tint-community" aria-hidden>
-            <CommunityIcon
-              src={entry.icon}
-              fallback={<Icon d={ENTRY_ICON.community} size={16} />}
-            />
-          </span>
-          <span className="nt-row-text">
-            <span className="nt-row-name ellipsis">{entry.name}</span>
-          </span>
-          {!entry.placeholder && (
-            <span className="nt-cta tint-community">{entry.cta}</span>
-          )}
-        </button>
-      ))}
-    </div>
+    <CommunityTiles
+      card={card}
+      className="nt-tiles"
+      fallback={<Icon d={ENTRY_ICON.community} size={22} />}
+    />
   </section>
 );
 
@@ -418,7 +403,7 @@ const Front = ({
           <Facts facts={profileFacts(profile)} className="nt-facts" />
         </div>
         {profile.bio && <About bio={profile.bio} />}
-        {card.song && <Song song={card.song} />}
+        <Hobbies card={card} className="nt-hobbies" />
         {card.socials.all.length > 0 && (
           <div className="nt-socials">
             {card.socials.visible.map((social) => (
@@ -445,30 +430,33 @@ const Front = ({
             )}
           </div>
         )}
-        {card.communities.items.length > 0 && <Communities card={card} />}
-        <RedditStatsPanel
-          card={card}
-          className="nt-stats"
-          title="Redditor since"
-        />
+        {card.song && <Song song={card.song} />}
       </div>
+      <Gallery card={card} className="nt-gallery" />
       <div className="nt-footer">
         <DmButton card={card} className="nt-dm" />
-        <FlipButton card={card} side="front" className="nt-flip-btn" />
+        <FaceButtons card={card} face="profile" className="nt-flip-btn" />
       </div>
       {card.effects && <Fall fx={fx} />}
     </div>
   </div>
 );
 
-const Back = ({
+/** The apps face and the Reddit face: the banner again, who it belongs to, then `children`. */
+const Side = ({
   profile,
   card,
   fx,
+  face,
+  label,
+  children,
 }: {
   profile: Profile;
   card: CardState;
   fx: (typeof EFFECTS)[NitroEffect];
+  face: FaceId;
+  label: ReactNode;
+  children: ReactNode;
 }) => (
   <div className="nt-frame">
     <div className="nt-ring" aria-hidden />
@@ -486,26 +474,74 @@ const Back = ({
           <div className="nt-name nt-name-sm ellipsis">
             {profile.displayName}
           </div>
-          <div className="nt-handle ellipsis">{card.backLabel}</div>
+          <div className="nt-handle ellipsis">{label}</div>
         </div>
       </div>
-      <div className="nt-body nt-back-body">
-        {card.detail ? (
-          <Detail entry={card.detail} card={card} />
-        ) : (
-          <List card={card} />
-        )}
-      </div>
+      <div className={`nt-body nt-back-body is-${face}`}>{children}</div>
       <div className="nt-footer">
-        <FlipButton card={card} side="back" className="nt-flip-btn" />
+        <FaceButtons card={card} face={face} className="nt-flip-btn" />
       </div>
       {card.effects && <Fall fx={fx} />}
     </div>
   </div>
 );
 
+const Back = ({
+  profile,
+  card,
+  fx,
+}: {
+  profile: Profile;
+  card: CardState;
+  fx: (typeof EFFECTS)[NitroEffect];
+}) => (
+  <Side
+    profile={profile}
+    card={card}
+    fx={fx}
+    face="stuff"
+    label={card.backLabel}
+  >
+    {card.detail ? (
+      <Detail entry={card.detail} card={card} />
+    ) : (
+      <List card={card} />
+    )}
+  </Side>
+);
+
+const OnReddit = ({
+  profile,
+  card,
+  fx,
+}: {
+  profile: Profile;
+  card: CardState;
+  fx: (typeof EFFECTS)[NitroEffect];
+}) => (
+  <Side
+    profile={profile}
+    card={card}
+    fx={fx}
+    face="reddit"
+    label={
+      <span className="nt-on-reddit">
+        <RedditMark size={12} />
+        On Reddit
+      </span>
+    }
+  >
+    <RedditStatsPanel card={card} className="nt-stats" title="Redditor since" />
+    {card.communities.items.length > 0 && <Communities card={card} />}
+  </Side>
+);
+
 export const Nitro = ({ profile, mobile, control }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: 4, control });
+  const card = useCard(profile, {
+    pageSize: 4,
+    communityPageSize: 3,
+    control,
+  });
   const fx = EFFECTS[profile.nitroEffect];
 
   return (
@@ -537,12 +573,12 @@ export const Nitro = ({ profile, mobile, control }: ThemeProps) => {
 
       <FlipCard
         className="nt-flip"
-        flipped={card.flipped}
-        fit={card.fit}
-        front={<Front profile={profile} card={card} fx={fx} />}
-        back={
-          card.canFlip ? <Back profile={profile} card={card} fx={fx} /> : null
-        }
+        card={card}
+        faces={{
+          profile: <Front profile={profile} card={card} fx={fx} />,
+          stuff: <Back profile={profile} card={card} fx={fx} />,
+          reddit: <OnReddit profile={profile} card={card} fx={fx} />,
+        }}
       />
 
       <DmPopup card={card} className="nt-dm-pop" />

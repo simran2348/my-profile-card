@@ -13,6 +13,8 @@ export const GUIDE = {
     'Best size: 1500 × 500 px (3:1). PNG, JPG or GIF, ideally under 5 MB. Keep faces and text inside the middle 1200 × 240 px. Your name sits over the left side in most themes.',
   preview:
     'PNG, JPG or GIF; a GIF plays in the card. The whole picture always shows, with a blurred copy filling the space around it. About 2:1 fits best, like 1200 × 600 px.',
+  photo:
+    'Landscape fits best: about 3:2, like 1200 × 800 px. PNG, JPG or GIF (GIFs play), ideally under 5 MB each. The whole photo always shows, with a blurred copy of it filling any space around it.',
 } as const;
 
 /**

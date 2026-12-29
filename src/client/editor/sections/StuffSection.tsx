@@ -126,7 +126,7 @@ export const StuffSection = ({
     <section className="ed-section" aria-label="Apps, games and tools">
       <SectionHead
         title="Show off your stuff"
-        aside="These live on the back of your card. Tap one to edit it."
+        aside="They get their own side of your card. Tap one to edit it."
       />
       {draft.items.length === 0 && (
         <div className="ed-empty">

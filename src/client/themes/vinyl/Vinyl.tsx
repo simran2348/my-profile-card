@@ -4,21 +4,25 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import './vinyl.css';
+import type { ReactNode } from 'react';
 import { Icon, PlayPause, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS } from '../../card/paths';
 import type { Profile } from '../../../shared/profile';
 import {
   Avatar,
   BannerMedia,
-  CommunityIcon,
+  CommunityTiles,
   Facts,
   DmButton,
   DmPopup,
-  FlipButton,
+  FaceButtons,
   FlipCard,
+  Gallery,
+  Hobbies,
   MiniPager,
   MuteButton,
   PreviewMedia,
+  RedditMark,
   RedditStatsPanel,
   Tags,
 } from '../../card/parts';
@@ -28,6 +32,7 @@ import {
   useCard,
   type CardState,
   type Entry,
+  type FaceId,
   type Tab,
 } from '../../card/useCard';
 import type { SongState } from '../../card/useSong';
@@ -38,9 +43,12 @@ const SIDE: Record<Tab, string> = {
   games: 'B',
   tools: 'C',
 };
-/** Tracks per page on the back. */
+/** Tracks per page on the apps face. */
 const PAGE = 4;
 const NOTE = 'M10 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3zM10 18V4l7 3';
+/** The gallery's buttons: a deck's skip back and skip forward. */
+const SKIP_BACK = 'M6 5v14M18 6l-9 6 9 6z';
+const SKIP_NEXT = 'M18 5v14M6 6l9 6-9 6z';
 const NOTES =
   'M9 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3zM21 16a3 3 0 1 1-3-3a3 3 0 0 1 3 3zM9 18V5l12-2v13';
 
@@ -300,7 +308,16 @@ const Front = ({
       </figure>
     )}
 
-    {card.song && <Song song={card.song} />}
+    <Gallery
+      card={card}
+      className="vi-gallery"
+      arrows={{
+        prev: <Icon d={SKIP_BACK} size={15} width={2.4} />,
+        next: <Icon d={SKIP_NEXT} size={15} width={2.4} />,
+      }}
+    />
+
+    <Hobbies card={card} className="vi-hobbies" />
     {card.socials.all.length > 0 && (
       <div className="vi-socials">
         {card.socials.visible.map((social) => (
@@ -327,55 +344,29 @@ const Front = ({
         )}
       </div>
     )}
-    {card.communities.items.length > 0 && (
-      <section className="vi-mods" aria-label="Communities I moderate">
-        <div className="vi-sec-head">
-          <span>Communities I moderate</span>
-          <MiniPager
-            pager={card.communities}
-            noun="communities"
-            className="vi-mini"
-          />
-        </div>
-        {card.communities.items.map((entry) => (
-          <button
-            key={entry.id}
-            disabled={entry.placeholder}
-            data-placeholder={entry.placeholder || undefined}
-            className="vi-row vi-mod k-community"
-            onClick={() => card.activate(entry)}
-          >
-            <span className="vi-track" aria-hidden>
-              <CommunityIcon
-                src={entry.icon}
-                className="vi-sub-icon"
-                fallback={<Icon d={ENTRY_ICON.community} size={16} width={2} />}
-              />
-            </span>
-            <span className="vi-row-text">
-              <span className="vi-row-name ellipsis">{entry.name}</span>
-            </span>
-            {!entry.placeholder && (
-              <span className="vi-row-cta">{entry.cta}</span>
-            )}
-          </button>
-        ))}
-      </section>
-    )}
-    <RedditStatsPanel
-      card={card}
-      className="vi-stats"
-      title="On Reddit since"
-    />
+    {card.song && <Song song={card.song} />}
     <div className="vi-footer">
       <DmButton card={card} className="vi-dm" />
-      <FlipButton card={card} side="front" className="vi-flip-btn" />
+      <FaceButtons card={card} face="profile" className="vi-flip-btn" />
     </div>
   </div>
 );
 
-const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
-  <div className="vi-card">
+/** The apps face and the Reddit face: a small record with the name, then `children`. */
+const Side = ({
+  profile,
+  card,
+  face,
+  label,
+  children,
+}: {
+  profile: Profile;
+  card: CardState;
+  face: FaceId;
+  label: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className={`vi-card is-${face}`}>
     <div className="vi-back-head">
       <span className="vi-mini-record" aria-hidden>
         <Avatar
@@ -386,22 +377,69 @@ const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
       </span>
       <div className="vi-back-text">
         <div className="vi-name vi-name-sm ellipsis">{profile.displayName}</div>
-        <div className="vi-handle ellipsis">{card.backLabel}</div>
+        <div className="vi-handle ellipsis">{label}</div>
       </div>
     </div>
+    {children}
+    <div className="vi-footer">
+      <FaceButtons card={card} face={face} className="vi-flip-btn" />
+    </div>
+  </div>
+);
+
+const Back = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <Side profile={profile} card={card} face="stuff" label={card.backLabel}>
     {card.detail ? (
       <Detail entry={card.detail} card={card} />
     ) : (
       <List card={card} />
     )}
-    <div className="vi-footer">
-      <FlipButton card={card} side="back" className="vi-flip-btn" />
-    </div>
-  </div>
+  </Side>
+);
+
+const OnReddit = ({ profile, card }: { profile: Profile; card: CardState }) => (
+  <Side
+    profile={profile}
+    card={card}
+    face="reddit"
+    label={
+      <span className="vi-on-reddit">
+        <RedditMark size={13} />
+        On Reddit
+      </span>
+    }
+  >
+    <RedditStatsPanel
+      card={card}
+      className="vi-stats"
+      title="On Reddit since"
+    />
+    {card.communities.items.length > 0 && (
+      <section className="vi-mods" aria-label="Communities I moderate">
+        <div className="vi-sec-head">
+          <span>Communities I moderate</span>
+          <MiniPager
+            pager={card.communities}
+            noun="communities"
+            className="vi-mini"
+          />
+        </div>
+        <CommunityTiles
+          card={card}
+          className="vi-tiles"
+          fallback={<Icon d={ENTRY_ICON.community} size={18} width={2} />}
+        />
+      </section>
+    )}
+  </Side>
 );
 
 export const Vinyl = ({ profile, mobile, control }: ThemeProps) => {
-  const card = useCard(profile, { pageSize: PAGE, control });
+  const card = useCard(profile, {
+    pageSize: PAGE,
+    communityPageSize: 3,
+    control,
+  });
   // The record only turns while a song is playing.
   const spinning = card.song?.playing ?? false;
   const run = spinning ? 'running' : 'paused';
@@ -455,12 +493,19 @@ export const Vinyl = ({ profile, mobile, control }: ThemeProps) => {
 
       <FlipCard
         className="vi-flip"
-        flipped={card.flipped}
-        fit={card.fit}
-        front={
-          <Front profile={profile} card={card} spinning={spinning} run={run} />
-        }
-        back={card.canFlip ? <Back profile={profile} card={card} /> : null}
+        card={card}
+        faces={{
+          profile: (
+            <Front
+              profile={profile}
+              card={card}
+              spinning={spinning}
+              run={run}
+            />
+          ),
+          stuff: <Back profile={profile} card={card} />,
+          reddit: <OnReddit profile={profile} card={card} />,
+        }}
       />
 
       <DmPopup card={card} className="vi-dm-pop" />

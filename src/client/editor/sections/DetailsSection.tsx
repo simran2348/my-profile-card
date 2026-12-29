@@ -2,17 +2,43 @@ import type { ProfileDraft } from '../../../shared/draft';
 import {
   LIMITS,
   PLACEHOLDER_TEXT,
+  cleanText,
   type DetailsInput,
   type Problems,
 } from '../../../shared/profile';
 import { Icon } from '../../card/icons';
-import { InfoNote, SectionHead, TextField } from '../controls';
+import {
+  type Accepted,
+  ChipInput,
+  HeldByGallery,
+  InfoNote,
+  SectionHead,
+  TextField,
+} from '../controls';
 import { GLYPHS } from '../glyphs';
 
 type Props = {
   draft: ProfileDraft;
   problems: Problems<keyof DetailsInput>;
   change: (update: Partial<DetailsInput>) => void;
+  setHobbies: (update: (hobbies: string[]) => string[]) => void;
+  /** Why the hobbies can't be saved, if they can't. */
+  hobbiesProblem: string | undefined;
+  /** Turns the photo gallery off, when it's taken the hobbies' place. */
+  releaseGallery: () => void;
+};
+
+/** One typed hobby, cleaned, or why it can't be added. */
+const acceptHobby = (typed: string, hobbies: readonly string[]): Accepted => {
+  const hobby = cleanText(typed, LIMITS.hobby);
+  if (!hobby) return null;
+  if (hobbies.some((known) => known.toLowerCase() === hobby.toLowerCase())) {
+    return { problem: `“${hobby}” is already on your list.` };
+  }
+  if (hobbies.length >= LIMITS.hobbies) {
+    return { problem: `Up to ${LIMITS.hobbies} hobbies.` };
+  }
+  return { chip: hobby };
 };
 
 /** One step up or down from a typed age, kept inside the allowed range. */
@@ -22,15 +48,24 @@ const stepAge = (typed: string, by: number): string => {
   return String(Math.min(LIMITS.ageMax, Math.max(LIMITS.ageMin, from + by)));
 };
 
-export const DetailsSection = ({ draft, problems, change }: Props) => {
+export const DetailsSection = ({
+  draft,
+  problems,
+  change,
+  setHobbies,
+  hobbiesProblem,
+  releaseGallery,
+}: Props) => {
   const { details } = draft;
-  const waiting = (slot: 'displayName' | 'status' | 'bio' | 'tags') =>
-    draft.placeholders.includes(slot);
+  const waiting = (
+    slot: 'displayName' | 'status' | 'bio' | 'tags' | 'hobbies'
+  ) => draft.placeholders.includes(slot);
   const anyWaiting =
     waiting('displayName') ||
     waiting('status') ||
     waiting('bio') ||
-    waiting('tags');
+    waiting('tags') ||
+    waiting('hobbies');
   return (
     <section className="ed-section" aria-label="User details">
       <SectionHead
@@ -125,6 +160,35 @@ export const DetailsSection = ({ draft, problems, change }: Props) => {
           onChange={(gender) => change({ gender })}
         />
       </div>
+      <p className="ed-subhead">
+        Hobbies{' '}
+        <span>
+          {waiting('hobbies')
+            ? `your card shows ${PLACEHOLDER_TEXT.hobbies} until you add one`
+            : 'little chips under your About box'}
+        </span>
+      </p>
+      <HeldByGallery
+        held={draft.gallery}
+        what="your hobbies"
+        release={releaseGallery}
+      >
+        <ChipInput
+          label="Hobbies"
+          chips={draft.hobbies}
+          accept={acceptHobby}
+          onAdd={(added) => setHobbies((hobbies) => [...hobbies, ...added])}
+          onRemove={(index) =>
+            setHobbies((hobbies) => hobbies.filter((_, at) => at !== index))
+          }
+          maxChars={LIMITS.hobby}
+          maxChips={LIMITS.hobbies}
+          fullText={`That’s ${LIMITS.hobbies}: the most there’s room for.`}
+          placeholder={draft.hobbies.length ? 'Add another' : 'Gaming, hiking…'}
+          hint="Press Enter or type a comma after each one. You can paste a list too."
+          problem={hobbiesProblem}
+        />
+      </HeldByGallery>
     </section>
   );
 };

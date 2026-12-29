@@ -13,7 +13,6 @@ export const THEME_IDS = [
   'scrapbook',
   'vinyl',
   'sakura',
-  'deepsea',
 ] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
@@ -26,7 +25,6 @@ export const THEME_LABELS: Record<ThemeId, string> = {
   scrapbook: 'Scrapbook (paper & stickers)',
   vinyl: 'Vinyl (record player)',
   sakura: 'Sakura (ink & petals)',
-  deepsea: 'Deep Sea (porthole)',
 };
 
 export const NITRO_EFFECTS = ['starfall', 'hearts', 'snow'] as const;
@@ -129,25 +127,33 @@ export type Profile = {
   username: string;
   status: string;
   bio: string;
+  /** Short words for what the owner is into, shown as chips. */
+  hobbies: string[];
   /** Empty or null when the owner chose not to show it. */
   age: number | null;
   gender: string;
   avatar: string;
   banner: Banner | null;
   song: Song | null;
+  /**
+   * Up to LIMITS.photos pictures or GIFs for the profile face's gallery.
+   * Kept while the gallery is off, for turning it back on.
+   */
+  photos: string[];
+  /**
+   * The profile face shows the photos as a gallery in place of the hobbies,
+   * socials and song, which are kept for when it's turned off again.
+   */
+  gallery: boolean;
   items: Item[];
   socials: Social[];
   communities: Community[];
+  /** The Reddit face lists the communities; off keeps them for later. */
+  showCommunities: boolean;
   dm: Dm;
   /** Parts still showing a sample because the owner hasn't filled them in. */
   placeholders: PlaceholderSlot[];
-  /** Parts the owner turned off; what's in them is kept for turning back on. */
-  hidden: HideableSection[];
 };
-
-/** The parts of the card the owner can turn off. Every one is on by default. */
-export const HIDEABLE_SECTIONS = ['socials', 'communities'] as const;
-export type HideableSection = (typeof HIDEABLE_SECTIONS)[number];
 
 /**
  * The owner's Reddit account at a glance, for the "Redditor since" panel. It
@@ -172,6 +178,7 @@ export const PLACEHOLDER_SLOTS = [
   'status',
   'tags',
   'bio',
+  'hobbies',
   'socials',
   'communities',
 ] as const;
@@ -183,6 +190,7 @@ export const PLACEHOLDER_TEXT = {
   status: '[Status]',
   tags: '[User Tags]',
   bio: '[About Text]',
+  hobbies: '[My Hobbies]',
   community: '[My Community]',
 } as const;
 
@@ -195,7 +203,7 @@ export const DEFAULT_SONG_ID = 'neo-synthwave';
 export type ProfileResponse = {
   profile: Profile;
   isOwner: boolean;
-  /** Sent when the card shows the "Redditor since" panel, or to its owner. */
+  /** The owner's Reddit stats, for the card's Reddit side. */
   stats: RedditStats | null;
 };
 
@@ -207,6 +215,8 @@ export const LIMITS = {
   desc: 220,
   tag: 18,
   tags: 4,
+  hobby: 18,
+  hobbies: 6,
   bio: 120,
   status: 48,
   /** Room for a short note about what DMs are welcome, line breaks kept. */
@@ -219,6 +229,8 @@ export const LIMITS = {
   items: 30,
   socials: 12,
   communities: 12,
+  /** Pictures in the profile face's gallery. */
+  photos: 5,
 } as const;
 
 // ---------------------------------------------------------------- parsing
@@ -464,33 +476,61 @@ export const communityListProblem = (
 };
 
 /** Why tags can't be saved, or null when they can: typed with commas, or a list. */
-const tagsProblem = (value: string | readonly string[]): string | null => {
+/** Why a list of short words (typed with commas, or a list) can't be saved. */
+const wordsProblem = (
+  value: string | readonly string[],
+  each: number,
+  most: number,
+  noun: { one: string; many: string }
+): string | null => {
   const typed = typeof value === 'string' ? value.split(',') : value;
-  const tags = [...new Set(typed.map(squash).filter(Boolean))];
-  const long = tags.find((tag) => textLength(tag) > LIMITS.tag);
+  const words = [...new Set(typed.map(squash).filter(Boolean))];
+  const long = words.find((word) => textLength(word) > each);
   if (long) {
-    return `“${long}” is ${textLength(long)} characters; each tag can be up to ${LIMITS.tag}.`;
+    return `“${long}” is ${textLength(long)} characters; each ${noun.one} can be up to ${each}.`;
   }
-  return tags.length > LIMITS.tags
-    ? `That’s ${tags.length} tags; the limit is ${LIMITS.tags}.`
+  return words.length > most
+    ? `That’s ${words.length} ${noun.many}; the limit is ${most}.`
     : null;
 };
 
-export const cleanTags = (value: unknown): string[] => {
+const tagsProblem = (value: string | readonly string[]): string | null =>
+  wordsProblem(value, LIMITS.tag, LIMITS.tags, { one: 'tag', many: 'tags' });
+
+/** Why the hobbies can't be saved, or null when they fit. */
+export const hobbiesProblem = (
+  value: string | readonly string[]
+): string | null =>
+  wordsProblem(value, LIMITS.hobby, LIMITS.hobbies, {
+    one: 'hobby',
+    many: 'hobbies',
+  });
+
+/**
+ * A comma-separated string or a list, as unique short words: each cut to
+ * `each` characters, at most `most` of them.
+ */
+const cleanWords = (value: unknown, each: number, most: number): string[] => {
   const raw: unknown[] =
     typeof value === 'string'
       ? value.split(',')
       : Array.isArray(value)
         ? value
         : [];
-  const tags: string[] = [];
+  const words: string[] = [];
   for (const entry of raw) {
-    const tag = cleanText(entry, LIMITS.tag);
-    if (tag && !tags.includes(tag)) tags.push(tag);
-    if (tags.length >= LIMITS.tags) break;
+    const word = cleanText(entry, each);
+    if (word && !words.includes(word)) words.push(word);
+    if (words.length >= most) break;
   }
-  return tags;
+  return words;
 };
+
+export const cleanTags = (value: unknown): string[] =>
+  cleanWords(value, LIMITS.tag, LIMITS.tags);
+
+export const cleanHobbies = (value: unknown): string[] =>
+  cleanWords(value, LIMITS.hobby, LIMITS.hobbies);
 
 const cleanHandle = (value: unknown): string =>
   cleanText(value, LIMITS.handle).replace(/^@+/, '');
@@ -645,6 +685,31 @@ const parseSong = (value: unknown): Song | null => {
   return { title, artist: cleanText(value.artist, LIMITS.name), src };
 };
 
+/** Gallery photos: web addresses, each once, LIMITS.photos at most. */
+const parsePhotos = (value: unknown): string[] => {
+  if (!Array.isArray(value)) return [];
+  const photos: string[] = [];
+  for (const entry of value) {
+    const src = cleanUrl(entry);
+    if (src && !photos.includes(src)) photos.push(src);
+    if (photos.length >= LIMITS.photos) break;
+  }
+  return photos;
+};
+
+/**
+ * Whether the Reddit face lists the communities. Cards from when every part
+ * could be hidden keep a hidden list of communities hidden.
+ */
+const parseShowCommunities = (source: JsonRecord): boolean => {
+  if (typeof source.showCommunities === 'boolean') {
+    return source.showCommunities;
+  }
+  return !(
+    Array.isArray(source.hidden) && source.hidden.includes('communities')
+  );
+};
+
 const parseBanner = (value: unknown): Banner | null => {
   // Cards saved while video banners existed drop them.
   if (!isRecord(value) || value.kind === 'video') return null;
@@ -702,11 +767,14 @@ export const parseProfile = (value: unknown): Profile => {
     username,
     status: cleanText(source.status, LIMITS.status),
     bio: cleanText(source.bio, LIMITS.bio),
+    hobbies: cleanHobbies(source.hobbies),
     age: cleanAge(source.age),
     gender: cleanText(source.gender, LIMITS.gender),
     avatar: cleanUrl(source.avatar),
     banner: parseBanner(source.banner),
     song: parseSong(source.song),
+    photos: parsePhotos(source.photos),
+    gallery: source.gallery === true,
     items: parseList(source.items, parseItem, LIMITS.items),
     socials: parseList(source.socials, parseSocial, LIMITS.socials),
     communities: parseList(
@@ -714,11 +782,18 @@ export const parseProfile = (value: unknown): Profile => {
       parseCommunity,
       LIMITS.communities
     ),
+    showCommunities: parseShowCommunities(source),
     dm: parseDm(source.dm),
     placeholders,
-    hidden: parseSet(HIDEABLE_SECTIONS, source.hidden),
   };
 };
+
+/**
+ * Whether the profile face shows the photo gallery, in place of the
+ * hobbies, socials and song: it's turned on and has a photo.
+ */
+export const showsGallery = (profile: Profile): boolean =>
+  profile.gallery && profile.photos.length > 0;
 
 /** Whether a slot shows its sample: it's still marked, and still empty. */
 export const showsPlaceholder = (
@@ -733,6 +808,8 @@ export const showsPlaceholder = (
       return !profile.status;
     case 'bio':
       return !profile.bio;
+    case 'hobbies':
+      return profile.hobbies.length === 0;
     case 'tags':
       return profile.age === null && !profile.gender;
     case 'socials':
@@ -759,23 +836,12 @@ const withPlaceholderText = (profile: Profile): Profile => ({
 });
 
 /**
- * The card as it's shown. Parts the owner turned off are emptied, so the
- * card leaves them out, and a name, status or bio still waiting to be filled
- * in shows its sample text. The sample tags, socials and community are
- * drawn by the card itself.
+ * The card as it's shown: a name, status or bio still waiting to be filled
+ * in shows its sample text. The sample tags, hobbies, socials and community
+ * are drawn by the card itself.
  */
-export const shownProfile = (profile: Profile): Profile => {
-  const off = (section: HideableSection) => profile.hidden.includes(section);
-  return withPlaceholderText({
-    ...profile,
-    socials: off('socials') ? [] : profile.socials,
-    communities: off('communities') ? [] : profile.communities,
-    placeholders: profile.placeholders.filter(
-      (slot) => !profile.hidden.some((section) => section === slot)
-    ),
-    hidden: [],
-  });
-};
+export const shownProfile = (profile: Profile): Profile =>
+  withPlaceholderText(profile);
 
 /** What the DM popup says when the owner hasn't written a message. */
 export const defaultDmText = (username: string, open: boolean): string => {
@@ -806,37 +872,6 @@ export const dmLink = (username: string): string =>
 export const dmProblem = (message: string): string | null =>
   tooLong(message, LIMITS.dm, squashLines);
 
-/** Links on the card's front, a new card's sample links included. */
-const hasLinks = (shown: Profile) =>
-  shown.socials.length > 0 || showsPlaceholder(shown, 'socials');
-/** Communities on the card's front, the sample [My Community] included. */
-const hasCommunities = (shown: Profile) =>
-  shown.communities.length > 0 || showsPlaceholder(shown, 'communities');
-
-/**
- * Whether the card shows the "Redditor since" panel. It needs the space the
- * communities would take: none on the card, and either no links or no song.
- * Apps, games and tools don't matter; they're on the back.
- */
-export const showsRedditStats = (profile: Profile): boolean => {
-  const shown = shownProfile(profile);
-  return !hasCommunities(shown) && (!hasLinks(shown) || shown.song === null);
-};
-
-/**
- * Whether the card is only as tall as what's on it, instead of its theme's
- * full height. It keeps the full height when it has apps, games or tools to
- * flip to, when the "Redditor since" panel sits under a song, or when the
- * song, links and communities are all there.
- */
-export const fitsContent = (profile: Profile, showsStats: boolean): boolean => {
-  const shown = shownProfile(profile);
-  if (shown.items.length > 0) return false;
-  const song = shown.song !== null;
-  if (song && showsStats) return false;
-  return !(song && hasLinks(shown) && hasCommunities(shown));
-};
-
 /** "12.4k", "980", "1.2M": short enough for a badge. */
 export const compactNumber = (value: number): string => {
   const abs = Math.abs(value);
@@ -857,6 +892,23 @@ export const joinedLabel = (iso: string): string => {
         year: 'numeric',
         timeZone: 'UTC',
       });
+};
+
+/**
+ * Whether `now` is the owner's cake day: the day and month they joined
+ * Reddit, in a later year, in UTC like the joined date. Someone who joined
+ * on 29 February celebrates on the 28th in other years.
+ */
+export const isCakeDay = (joined: string, now: Date): boolean => {
+  const date = new Date(joined);
+  if (Number.isNaN(date.getTime())) return false;
+  const year = now.getUTCFullYear();
+  if (year <= date.getUTCFullYear()) return false;
+  const month = date.getUTCMonth();
+  let day = date.getUTCDate();
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  if (month === 1 && day === 29 && !leap) day = 28;
+  return now.getUTCMonth() === month && now.getUTCDate() === day;
 };
 
 /** Reads Reddit stats sent by the server or kept in its cache. */

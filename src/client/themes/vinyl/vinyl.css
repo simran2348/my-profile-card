@@ -66,8 +66,7 @@
 .vi-flip {
   z-index: 2;
   width: 440px;
-  --card-full: 476px;
-  height: var(--card-full);
+  height: 476px;
 }
 .is-mobile .vi-flip {
   width: calc(100% - 32px);
@@ -210,7 +209,7 @@
   font-size: 22px;
   line-height: 28px;
 }
-/* The small line under the name on the back: what the back holds. */
+/* The small line under the name on the apps and Reddit faces: what the face holds. */
 .vi-handle {
   margin-top: 2px;
   font-size: 13px;
@@ -674,16 +673,76 @@
 .vi-mini > span {
   font-family: Inter, system-ui, sans-serif;
 }
-.vi-mod {
-  margin-top: 5px;
-  height: 36px;
+/* Communities as records: each icon is the label in the middle of the grooves. */
+.vi-tiles {
+  margin-top: 6px;
+  --tile-icon: 40px;
 }
-.vi-mod .vi-track {
-  display: flex;
-  align-items: center;
+.vi-tiles .sub-tile {
+  border: 0;
+  border-radius: 10px;
+  background: #2a1f18;
+  color: #fbead3;
+}
+.vi-tiles .sub-tile:hover {
+  background: #33251c;
+}
+.vi-tiles .sub-tile[data-placeholder] {
+  border: 1.5px dashed #5a4433;
+  background: none;
+  color: #c4ad97;
+}
+.vi-tiles .sub-tile-icon {
+  background: #3a2a1f;
+  color: #f4a259;
+  box-shadow:
+    0 0 0 5px #120d0a,
+    0 0 0 6px #2d221a,
+    0 0 0 8px #120d0a,
+    0 3px 10px 8px rgba(0, 0, 0, 0.35);
+}
+.vi-tiles .sub-tile-name {
+  margin-top: 6px;
+  font:
+    600 12px/15px Inter,
+    system-ui,
+    sans-serif;
 }
 
-/* The back: a small record with the name. */
+/* Hobbies as warm, rounded genre stickers. */
+.vi-hobbies {
+  margin-top: 12px;
+  --hobby-h: 22px;
+}
+.vi-hobbies .hobby {
+  border: 1px solid #5a4433;
+  background: #2a1f18;
+  color: #f4c98a;
+  font:
+    italic 600 12.5px/14px Fraunces,
+    Georgia,
+    serif;
+}
+.vi-hobbies .hobby:nth-child(2n) {
+  color: #f4a259;
+}
+.vi-hobbies .hobby.is-placeholder {
+  border-style: dashed;
+  background: none;
+  color: #c4ad97;
+}
+
+/* The Reddit face: Reddit's logo in the record sleeve's burnt orange. */
+.vi {
+  --reddit: #f26a2e;
+}
+.vi-on-reddit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* The apps and Reddit faces: a small record with the name. */
 .vi-back-head {
   display: flex;
   align-items: center;
@@ -719,7 +778,7 @@
   min-width: 0;
 }
 
-/* The flip button: a small cream pill, centred at the bottom of both sides. */
+/* The flip button: a small cream pill, centred at the bottom of every face. */
 .vi-footer {
   margin-top: auto;
   padding-top: 8px;
@@ -732,28 +791,25 @@
   margin-top: 0;
 }
 .vi-flip-btn {
-  border: 0;
-  background: #f7ebdd;
-  color: #17110d;
+  border: 1px solid #c4ad97;
+  background: #2a1f18;
+  color: #f7ebdd;
 }
 .vi-flip-btn:hover {
-  background: #ffffff;
+  background: #3a2a1f;
 }
-
-/* A subreddit's icon, as a small record label. */
-.vi-sub-icon {
-  width: 24px;
-  height: 24px;
-  box-shadow: 0 0 0 2px #3a2a1f;
+.vi-flip-btn.is-current {
+  background: #f7ebdd;
+  color: #17110d;
 }
 
 .vi-hint {
   color: #f4a259;
 }
 
-/* "On Reddit since": fills the front when nothing's below the song. */
+/* "On Reddit since", on the Reddit face. */
 .vi-stats {
-  margin-top: 17px;
+  margin-top: 14px;
   --stats-bg: #2a1f18;
   --stats-border: 0;
   --stats-radius: 10px;
@@ -791,4 +847,40 @@
   --dm-pop-radius: 14px;
   --dm-pop-accent: #f4c98a;
   --dm-pop-btn-border: 1px solid #5a4330;
+}
+
+/* The photo gallery: a framed print on the shelf, with deck skip buttons and
+   dots like little records. */
+.vi-gallery {
+  /* Fills the room left above the footer. */
+  flex: 1 1 0;
+  margin-top: 12px;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px #3a2a1f,
+    0 0 0 4px #2a1f18,
+    0 0 0 5px #3a2a1f,
+    0 8px 18px rgba(0, 0, 0, 0.45);
+}
+.vi-gallery .gallery-btn {
+  background: rgba(34, 25, 19, 0.82);
+  color: #f4a259;
+  box-shadow:
+    inset 0 0 0 1.5px #c4ad97,
+    0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.vi-gallery .gallery-dots {
+  gap: 6px;
+}
+.vi-gallery .gallery-dots > i,
+.vi-gallery .gallery-dots > i.is-on {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #c4ad97 0 1.5px, #1a1410 2px);
+  box-shadow: 0 0 0 1px rgba(196, 173, 151, 0.5);
+}
+.vi-gallery .gallery-dots > i.is-on {
+  background: radial-gradient(circle, #1a1410 0 1.5px, #f4a259 2px);
+  box-shadow: 0 0 0 1.5px #f4a259;
 }

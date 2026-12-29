@@ -45,11 +45,10 @@
   animation: ho-sparkle 2.4s ease-in-out infinite;
 }
 
-/* Both sides share the card's full size. A card with no back can be shorter. */
+/* Every face shares the card's full size. */
 .ho-card {
   width: var(--ho-w);
-  --card-full: 496px;
-  height: var(--card-full);
+  height: 496px;
   z-index: 1;
 }
 .ho-face {
@@ -635,7 +634,7 @@
   color: #e9c46a;
 }
 
-/* The flip button: a dark pill centred at the bottom of both sides. */
+/* The flip button: a dark pill centred at the bottom of every face. */
 .ho-footer {
   flex: none;
   margin-top: auto;
@@ -651,6 +650,10 @@
 }
 .ho-flip-btn:hover {
   background: rgba(29, 26, 20, 0.92);
+}
+.ho-flip-btn.is-current {
+  background: #e9c46a;
+  color: #1d1a14;
 }
 
 /* About me as flavour text: italic, between two thin gold rules. */
@@ -702,9 +705,71 @@
     sans-serif;
 }
 
-/* Communities I moderate: short rows under a small gold heading. */
+/* Communities I moderate: gold-framed tiles under a small gold heading. */
 .ho-mods {
   flex: none;
+  margin-top: 10px;
+}
+.ho-tiles {
+  margin-top: 4px;
+  --tile-icon: 42px;
+}
+.ho-tiles .sub-tile {
+  border: 1.5px solid #c9a23a;
+  background: #f6efdc;
+  color: #1d1a14;
+}
+.ho-tiles .sub-tile:hover {
+  background: #efe6cf;
+}
+.ho-tiles .sub-tile[data-placeholder] {
+  border: 1.5px dashed #b8901c;
+  background: none;
+  color: #7a5a0c;
+}
+.ho-tiles .sub-tile-icon {
+  background: #1d1a14;
+  color: #e0b93a;
+  box-shadow:
+    0 0 0 2px #f6efdc,
+    0 0 0 4px #e9c46a;
+}
+.ho-tiles .sub-tile-name {
+  font:
+    700 12px/15px 'Chakra Petch',
+    Inter,
+    sans-serif;
+}
+
+/* Hobbies: gold-edged chips under the song. */
+.ho-hobbies {
+  flex: none;
+  --hobby-h: 21px;
+}
+.ho-hobbies .hobby {
+  border: 1px solid #c9a227;
+  background: #efe7d2;
+  color: #3f3826;
+  font:
+    700 11px/14px 'Chakra Petch',
+    Inter,
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.ho-hobbies .hobby.is-placeholder {
+  border: 1px dashed #b8901c;
+  background: none;
+  color: #7a5a0c;
+}
+
+/* The Reddit face: Reddit's logo in a warm foil orange. */
+.ho {
+  --reddit: #ff5a1f;
+}
+.ho-on-reddit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .ho-sec-head {
   display: flex;
@@ -727,18 +792,11 @@
 .ho-mini {
   color: #1d1a14;
 }
-.ho-mod {
-  height: 34px;
-}
-.ho-mod .ho-move-icon {
-  width: 22px;
-  height: 22px;
-}
 
-/* The back: a dark holo band with whose card it is, then the lists. */
+/* The apps and Reddit faces: a dark holo band with whose card it is. */
 .ho-emblem {
   position: relative;
-  height: 124px;
+  height: 100px;
   flex: none;
   border: 3px solid #c9a227;
   border-radius: 4px;
@@ -747,7 +805,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 14px 18px;
+  padding: 0 14px 6px;
 }
 .ho-emblem-av {
   position: relative;
@@ -795,9 +853,9 @@
   color: #e0b93a;
 }
 
-/* "Redditor since": fills the front when nothing's below the song. */
+/* "Redditor since", on the Reddit face. */
 .ho-stats {
-  margin-top: 12px;
+  margin-top: 6px;
   --stats-bg: #f6efdc;
   --stats-border: 1.5px solid #c9a23a;
   --stats-label: #9a7514;
@@ -805,13 +863,6 @@
   --stats-accent: #9a7514;
   --stats-chip: #efe6cf;
   --stats-chip-text: #5d564a;
-}
-/* Holo's front is the fullest: a tighter panel leaves room for the flip button. */
-.ho .ho-stats.stats {
-  margin-top: 8px;
-  gap: 7px;
-  padding-top: 10px;
-  padding-bottom: 10px;
 }
 .ho-stats .stats-title {
   font:
@@ -839,4 +890,75 @@
   --dm-pop-accent: #9a7514;
   --dm-pop-shadow: 0 14px 34px rgba(29, 26, 20, 0.35);
   --dm-pop-btn-border: 1px solid #c9a23a;
+}
+
+/* The photo gallery: a gold-framed art window with a slow foil sheen,
+   foil gem buttons and diamond dots. */
+.ho-gallery {
+  /* Fills the room left above the footer. */
+  flex: 1 1 0;
+  border: 3px solid #e9c46a;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 1px #c9a227,
+    inset 0 0 0 1px #c9a227;
+}
+.ho-gallery .gallery-window {
+  border-radius: 3px;
+}
+.ho-gallery::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 3px;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.22) 45%,
+    rgba(255, 214, 231, 0.18) 52%,
+    rgba(255, 255, 255, 0) 65%
+  );
+  background-size: 300% 100%;
+  animation: ho-gallery-sheen 6s linear infinite;
+  pointer-events: none;
+}
+@keyframes ho-gallery-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.ho-gallery .gallery-btn {
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  background: conic-gradient(
+    from 30deg,
+    #ffd6e7,
+    #c3f0ff,
+    #fff3b0,
+    #d8c8ff,
+    #ffd6e7
+  );
+  color: #1d1a14;
+  box-shadow:
+    0 0 0 1.5px #c9a227,
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.ho-gallery .gallery-dots {
+  gap: 7px;
+}
+.ho-gallery .gallery-dots > i,
+.ho-gallery .gallery-dots > i.is-on {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+.ho-gallery .gallery-dots > i.is-on {
+  background: #e9c46a;
+  transform: rotate(45deg) scale(1.35);
 }

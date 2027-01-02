@@ -392,6 +392,7 @@
 }
 /* About me on a scrap of ruled notebook paper, red margin and all. */
 .sb-note-paper {
+  --about-more: #d6336c;
   position: relative;
   margin-top: 12px;
   padding: 5px 10px 6px 30px;

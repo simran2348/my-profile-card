@@ -9,6 +9,8 @@ import type { ReactNode } from 'react';
 import { Icon, PlayPause, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS } from '../../card/paths';
 import {
+  AboutPopup,
+  AboutText,
   Avatar,
   BannerMedia,
   CommunityTiles,
@@ -21,12 +23,12 @@ import {
   Hobbies,
   MiniPager,
   MuteButton,
-  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
   Snoo,
   Tags,
+  Tiles,
 } from '../../card/parts';
 import {
   initialOf,
@@ -230,7 +232,7 @@ const Front = ({ profile, card, seal }: SideProps) => (
     </div>
     {profile.bio && (
       <div className="sk-about" aria-label="About me">
-        <p className="clamp-4">{profile.bio}</p>
+        <AboutText card={card} />
       </div>
     )}
     <Gallery card={card} className="sk-gallery" />
@@ -462,6 +464,7 @@ export const Sakura = ({ profile, mobile, control }: ThemeProps) => {
       )}
 
       <DmPopup card={card} className="sk-dm-pop" />
+      <AboutPopup card={card} className="sk-dm-pop" />
     </div>
   );
 };

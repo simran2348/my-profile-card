@@ -110,6 +110,7 @@ export const DetailsSection = ({
             ? PLACEHOLDER_TEXT.bio
             : 'I make cozy games and tiny tools for Reddit.'
         }
+        hint="Your card shows the first 3 lines. Longer text ends in “Read more”, which opens all of it. Line breaks are kept."
         problem={problems.bio}
         onChange={(bio) => change({ bio })}
       />

@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 import { Icon, PlayPause, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS } from '../../card/paths';
 import {
+  AboutPopup,
+  AboutText,
   Avatar,
   BannerMedia,
   CommunityTiles,
@@ -20,12 +22,12 @@ import {
   Hobbies,
   MiniPager,
   MuteButton,
-  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
   Snoo,
   Tags,
+  Tiles,
 } from '../../card/parts';
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
@@ -236,7 +238,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => {
       </div>
       {profile.bio && (
         <div className="sw-about" aria-label="About me">
-          <p className="clamp-4">{profile.bio}</p>
+          <AboutText card={card} />
         </div>
       )}
       <Gallery card={card} className="sw-gallery" />
@@ -431,6 +433,7 @@ export const Synthwave = ({ profile, mobile, control }: ThemeProps) => {
       />
 
       <DmPopup card={card} className="sw-dm-pop" />
+      <AboutPopup card={card} className="sw-dm-pop" />
     </div>
   );
 };

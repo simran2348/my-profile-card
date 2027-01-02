@@ -345,6 +345,7 @@
 }
 /* About me in a cyan neon tube, labelled on its top edge. */
 .sw-about {
+  --about-more: #ff5fb8;
   position: relative;
   margin-top: 16px;
   padding: 9px 12px 8px;

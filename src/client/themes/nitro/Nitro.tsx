@@ -8,6 +8,8 @@ import type { NitroEffect, Profile } from '../../../shared/profile';
 import { Icon, PlayPause, Shape, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
 import {
+  AboutPopup,
+  AboutText,
   Avatar,
   BannerMedia,
   CommunityTiles,
@@ -21,11 +23,11 @@ import {
   Hobbies,
   MiniPager,
   MuteButton,
-  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
   Tags,
+  Tiles,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -308,7 +310,7 @@ const Communities = ({ card }: { card: CardState }) => (
 );
 
 /** The bio, inside a dotted border in the card's purple and pink. */
-const About = ({ bio }: { bio: string }) => {
+const About = ({ card }: { card: CardState }) => {
   const gradient = `nt-dots${useId().replace(/[^\w-]/g, '')}`;
   return (
     <section className="nt-about" aria-label="About me">
@@ -323,7 +325,7 @@ const About = ({ bio }: { bio: string }) => {
         <rect width="100%" height="100%" rx="9" stroke={`url(#${gradient})`} />
       </svg>
       <h3 className="nt-label">About me</h3>
-      <p className="nt-bio clamp-4">{bio}</p>
+      <AboutText card={card} className="nt-bio" />
     </section>
   );
 };
@@ -386,7 +388,7 @@ const Front = ({
           )}
           <Facts facts={profileFacts(profile)} className="nt-facts" />
         </div>
-        {profile.bio && <About bio={profile.bio} />}
+        {profile.bio && <About card={card} />}
         <Hobbies card={card} className="nt-hobbies" />
         {card.socials.all.length > 0 && (
           <div className="nt-socials">
@@ -563,6 +565,7 @@ export const Nitro = ({ profile, mobile, control }: ThemeProps) => {
       />
 
       <DmPopup card={card} className="nt-dm-pop" />
+      <AboutPopup card={card} className="nt-dm-pop" />
     </div>
   );
 };

@@ -602,6 +602,7 @@
 
 /* About me as flavour text: italic, between two thin gold rules. */
 .ho-flavor {
+  --about-more: #8a6a0c;
   flex: none;
   margin: 2px 0 0;
   padding: 6px 10px;

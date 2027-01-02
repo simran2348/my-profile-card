@@ -230,7 +230,11 @@ export const LIMITS = {
   tags: 4,
   hobby: 18,
   hobbies: 6,
-  bio: 120,
+  /**
+   * Room for a real About section, line breaks kept. The card shows three
+   * lines of it and "Read more" opens the rest in a popup.
+   */
+  bio: 800,
   status: 48,
   /** Room for a short note about what DMs are welcome, line breaks kept. */
   dm: 800,
@@ -800,7 +804,7 @@ export const parseProfile = (value: unknown): Profile => {
     displayName: cleanText(source.displayName, LIMITS.name) || nameFallback,
     username,
     status: cleanText(source.status, LIMITS.status),
-    bio: cleanText(source.bio, LIMITS.bio),
+    bio: cleanLines(source.bio, LIMITS.bio),
     hobbies: cleanHobbies(source.hobbies),
     age: cleanAge(source.age),
     gender: cleanText(source.gender, LIMITS.gender),
@@ -1008,10 +1012,13 @@ export const detailsProblems = (
   if (!squash(input.displayName)) {
     if (!nameOptional) problems.displayName = 'Can’t be empty.';
   } else if (name) problems.displayName = name;
-  for (const key of ['status', 'bio', 'gender'] as const) {
+  for (const key of ['status', 'gender'] as const) {
     const problem = tooLong(input[key], LIMITS[key]);
     if (problem) problems[key] = problem;
   }
+  // The About text keeps its line breaks, so they count like the DM message's.
+  const bio = tooLong(input.bio, LIMITS.bio, squashLines);
+  if (bio) problems.bio = bio;
   const age = squash(input.age);
   if (age && cleanAge(age) === null) {
     problems.age = `Use a whole number from ${LIMITS.ageMin} to ${LIMITS.ageMax}, or leave it empty.`;

@@ -277,6 +277,7 @@
 }
 /* About me in an RPG dialogue box, with a blinking "more" arrow. */
 .ar-dialog {
+  --about-more: #ffd23f;
   position: relative;
   margin-top: 10px;
   padding: 6px 12px 8px 10px;

@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   compactNumber,
   initialOf,
@@ -689,29 +696,68 @@ const useLinePages = (long: boolean) => {
   return { popRef: pop, boxRef: box, viewRef: view, textRef: text, fit };
 };
 
-const DmDialog = ({
-  card,
+/**
+ * A popup of text over the whole post, shared by the DM and About popups: a
+ * title, the text in pages of whole lines when it's long (the post mustn't
+ * scroll), and the caller's buttons. A tap outside it or Escape closes it;
+ * the button marked `data-autofocus` gets the focus.
+ */
+const TextDialog = ({
   className,
+  onClose,
+  heading,
+  text,
+  textClassName = '',
+  noun,
+  children,
 }: {
-  card: CardState;
   className: string;
+  onClose: () => void;
+  /** What goes in the title, icon included. */
+  heading: ReactNode;
+  text: string;
+  textClassName?: string;
+  /** What the page arrows turn, for their labels: "message". */
+  noun: string;
+  /** The buttons along the bottom. */
+  children: ReactNode;
 }) => {
-  const { dm } = card;
   const title = useId();
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    first.current?.focus();
-  }, []);
-  const long = dm.text.length > LONG_DM || dm.text.includes('\n');
+  const long = text.length > LONG_DM || text.includes('\n');
   const { popRef, boxRef, viewRef, textRef, fit } = useLinePages(long);
-  // A new message, as the owner types in the editor, starts on page one.
-  const [turn, setTurn] = useState({ text: dm.text, page: 0 });
+  const prevRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    boxRef.current
+      ?.querySelector<HTMLButtonElement>('[data-autofocus]')
+      ?.focus();
+  }, [boxRef]);
+  // Escape closes it wherever the focus is, even after it left the popup.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  // New text, as the owner types in the editor, starts on page one.
+  const [turn, setTurn] = useState({ text, page: 0 });
   const paged = long && fit.pages > 1;
   const page =
-    paged && turn.text === dm.text ? Math.min(turn.page, fit.pages - 1) : 0;
-  const go = (to: number) => setTurn({ text: dm.text, page: to });
+    paged && turn.text === text ? Math.min(turn.page, fit.pages - 1) : 0;
+  const go = (to: number) => setTurn({ text, page: to });
+  // On the first or last page one arrow turns off. If it had the focus, the
+  // focus moves to the other arrow once the page has changed, so it stays in
+  // the popup.
+  const refocus = useRef<'prev' | 'next' | null>(null);
+  useEffect(() => {
+    const to = refocus.current;
+    refocus.current = null;
+    if (to === 'prev') prevRef.current?.focus();
+    else if (to === 'next') nextRef.current?.focus();
+  }, [page]);
   return (
-    <div className={`dm-pop ${className}`} onClick={dm.hide} ref={popRef}>
+    <div className={`dm-pop ${className}`} onClick={onClose} ref={popRef}>
       <div
         className={`dm-pop-card${long ? ' is-long' : ''}`}
         role="dialog"
@@ -719,25 +765,13 @@ const DmDialog = ({
         aria-labelledby={title}
         ref={boxRef}
         onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') dm.hide();
-        }}
       >
         <div className="dm-pop-head">
           <p className="dm-pop-title" id={title}>
-            <Icon
-              d={dm.open ? PATHS.chat : PATHS.chatOff}
-              size={15}
-              width={2.2}
-            />
-            {dm.open ? 'DMs open' : 'DMs closed'}
-            <i
-              className={`dm-dot ${dm.open ? 'is-open' : 'is-closed'}`}
-              aria-hidden
-            />
+            {heading}
           </p>
-          {/* Always there for a long message, so the text's room is the
-              same with or without pages; hidden while it fits. */}
+          {/* Always there for long text, so the text's room is the same with
+              or without pages; hidden while it fits. */}
           {long && (
             <span
               className={`mini-pager dm-pop-pager${paged ? '' : ' is-idle'}`}
@@ -745,8 +779,12 @@ const DmDialog = ({
             >
               <button
                 type="button"
-                aria-label="Previous page of the message"
-                onClick={() => go(page - 1)}
+                aria-label={`Previous page of the ${noun}`}
+                ref={prevRef}
+                onClick={() => {
+                  go(page - 1);
+                  if (page - 1 === 0) refocus.current = 'next';
+                }}
                 disabled={page === 0}
               >
                 <Icon d={PATHS.left} size={14} width={2.4} />
@@ -756,8 +794,12 @@ const DmDialog = ({
               </span>
               <button
                 type="button"
-                aria-label="Next page of the message"
-                onClick={() => go(page + 1)}
+                aria-label={`Next page of the ${noun}`}
+                ref={nextRef}
+                onClick={() => {
+                  go(page + 1);
+                  if (page + 1 >= fit.pages - 1) refocus.current = 'prev';
+                }}
                 disabled={page >= fit.pages - 1}
               >
                 <Icon d={PATHS.right} size={14} width={2.4} />
@@ -771,7 +813,7 @@ const DmDialog = ({
           style={paged ? { height: fit.lines * fit.line } : undefined}
         >
           <p
-            className={`dm-pop-text${dm.own ? ' is-own' : ''}`}
+            className={`dm-pop-text ${textClassName}`}
             ref={textRef}
             style={
               paged
@@ -779,34 +821,247 @@ const DmDialog = ({
                 : undefined
             }
           >
-            {dm.text}
+            {text}
           </p>
         </div>
-        <div className="dm-pop-actions">
-          <button
-            type="button"
-            className="dm-pop-btn"
-            onClick={dm.hide}
-            ref={dm.open ? undefined : first}
-          >
-            {dm.open ? 'Not now' : 'Got it'}
-          </button>
-          {dm.open && (
-            <button
-              type="button"
-              className="dm-pop-btn is-main"
-              ref={first}
-              onClick={() => {
-                dm.hide();
-                dm.send();
-              }}
-            >
-              Send a DM
-            </button>
-          )}
-        </div>
+        <div className="dm-pop-actions">{children}</div>
       </div>
     </div>
+  );
+};
+
+const DmDialog = ({
+  card,
+  className,
+}: {
+  card: CardState;
+  className: string;
+}) => {
+  const { dm } = card;
+  return (
+    <TextDialog
+      className={className}
+      onClose={dm.hide}
+      heading={
+        <>
+          <Icon
+            d={dm.open ? PATHS.chat : PATHS.chatOff}
+            size={15}
+            width={2.2}
+          />
+          {dm.open ? 'DMs open' : 'DMs closed'}
+          <i
+            className={`dm-dot ${dm.open ? 'is-open' : 'is-closed'}`}
+            aria-hidden
+          />
+        </>
+      }
+      text={dm.text}
+      textClassName={dm.own ? 'is-own' : ''}
+      noun="message"
+    >
+      <button
+        type="button"
+        className="dm-pop-btn"
+        onClick={dm.hide}
+        data-autofocus={dm.open ? undefined : true}
+      >
+        {dm.open ? 'Not now' : 'Got it'}
+      </button>
+      {dm.open && (
+        <button
+          type="button"
+          className="dm-pop-btn is-main"
+          data-autofocus
+          onClick={() => {
+            dm.hide();
+            dm.send();
+          }}
+        >
+          Send a DM
+        </button>
+      )}
+    </TextDialog>
+  );
+};
+
+/**
+ * The popup "Read more" opens: the whole About text, in pages with ‹ › when
+ * it's longer than the post has room for. It takes the theme's DM popup look.
+ */
+export const AboutPopup = ({
+  card,
+  className,
+}: {
+  card: CardState;
+  className: string;
+}) =>
+  card.about.showing ? (
+    <TextDialog
+      className={`is-about ${className}`}
+      onClose={card.about.hide}
+      heading={
+        <>
+          <Icon d={PATHS.user} size={15} width={2.2} />
+          About me
+        </>
+      }
+      text={card.about.text}
+      noun="About text"
+    >
+      <button
+        type="button"
+        className="dm-pop-btn is-main"
+        data-autofocus
+        onClick={card.about.hide}
+      >
+        Close
+      </button>
+    </TextDialog>
+  ) : null;
+
+/** What ends About text that's cut short; it opens the rest. */
+const READ_MORE = 'Read more';
+
+/** Where the About text is cut to fit its lines, or null when it all fits. */
+type AboutCut = { text: string; width: number; at: number | null };
+
+/**
+ * Finds how much of `text` fits in `lines` lines of `shown` followed by
+ * "… Read more", measuring a hidden copy with the same classes and width,
+ * so each theme's font and size count.
+ */
+const cutToLines = (shown: HTMLElement, text: string, lines: number) => {
+  const style = getComputedStyle(shown);
+  const line =
+    parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.25;
+  const most = line * lines + 1;
+  const probe = shown.cloneNode(false);
+  if (!(probe instanceof HTMLElement)) return null;
+  probe.removeAttribute('id');
+  probe.setAttribute('aria-hidden', 'true');
+  Object.assign(probe.style, {
+    position: 'absolute',
+    visibility: 'hidden',
+    pointerEvents: 'none',
+    left: '0',
+    top: '0',
+    boxSizing: 'border-box',
+    width: `${shown.offsetWidth}px`,
+    height: 'auto',
+    maxHeight: 'none',
+    display: 'block',
+    webkitLineClamp: 'unset',
+  });
+  shown.after(probe);
+  const fits = (upTo: number | null) => {
+    if (upTo === null) {
+      probe.textContent = text;
+    } else {
+      const more = document.createElement('button');
+      more.className = 'about-more';
+      more.textContent = READ_MORE;
+      probe.replaceChildren(
+        document.createTextNode(`${chars.slice(0, upTo).join('').trimEnd()}… `),
+        more
+      );
+    }
+    return probe.offsetHeight <= most;
+  };
+  const chars = Array.from(text);
+  let at: number | null = null;
+  if (!fits(null)) {
+    let low = 0;
+    let high = chars.length;
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      if (fits(mid)) low = mid;
+      else high = mid - 1;
+    }
+    // End on a whole word when one is close by.
+    const space = chars
+      .slice(0, low)
+      .join('')
+      .search(/\s\S*$/);
+    at = space > 0 && low - space < 18 ? space : low;
+  }
+  probe.remove();
+  return at;
+};
+
+/**
+ * The card's About text: three lines at most. Longer text is cut at a word
+ * and ends in "… Read more", which opens all of it in a popup. It measures
+ * again when the text, the width or the fonts change.
+ */
+export const AboutText = ({
+  card,
+  className = '',
+  as: Tag = 'p',
+  lines = 3,
+}: {
+  card: CardState;
+  className?: string;
+  as?: 'p' | 'span';
+  lines?: number;
+}) => {
+  const { text } = card.about;
+  const ref = useRef<HTMLElement | null>(null);
+  const [cut, setCut] = useState<AboutCut>({ text, width: 0, at: null });
+  // What was last measured, so a resize that changes nothing costs nothing.
+  const measured = useRef({ text: '', width: 0 });
+  useLayoutEffect(() => {
+    const shown = ref.current;
+    if (!shown) return;
+    const measure = () => {
+      const width = shown.offsetWidth;
+      // A hidden face has no width; it's measured once it shows.
+      if (width === 0) return;
+      const last = measured.current;
+      if (last.text === text && last.width === width) return;
+      measured.current = { text, width };
+      setCut({ text, width, at: cutToLines(shown, text, lines) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(shown);
+    // Once the theme's fonts are in, the lines hold a different amount.
+    const refit = () => {
+      measured.current = { text: '', width: 0 };
+      measure();
+    };
+    void document.fonts.ready.then(refit);
+    document.fonts.addEventListener('loadingdone', refit);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener('loadingdone', refit);
+    };
+  }, [text, lines]);
+  const at = cut.text === text ? cut.at : null;
+  const chars = Array.from(text);
+  return (
+    <Tag
+      className={`about-text ${className}`}
+      ref={(node: HTMLElement | null) => {
+        ref.current = node;
+      }}
+    >
+      {at === null ? (
+        text
+      ) : (
+        <>
+          {`${chars.slice(0, at).join('').trimEnd()}… `}
+          <button
+            type="button"
+            className="about-more"
+            aria-haspopup="dialog"
+            onClick={card.about.show}
+          >
+            {READ_MORE}
+          </button>
+        </>
+      )}
+    </Tag>
   );
 };
 

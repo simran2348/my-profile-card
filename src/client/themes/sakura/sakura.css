@@ -317,6 +317,7 @@
 }
 /* About me inside 「 」 corner brackets, in red ink. */
 .sk-about {
+  --about-more: #c8323f;
   position: relative;
   margin-top: 14px;
   padding: 8px 16px;

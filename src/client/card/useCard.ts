@@ -198,6 +198,13 @@ export type CardState = {
     /** Opens a DM to the owner on Reddit. */
     send: () => void;
   };
+  /** The About text, and the popup its "Read more" opens with all of it. */
+  about: {
+    text: string;
+    showing: boolean;
+    show: () => void;
+    hide: () => void;
+  };
 };
 
 /**
@@ -354,6 +361,8 @@ type View = {
   open: string | null;
   /** The DM popup is showing. */
   dm: boolean;
+  /** The About popup is showing. */
+  about: boolean;
   /** The gallery photo showing. */
   photo: number;
 };
@@ -454,6 +463,7 @@ export const useCard = (
     socialPage: 0,
     open: null,
     dm: false,
+    about: false,
     photo: 0,
   });
   // The gallery takes the place of the hobbies, socials and song, so the
@@ -634,9 +644,18 @@ export const useCard = (
     dm: {
       ...dmNote(profile),
       showing: face === 'profile' && (control?.dm ?? view.dm),
-      show: () => setView((current) => ({ ...current, dm: true })),
+      // One popup at a time: opening one puts the other away.
+      show: () =>
+        setView((current) => ({ ...current, dm: true, about: false })),
       hide: () => setView((current) => ({ ...current, dm: false })),
       send: () => openUrl(dmLink(profile.username)),
+    },
+    about: {
+      text: profile.bio,
+      showing: face === 'profile' && view.about && !(control?.dm ?? view.dm),
+      show: () =>
+        setView((current) => ({ ...current, about: true, dm: false })),
+      hide: () => setView((current) => ({ ...current, about: false })),
     },
     faces,
     face,
@@ -647,7 +666,12 @@ export const useCard = (
       setTurn((current) =>
         shownOf(current) === next ? current : turnTo(current, next)
       );
-      setView((current) => ({ ...current, open: null, dm: false }));
+      setView((current) => ({
+        ...current,
+        open: null,
+        dm: false,
+        about: false,
+      }));
       control?.onFlip();
     },
     faceLabel: (shown) => faceLabelFor(shown, tabIds),

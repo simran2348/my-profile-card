@@ -185,7 +185,13 @@ void test('text over its limit is refused, not cut short', () => {
     /^Error: Status: it’s 49 characters; the limit is 48\.$/
   );
   assert.throws(() => save({ displayName: 'n'.repeat(41) }), /Display name/);
-  assert.throws(() => save({ bio: 'b'.repeat(121) }), /About you/);
+  assert.throws(() => save({ bio: 'b'.repeat(801) }), /About you/);
+  // The About text keeps its line breaks, with at most one empty line.
+  assert.equal(
+    save({ bio: '  Hi there \n\n\n\nI make  games\r\nand tools  ' }).bio,
+    'Hi there\n\nI make games\nand tools'
+  );
+  assert.equal(save({ bio: 'b'.repeat(800) }).bio, 'b'.repeat(800));
   // An emoji counts as one character.
   assert.equal(save({ status: '🎮'.repeat(48) }).status, '🎮'.repeat(48));
 });

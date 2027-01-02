@@ -134,14 +134,28 @@
   /* A word longer than the line breaks instead of running past the edge. */
   overflow-wrap: anywhere;
 }
-/* The About text: room for its full 120 characters, even in capitals on a
-   phone. The box is only as tall as the text. */
-.clamp-4 {
+/* The About text: three lines at most, line breaks kept. Longer text is cut
+   at a word and ends in "… Read more" (cut to fit by AboutText; the clamp is
+   only a backstop). The box is only as tall as the text. */
+.about-text {
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.about-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--about-more, inherit);
+  font-weight: 800;
+  font-style: normal;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+  white-space: nowrap;
 }
 /* Tags next to an item's button: one row, extra tags wrap out of sight. */
 .tag-row {

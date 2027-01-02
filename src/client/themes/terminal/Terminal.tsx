@@ -4,6 +4,8 @@ import './terminal.css';
 import type { ReactNode } from 'react';
 import { SocialIcon } from '../../card/icons';
 import {
+  AboutPopup,
+  AboutText,
   Avatar,
   BannerMedia,
   CommunityTiles,
@@ -16,12 +18,12 @@ import {
   Hobbies,
   MiniPager,
   MuteButton,
-  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
   Snoo,
   Tags,
+  Tiles,
 } from '../../card/parts';
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import {
@@ -273,7 +275,7 @@ const Front = ({ profile, card, user }: SideProps) => (
           <div className="te-about-cmd" aria-hidden>
             <span className="te-green">$</span> cat about.txt
           </div>
-          <p className="clamp-4">{profile.bio}</p>
+          <AboutText card={card} />
         </div>
       )}
       <Gallery
@@ -445,6 +447,7 @@ export const Terminal = ({ profile, mobile, control }: ThemeProps) => {
       />
 
       <DmPopup card={card} className="te-dm-pop" />
+      <AboutPopup card={card} className="te-dm-pop" />
     </div>
   );
 };

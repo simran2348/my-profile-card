@@ -718,7 +718,7 @@ export const applyDraft = (
     nitroEffect: draft.nitroEffect,
     displayName: cleanText(details.displayName, LIMITS.name),
     status: cleanText(details.status, LIMITS.status),
-    bio: cleanText(details.bio, LIMITS.bio),
+    bio: cleanLines(details.bio, LIMITS.bio),
     age: cleanAge(cleanText(details.age, 8)),
     gender: cleanText(details.gender, LIMITS.gender),
     hobbies: cleanHobbies(draft.hobbies),
@@ -802,7 +802,7 @@ export const previewProfile = (
         ? ''
         : current.username || 'Redditor'),
     status: cleanText(details.status, LIMITS.status),
-    bio: cleanText(details.bio, LIMITS.bio),
+    bio: cleanLines(details.bio, LIMITS.bio),
     age: cleanAge(cleanText(details.age, 8)),
     gender: cleanText(details.gender, LIMITS.gender),
     hobbies: cleanHobbies(draft.hobbies),

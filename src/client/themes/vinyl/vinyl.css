@@ -292,6 +292,7 @@
 }
 /* About me as liner notes: italic serif between big brass quote marks. */
 .vi-liner {
+  --about-more: #f2c46d;
   position: relative;
   margin: 12px 0 0;
   padding: 7px 26px 7px 30px;

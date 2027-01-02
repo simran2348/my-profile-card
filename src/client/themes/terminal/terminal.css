@@ -318,6 +318,7 @@
 }
 /* About me as the output of `cat about.txt`. */
 .te-about {
+  --about-more: #39ff88;
   margin-top: 12px;
   padding: 6px 10px 7px;
   border: 1px dashed #1f3a2a;

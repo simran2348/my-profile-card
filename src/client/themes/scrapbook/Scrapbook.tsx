@@ -8,6 +8,8 @@ import { Icon, PlayPause, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS, SHAPES } from '../../card/paths';
 import type { Profile } from '../../../shared/profile';
 import {
+  AboutPopup,
+  AboutText,
   Avatar,
   BannerMedia,
   CommunityTiles,
@@ -20,11 +22,11 @@ import {
   Hobbies,
   MiniPager,
   MuteButton,
-  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
   Tags,
+  Tiles,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -420,7 +422,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
     </div>
     {profile.bio && (
       <div className="sb-note-paper" aria-label="About me">
-        <p className="clamp-4">{profile.bio}</p>
+        <AboutText card={card} />
       </div>
     )}
 
@@ -675,6 +677,7 @@ export const Scrapbook = ({ profile, mobile, control }: ThemeProps) => {
       </div>
 
       <DmPopup card={card} className="sb-dm-pop" />
+      <AboutPopup card={card} className="sb-dm-pop" />
     </div>
   );
 };

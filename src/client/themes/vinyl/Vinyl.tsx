@@ -9,6 +9,8 @@ import { Icon, PlayPause, SocialIcon } from '../../card/icons';
 import { ENTRY_ICON, PATHS } from '../../card/paths';
 import type { Profile } from '../../../shared/profile';
 import {
+  AboutPopup,
+  AboutText,
   Avatar,
   BannerMedia,
   CommunityTiles,
@@ -21,11 +23,11 @@ import {
   Hobbies,
   MiniPager,
   MuteButton,
-  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
   Tags,
+  Tiles,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -282,7 +284,7 @@ const Front = ({
         <span className="vi-quote vi-quote-open" aria-hidden>
           &ldquo;
         </span>
-        <p className="clamp-4">{profile.bio}</p>
+        <AboutText card={card} />
         <span className="vi-quote vi-quote-close" aria-hidden>
           &rdquo;
         </span>
@@ -490,6 +492,7 @@ export const Vinyl = ({ profile, mobile, control }: ThemeProps) => {
       />
 
       <DmPopup card={card} className="vi-dm-pop" />
+      <AboutPopup card={card} className="vi-dm-pop" />
     </div>
   );
 };

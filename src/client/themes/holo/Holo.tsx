@@ -9,6 +9,8 @@ import { Icon, PlayPause, Shape, SocialIcon } from '../../card/icons';
 import { PATHS, SHAPES } from '../../card/paths';
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import {
+  AboutPopup,
+  AboutText,
   Avatar,
   BannerMedia,
   CommunityTiles,
@@ -21,12 +23,12 @@ import {
   Hobbies,
   MiniPager,
   MuteButton,
-  Tiles,
   PreviewMedia,
   RedditMark,
   RedditStatsPanel,
   Snoo,
   Tags,
+  Tiles,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -259,7 +261,7 @@ const Front = ({ profile, card }: { profile: Profile; card: CardState }) => (
       <Facts facts={profileFacts(profile)} className="ho-facts" />
       {profile.bio && (
         <p className="ho-flavor" aria-label="About me">
-          <span className="clamp-4">{profile.bio}</span>
+          <AboutText card={card} as="span" />
         </p>
       )}
       <Gallery card={card} className="ho-gallery" />
@@ -419,6 +421,7 @@ export const Holo = ({ profile, mobile, control }: ThemeProps) => {
       />
 
       <DmPopup card={card} className="ho-dm-pop" />
+      <AboutPopup card={card} className="ho-dm-pop" />
     </div>
   );
 };

@@ -811,6 +811,10 @@
   --stats-value: #e8fff0;
   --stats-accent: #4ade80;
   --stats-chip: #0f1d15;
+  --stats-accent-2: #1f8f55;
+  --stats-club-bg: #39ff88;
+  --stats-club-fg: #06110a;
+  --stats-bar-radius: 1px;
   --stats-chip-text: #7fa58b;
   --stats-case: none;
 }
@@ -822,17 +826,13 @@
   font-size: 16px;
   font-weight: 400;
 }
-/* The monospace font is wide: smaller chips keep both karma counts on one line. */
+/* The monospace font is wide: a little less room around it. */
 .te-stats {
   gap: 8px;
   padding: 12px;
 }
-.te-stats .stats-num {
-  padding: 4px 7px;
-  font-size: 11px;
-}
-.te-stats .stats-num b {
-  font-size: 12px;
+.te-stats .stats-split {
+  gap: 8px;
 }
 
 /* The DM button and its popup. */

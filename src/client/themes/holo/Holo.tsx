@@ -29,6 +29,7 @@ import {
   Snoo,
   Tags,
   Tiles,
+  TrophyCase,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -422,6 +423,7 @@ export const Holo = ({ profile, mobile, control }: ThemeProps) => {
 
       <DmPopup card={card} className="ho-dm-pop" />
       <AboutPopup card={card} className="ho-dm-pop" />
+      <TrophyCase card={card} className="ho-dm-pop" />
     </div>
   );
 };

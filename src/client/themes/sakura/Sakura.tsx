@@ -29,6 +29,7 @@ import {
   Snoo,
   Tags,
   Tiles,
+  TrophyCase,
 } from '../../card/parts';
 import {
   initialOf,
@@ -465,6 +466,7 @@ export const Sakura = ({ profile, mobile, control }: ThemeProps) => {
 
       <DmPopup card={card} className="sk-dm-pop" />
       <AboutPopup card={card} className="sk-dm-pop" />
+      <TrophyCase card={card} className="sk-dm-pop" />
     </div>
   );
 };

@@ -974,6 +974,9 @@
   --stats-value: #2b2a33;
   --stats-accent: #2f6fde;
   --stats-chip: #fff3c4;
+  --stats-accent-2: #f08a5d;
+  --stats-club-bg: #2f6fde;
+  --stats-club-fg: #ffffff;
   --stats-chip-text: #5f5a52;
   --stats-case: none;
   box-shadow: 3px 3px 0 #2b2a33;

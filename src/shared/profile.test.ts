@@ -7,8 +7,11 @@ import {
   PLACEHOLDER_SLOTS,
   applyCommunityLookups,
   applyFreshPictures,
+  accountAge,
   compactNumber,
+  daysToCakeDay,
   joinedLabel,
+  karmaClub,
   parseProfileResponse,
   cleanHobbies,
   hobbiesProblem,
@@ -639,11 +642,15 @@ void test('Reddit stats are read safely and shown short', () => {
       ],
     },
   });
+  // Stats cached before badges and trophy details read without them.
   assert.deepEqual(stats, {
     joined: '2019-03-12T10:00:00.000Z',
     postKarma: 12_449,
     commentKarma: 980,
-    trophies: [{ name: 'Verified Email', icon: '' }],
+    badges: [],
+    trophies: [
+      { name: 'Verified Email', icon: '', description: '', granted: null },
+    ],
   });
   assert.equal(
     parseProfileResponse({ profile: {}, stats: { joined: 'never' } }).stats,
@@ -653,6 +660,78 @@ void test('Reddit stats are read safely and shown short', () => {
   assert.deepEqual(
     [compactNumber(980), compactNumber(12_449), compactNumber(1_250_000)],
     ['980', '12.4k', '1.3M']
+  );
+});
+
+void test('account badges and trophy details are read safely', () => {
+  const { stats } = parseProfileResponse({
+    profile: {},
+    stats: {
+      joined: '2019-03-12T10:00:00.000Z',
+      postKarma: 10,
+      commentKarma: 'lots',
+      // Unknown ones are dropped and the rest put in the panel's order.
+      badges: ['verified', 'superuser', 'moderator', 'verified', 7],
+      trophies: [
+        {
+          name: 'Place',
+          icon: 'https://www.redditstatic.com/awards2/place.png',
+          description: '  2023  ',
+          granted: '2023-07-25T10:00:00.000Z',
+        },
+        { name: 'Odd date', description: 42, granted: 'soon' },
+      ],
+    },
+  });
+  assert.deepEqual(stats?.badges, ['moderator', 'verified']);
+  assert.equal(stats?.commentKarma, 0);
+  assert.deepEqual(stats?.trophies, [
+    {
+      name: 'Place',
+      icon: 'https://www.redditstatic.com/awards2/place.png',
+      description: '2023',
+      granted: '2023-07-25T10:00:00.000Z',
+    },
+    { name: 'Odd date', icon: '', description: '', granted: null },
+  ]);
+});
+
+void test('the account age reads in years and months, in UTC', () => {
+  const joined = '2019-03-12T10:00:00.000Z';
+  const on = (iso: string) => accountAge(joined, new Date(iso));
+  assert.equal(on('2027-01-02T12:00:00.000Z'), '7 yrs 9 mos');
+  assert.equal(on('2027-03-12T00:00:00.000Z'), '8 yrs');
+  assert.equal(on('2020-03-11T23:00:00.000Z'), '11 mos');
+  assert.equal(on('2020-04-12T12:00:00.000Z'), '1 yr 1 mo');
+  assert.equal(on('2019-04-01T12:00:00.000Z'), '20 days');
+  assert.equal(on('2019-03-13T12:00:00.000Z'), '1 day');
+  assert.equal(on('2019-03-12T22:00:00.000Z'), 'New');
+  // A clock behind the join date, or a date that can't be read: nothing.
+  assert.equal(on('2019-03-01T12:00:00.000Z'), '');
+  assert.equal(accountAge('never', new Date()), '');
+});
+
+void test('the cake day countdown counts the same days as the cake day', () => {
+  const joined = '2019-03-12T10:00:00.000Z';
+  const days = (iso: string) => daysToCakeDay(joined, new Date(iso));
+  assert.equal(days('2027-03-12T23:00:00.000Z'), 0);
+  assert.equal(days('2027-03-11T01:00:00.000Z'), 1);
+  assert.equal(days('2027-01-02T12:00:00.000Z'), 69);
+  // Just after it, the next one is a year off.
+  assert.equal(days('2027-03-13T00:00:00.000Z'), 365);
+  // The first one is a year after joining, not the day itself.
+  assert.equal(days('2019-03-12T12:00:00.000Z'), 366);
+  // 29 February joiners: the 28th in other years, the 29th in leap years.
+  const leap = '2020-02-29T12:00:00.000Z';
+  assert.equal(daysToCakeDay(leap, new Date('2023-02-27T12:00:00.000Z')), 1);
+  assert.equal(daysToCakeDay(leap, new Date('2024-02-28T12:00:00.000Z')), 1);
+  assert.equal(daysToCakeDay('never', new Date()), null);
+});
+
+void test('karma clubs start at 1k', () => {
+  assert.deepEqual(
+    [999, 1_000, 16_429, 100_000, 2_400_000, -50].map(karmaClub),
+    [null, '1k club', '10k club', '100k club', '1M club', null]
   );
 });
 

@@ -28,6 +28,7 @@ import {
   Snoo,
   Tags,
   Tiles,
+  TrophyCase,
 } from '../../card/parts';
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import { progressClass, progressStyle } from '../../card/style';
@@ -434,6 +435,7 @@ export const Synthwave = ({ profile, mobile, control }: ThemeProps) => {
 
       <DmPopup card={card} className="sw-dm-pop" />
       <AboutPopup card={card} className="sw-dm-pop" />
+      <TrophyCase card={card} className="sw-dm-pop" />
     </div>
   );
 };

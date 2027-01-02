@@ -748,6 +748,10 @@
   --stats-value: #ffffff;
   --stats-accent: #ffd23f;
   --stats-chip: #12122a;
+  --stats-accent-2: #ff3d81;
+  --stats-club-bg: #ffd23f;
+  --stats-club-fg: #12122a;
+  --stats-bar-radius: 0;
 }
 .ar-stats .stats-title {
   font:
@@ -760,11 +764,22 @@
     12px/18px 'Press Start 2P',
     monospace;
 }
-.ar-stats .stats-num {
-  font-size: 15px;
+/* The pixel body font runs small: a size up keeps the karma easy to read. */
+.ar-stats .stats-karma-head,
+.ar-stats .stats-badge {
+  font-size: 14px;
 }
-.ar-stats .stats-num b {
-  font-size: 17px;
+/* The countdown sits by the pixel date, in the body font so both fit. */
+.ar-stats .stats-countdown {
+  font:
+    15px/14px VT323,
+    monospace;
+}
+.ar-stats .stats-total b {
+  font-size: 19px;
+}
+.ar-stats .stats-split b {
+  font-size: 15px;
 }
 
 /* The DM button matches the flip button's pixel lettering. */
@@ -794,6 +809,16 @@
   --dm-pop-accent: #ff3d81;
   --dm-pop-shadow: 6px 6px 0 #ff3d81;
   --dm-pop-btn-border: 2px solid #3a3a6e;
+}
+/* The trophy case in the pixel body font, a size up, with square tiles. */
+.ar-dm-pop .trophy-row-text b {
+  font-size: 18px;
+}
+.ar-dm-pop .trophy-row-text span {
+  font-size: 15px;
+}
+.ar-dm-pop .trophy-row-icon {
+  border-radius: 0;
 }
 
 /* The photo gallery: a cyan screen in a pink bezel, with chunky yellow

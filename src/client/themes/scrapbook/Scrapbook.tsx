@@ -27,6 +27,7 @@ import {
   RedditStatsPanel,
   Tags,
   Tiles,
+  TrophyCase,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -678,6 +679,7 @@ export const Scrapbook = ({ profile, mobile, control }: ThemeProps) => {
 
       <DmPopup card={card} className="sb-dm-pop" />
       <AboutPopup card={card} className="sb-dm-pop" />
+      <TrophyCase card={card} className="sb-dm-pop" />
     </div>
   );
 };

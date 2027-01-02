@@ -51,14 +51,33 @@
   height: 496px;
   z-index: 1;
 }
+/* The frame is grainy gold: a still gradient of dark and bright gold under
+   a fine grain, like brushed metal. The grain is a picture the app serves,
+   since a post may only load files from its own address. */
 .ho-face {
   position: relative;
   width: 100%;
   height: 100%;
   padding: 8px;
   border-radius: 16px;
-  background: #e9c46a;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  background:
+    url('/textures/holo-grain.png') 0 0 / 80px 80px,
+    linear-gradient(
+      125deg,
+      #7a5510 0%,
+      #c9962a 14%,
+      #f2d27c 28%,
+      #fcefc4 36%,
+      #e2b448 46%,
+      #a47820 60%,
+      #dcb050 74%,
+      #f7e2a0 84%,
+      #b8872a 93%,
+      #7a5510 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 246, 210, 0.7),
+    0 24px 60px rgba(0, 0, 0, 0.6);
   overflow: hidden;
 }
 .ho-front {
@@ -67,6 +86,10 @@
   padding: 10px;
   border-radius: 10px;
   background: #f6f1e4;
+  /* A dark gold edge where the foil meets the card. */
+  box-shadow:
+    0 0 0 1px rgba(110, 75, 12, 0.55),
+    0 0 0 2px rgba(255, 246, 210, 0.35);
   color: #1d1a14;
   display: flex;
   flex-direction: column;
@@ -807,7 +830,18 @@
   --stats-value: #1d1a14;
   --stats-accent: #9a7514;
   --stats-chip: #efe6cf;
+  --stats-accent-2: #3f8f86;
+  --stats-club-bg: linear-gradient(135deg, #f2c94c, #e9a23b);
+  --stats-club-fg: #1d1a14;
   --stats-chip-text: #5d564a;
+}
+/* Holo's tall header leaves its Reddit face the least room: a tighter panel. */
+.ho .ho-stats {
+  gap: 8px;
+  padding: 12px 14px;
+}
+.ho.is-mobile .ho-stats {
+  padding: 12px;
 }
 .ho-stats .stats-title {
   font:

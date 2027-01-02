@@ -24,6 +24,7 @@ import {
   Snoo,
   Tags,
   Tiles,
+  TrophyCase,
 } from '../../card/parts';
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import {
@@ -448,6 +449,7 @@ export const Terminal = ({ profile, mobile, control }: ThemeProps) => {
 
       <DmPopup card={card} className="te-dm-pop" />
       <AboutPopup card={card} className="te-dm-pop" />
+      <TrophyCase card={card} className="te-dm-pop" />
     </div>
   );
 };

@@ -4,6 +4,8 @@ import {
   PLACEHOLDER_SOCIALS,
   PLACEHOLDER_TEXT,
   SOCIAL_LABELS,
+  accountAge,
+  daysToCakeDay,
   dmLink,
   dmNote,
   isCakeDay,
@@ -174,6 +176,16 @@ export type CardState = {
   stats: RedditStats | null;
   /** Today is the owner's cake day. */
   cakeDay: boolean;
+  /** How old the owner's account is: "7 yrs 9 mos"; '' without stats. */
+  accountAge: string;
+  /** Days to the owner's next cake day, 0 on it; null without stats. */
+  daysToCakeDay: number | null;
+  /** The popup the Reddit face's trophies open, listing all of them. */
+  trophyCase: {
+    showing: boolean;
+    show: () => void;
+    hide: () => void;
+  };
   /** The faces the card has, in the order it turns to them. */
   faces: FaceId[];
   /** The face toward the viewer. */
@@ -363,6 +375,8 @@ type View = {
   dm: boolean;
   /** The About popup is showing. */
   about: boolean;
+  /** The trophy case is showing. */
+  trophies: boolean;
   /** The gallery photo showing. */
   photo: number;
 };
@@ -464,6 +478,7 @@ export const useCard = (
     open: null,
     dm: false,
     about: false,
+    trophies: false,
     photo: 0,
   });
   // The gallery takes the place of the hobbies, socials and song, so the
@@ -641,6 +656,15 @@ export const useCard = (
     effects: profile.effects,
     stats,
     cakeDay: stats !== null && isCakeDay(stats.joined, new Date(openedAt)),
+    accountAge: stats ? accountAge(stats.joined, new Date(openedAt)) : '',
+    daysToCakeDay: stats
+      ? daysToCakeDay(stats.joined, new Date(openedAt))
+      : null,
+    trophyCase: {
+      showing: face === 'reddit' && view.trophies,
+      show: () => setView((current) => ({ ...current, trophies: true })),
+      hide: () => setView((current) => ({ ...current, trophies: false })),
+    },
     dm: {
       ...dmNote(profile),
       showing: face === 'profile' && (control?.dm ?? view.dm),
@@ -671,6 +695,7 @@ export const useCard = (
         open: null,
         dm: false,
         about: false,
+        trophies: false,
       }));
       control?.onFlip();
     },

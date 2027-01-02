@@ -899,6 +899,9 @@
   --stats-value: #f2f3f5;
   --stats-accent: #c06cff;
   --stats-chip: #272934;
+  --stats-accent-2: #ff6fa3;
+  --stats-club-bg: linear-gradient(90deg, #8b7bff, #ff6fa3);
+  --stats-club-fg: #ffffff;
 }
 .nt-stats .stats-title {
   font-size: 10px;

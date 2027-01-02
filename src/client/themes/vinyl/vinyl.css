@@ -764,6 +764,9 @@
   --stats-value: #fbead3;
   --stats-accent: #f4a259;
   --stats-chip: #33251c;
+  --stats-accent-2: #c4553a;
+  --stats-club-bg: #f4a259;
+  --stats-club-fg: #17110d;
   --stats-chip-text: #c4ad97;
   --stats-case: none;
 }

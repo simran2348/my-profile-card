@@ -28,6 +28,7 @@ import {
   RedditStatsPanel,
   Tags,
   Tiles,
+  TrophyCase,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -493,6 +494,7 @@ export const Vinyl = ({ profile, mobile, control }: ThemeProps) => {
 
       <DmPopup card={card} className="vi-dm-pop" />
       <AboutPopup card={card} className="vi-dm-pop" />
+      <TrophyCase card={card} className="vi-dm-pop" />
     </div>
   );
 };

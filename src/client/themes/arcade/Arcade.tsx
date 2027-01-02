@@ -24,6 +24,7 @@ import {
   Snoo,
   Tags,
   Tiles,
+  TrophyCase,
 } from '../../card/parts';
 import { isRedditAvatar, type Profile } from '../../../shared/profile';
 import { pickFor, progressClass, progressStyle } from '../../card/style';
@@ -536,6 +537,7 @@ export const Arcade = ({ profile, mobile, control }: ThemeProps) => {
 
       <DmPopup card={card} className="ar-dm-pop" />
       <AboutPopup card={card} className="ar-dm-pop" />
+      <TrophyCase card={card} className="ar-dm-pop" />
     </div>
   );
 };

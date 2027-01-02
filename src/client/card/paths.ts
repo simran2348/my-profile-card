@@ -17,6 +17,13 @@ export const PATHS = {
   edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
   trophy:
     'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4',
+  // The Reddit account badges: moderator shield, Premium gem, verified
+  // check, admin star and the upvote arrow of a karma club.
+  shield: 'M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z',
+  gem: 'M7 4h10l4 5-9 11L3 9zM3 9h18M10 4l2 16 2-16',
+  verified: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 12.4l2.7 2.6L16 9.6',
+  admin: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7z',
+  upvote: 'M12 4l7 8h-4v8H9v-8H5z',
   cake: 'M12 3v4M6 11h12a2 2 0 0 1 2 2v7H4v-7a2 2 0 0 1 2-2zM4 16c2.7 1.3 5.3-1.3 8 0s5.3 1.3 8 0',
   note: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
   sound: 'M3 9h4l5-4v14l-5-4H3zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10',

@@ -177,10 +177,32 @@ export type RedditStats = {
   joined: string;
   postKarma: number;
   commentKarma: number;
+  /**
+   * What Reddit says about the account, in `REDDIT_BADGES` order. Empty when
+   * Reddit leaves it out, as it might for some accounts.
+   */
+  badges: RedditBadge[];
   /** The trophies on their Reddit profile, newest first. */
   trophies: Trophy[];
 };
-export type Trophy = { name: string; icon: string };
+
+/** The account badges the panel can show, most notable first. */
+export const REDDIT_BADGES = [
+  'admin',
+  'moderator',
+  'premium',
+  'verified',
+] as const;
+export type RedditBadge = (typeof REDDIT_BADGES)[number];
+
+export type Trophy = {
+  name: string;
+  icon: string;
+  /** Reddit's line about it, often empty. */
+  description: string;
+  /** When Reddit gave it, as an ISO date, when it says. */
+  granted: string | null;
+};
 
 /**
  * The parts of a card that show a sample until the owner fills them in: a
@@ -933,6 +955,21 @@ export const joinedLabel = (iso: string): string => {
       });
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Midnight UTC of the day `date` falls on, in ms. */
+const utcDay = (date: Date): number =>
+  Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+
+/** The owner's cake day in `year`: 28 February for a 29 February joiner. */
+const cakeDayIn = (date: Date, year: number): number => {
+  const month = date.getUTCMonth();
+  let day = date.getUTCDate();
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  if (month === 1 && day === 29 && !leap) day = 28;
+  return Date.UTC(year, month, day);
+};
+
 /**
  * Whether `now` is the owner's cake day: the day and month they joined
  * Reddit, in a later year, in UTC like the joined date. Someone who joined
@@ -943,29 +980,94 @@ export const isCakeDay = (joined: string, now: Date): boolean => {
   if (Number.isNaN(date.getTime())) return false;
   const year = now.getUTCFullYear();
   if (year <= date.getUTCFullYear()) return false;
-  const month = date.getUTCMonth();
-  let day = date.getUTCDate();
-  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-  if (month === 1 && day === 29 && !leap) day = 28;
-  return now.getUTCMonth() === month && now.getUTCDate() === day;
+  return cakeDayIn(date, year) === utcDay(now);
+};
+
+/** `count` and its noun, made plural past one: "1 yr", "6 yrs". */
+const plural = (count: number, one: string, many: string): string =>
+  `${count} ${count === 1 ? one : many}`;
+
+/**
+ * How old the account is on `now`: "6 yrs 9 mos", "9 mos", "12 days", or
+ * "New" on the day it was made. In UTC, like the joined date.
+ */
+export const accountAge = (joined: string, now: Date): string => {
+  const date = new Date(joined);
+  if (Number.isNaN(date.getTime()) || now.getTime() < date.getTime()) {
+    return '';
+  }
+  let months =
+    (now.getUTCFullYear() - date.getUTCFullYear()) * 12 +
+    now.getUTCMonth() -
+    date.getUTCMonth();
+  if (now.getUTCDate() < date.getUTCDate()) months -= 1;
+  if (months <= 0) {
+    const days = Math.round((utcDay(now) - utcDay(date)) / DAY_MS);
+    return days <= 0 ? 'New' : plural(days, 'day', 'days');
+  }
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  if (years === 0) return plural(rest, 'mo', 'mos');
+  return rest === 0
+    ? plural(years, 'yr', 'yrs')
+    : `${plural(years, 'yr', 'yrs')} ${plural(rest, 'mo', 'mos')}`;
+};
+
+/**
+ * Days from `now` until the owner's next cake day: 0 on the day itself, 1
+ * the day before. Counts the same days as `isCakeDay`, so the first one is
+ * a year after joining. Null when the joined date can't be read.
+ */
+export const daysToCakeDay = (joined: string, now: Date): number | null => {
+  const date = new Date(joined);
+  if (Number.isNaN(date.getTime())) return null;
+  const today = utcDay(now);
+  let year = Math.max(now.getUTCFullYear(), date.getUTCFullYear() + 1);
+  if (cakeDayIn(date, year) < today) year += 1;
+  return Math.round((cakeDayIn(date, year) - today) / DAY_MS);
+};
+
+/** Total karma the clubs count from: 1k, 10k, 100k, 1M. */
+const KARMA_CLUBS = [1e6, 1e5, 1e4, 1e3];
+
+/** "10k club" for 10,000 to 99,999 karma, and so on; null below 1,000. */
+export const karmaClub = (total: number): string | null => {
+  const club = KARMA_CLUBS.find((size) => total >= size);
+  return club ? `${compactNumber(club)} club` : null;
 };
 
 /** Reads Reddit stats sent by the server or kept in its cache. */
 export const parseStats = (value: unknown): RedditStats | null => {
   if (!isRecord(value)) return null;
-  const { joined, postKarma, commentKarma, trophies } = value;
+  const { joined, postKarma, commentKarma, badges, trophies } = value;
   if (typeof joined !== 'string' || !joinedLabel(joined)) return null;
   const karma = (n: unknown) =>
     typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : 0;
+  // Stats cached before badges, dates and descriptions came in still read,
+  // without them.
+  const given = Array.isArray(badges) ? badges : [];
   return {
     joined,
     postKarma: karma(postKarma),
     commentKarma: karma(commentKarma),
+    badges: REDDIT_BADGES.filter((badge) => given.includes(badge)),
     trophies: Array.isArray(trophies)
       ? trophies.flatMap((entry): Trophy[] => {
           if (!isRecord(entry)) return [];
           const name = cleanText(entry.name, 60);
-          return name ? [{ name, icon: cleanUrl(entry.icon) }] : [];
+          if (!name) return [];
+          const granted =
+            typeof entry.granted === 'string' && joinedLabel(entry.granted)
+              ? entry.granted
+              : null;
+          return [
+            {
+              name,
+              icon: cleanUrl(entry.icon),
+              description: cleanText(entry.description, 140),
+              granted,
+            },
+          ];
         })
       : [],
   };

@@ -779,6 +779,10 @@
   --stats-value: #2b2420;
   --stats-accent: #c0392b;
   --stats-chip: #fbf3ea;
+  --stats-accent-2: #e8a0a8;
+  --stats-club-bg: #c8323f;
+  --stats-club-fg: #fffdfa;
+  --stats-bar-radius: 1px;
   --stats-chip-text: #6b625a;
   --stats-case: none;
 }
@@ -791,6 +795,10 @@
 }
 .sk-stats .stats-since {
   font-family: 'Cormorant Garamond', Georgia, serif;
+}
+/* The serif runs small: the countdown stays in the body font. */
+.sk-stats .stats-countdown {
+  font-family: Inter, system-ui, sans-serif;
 }
 
 /* The DM button and its popup. */

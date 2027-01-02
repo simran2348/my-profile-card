@@ -7,9 +7,11 @@ import {
   communitiesToLookUp,
   parseProfile,
   parseStats,
+  REDDIT_BADGES,
   sampleProfile,
   type CommunityLookup,
   type Profile,
+  type RedditBadge,
   type RedditStats,
   usesRedditAvatar,
 } from '../../shared/profile';
@@ -57,11 +59,13 @@ export const saveProfile = async (
   await redis.set(profileKey(postId), JSON.stringify(profile));
 };
 
-const statsKey = (username: string) => `stats:${username.toLowerCase()}`;
+// `stats2:` since stats carry badges and trophy details, so the panel shows
+// them at once rather than after the old cache runs out.
+const statsKey = (username: string) => `stats2:${username.toLowerCase()}`;
 /** Reddit stats change slowly, so each account's are asked for at most this often. */
 const STATS_TTL_MS = 6 * 60 * 60 * 1000;
 /** The most trophies kept: more than any theme shows. */
-const MAX_TROPHIES = 12;
+const MAX_TROPHIES = 30;
 
 const fetchRedditStats = async (
   username: string
@@ -74,19 +78,53 @@ const fetchRedditStats = async (
     );
     return [];
   });
+  // Each flag is read on its own: one Reddit leaves out only loses its badge.
+  const flags: Record<RedditBadge, () => boolean> = {
+    admin: () => user.isAdmin,
+    moderator: () => user.isModerator,
+    premium: () => user.hasRedditPremium,
+    verified: () => user.hasVerifiedEmail,
+  };
+  const badges = REDDIT_BADGES.filter((badge) => {
+    try {
+      return flags[badge]() === true;
+    } catch {
+      return false;
+    }
+  });
   return {
     joined: user.createdAt.toISOString(),
     postKarma: user.linkKarma,
     commentKarma: user.commentKarma,
+    badges,
     trophies: [...trophies]
       .sort((a, b) => (b.grantedAt ?? 0) - (a.grantedAt ?? 0))
       .flatMap((trophy) => {
         const name = cleanText(trophy.name, 60);
-        const icon = cleanUrl(trophy.iconUrl ?? trophy.iconSmallUrl);
-        return name ? [{ name, icon }] : [];
+        if (!name) return [];
+        return [
+          {
+            name,
+            icon: cleanUrl(trophy.iconUrl ?? trophy.iconSmallUrl),
+            description: cleanText(trophy.description, 140),
+            granted: grantedDate(trophy.grantedAt),
+          },
+        ];
       })
       .slice(0, MAX_TROPHIES),
   };
+};
+
+/**
+ * A trophy's grant time as an ISO date. Reddit gives it in seconds; a value
+ * in milliseconds is read as such. Null when it's missing or makes no sense.
+ */
+const grantedDate = (time: number | undefined): string | null => {
+  if (typeof time !== 'number' || !Number.isFinite(time) || time <= 0) {
+    return null;
+  }
+  const date = new Date(time > 1e12 ? time : time * 1000);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
 
 /**

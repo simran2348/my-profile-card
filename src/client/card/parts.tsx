@@ -4,13 +4,17 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import {
   compactNumber,
   initialOf,
   joinedLabel,
+  karmaClub,
   type Banner,
+  type RedditBadge,
   type Trophy,
 } from '../../shared/profile';
 import { Icon, Shape } from './icons';
@@ -646,35 +650,46 @@ export const DmPopup = ({
 /** Messages longer than this get the popup's roomier layout. */
 const LONG_DM = 140;
 
-type LinePages = { lines: number; line: number; pages: number };
+type Pages = { lines: number; line: number; pages: number };
+
+/** The height of one of the pieces a popup pages by: a line, or a row. */
+type PageUnit<T extends HTMLElement> = (body: T) => number;
+
+const lineHeight: PageUnit<HTMLElement> = (body) =>
+  parseFloat(getComputedStyle(body).lineHeight) || 20;
+
+const rowHeight: PageUnit<HTMLElement> = (body) => {
+  const row = body.firstElementChild;
+  return row instanceof HTMLElement ? row.offsetHeight : 0;
+};
 
 /**
- * Splits a long message into pages of whole lines that fit the post, because
- * an inline post mustn't scroll. Measures again when the post or the text
- * changes size.
+ * Splits a popup's long content into pages of whole pieces (lines of text,
+ * or rows of a list) that fit the post, because an inline post mustn't
+ * scroll. Measures again when the post or the content changes size.
  */
-const useLinePages = (long: boolean) => {
+const usePages = <T extends HTMLElement>(on: boolean, unit: PageUnit<T>) => {
   const pop = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<HTMLDivElement>(null);
-  const text = useRef<HTMLParagraphElement>(null);
-  const [fit, setFit] = useState<LinePages>({ lines: 0, line: 0, pages: 1 });
+  const body = useRef<T>(null);
+  const [fit, setFit] = useState<Pages>({ lines: 0, line: 0, pages: 1 });
   useEffect(() => {
     const outer = pop.current;
     const inner = box.current;
     const shown = view.current;
-    const words = text.current;
-    if (!long || !outer || !inner || !shown || !words) return;
+    const content = body.current;
+    if (!on || !outer || !inner || !shown || !content) return;
     const measure = () => {
       const pad = getComputedStyle(outer);
-      // The room left for the text once the title and buttons are in.
+      // The room left for the content once the title and buttons are in.
       const room =
         outer.clientHeight -
         parseFloat(pad.paddingTop) -
         parseFloat(pad.paddingBottom) -
         (inner.offsetHeight - shown.offsetHeight);
-      const line = parseFloat(getComputedStyle(words).lineHeight) || 20;
-      const total = Math.round(words.offsetHeight / line);
+      const line = unit(content) || 20;
+      const total = Math.round(content.offsetHeight / line);
       const lines = Math.max(1, Math.floor(room / line));
       const next =
         total <= lines
@@ -690,41 +705,52 @@ const useLinePages = (long: boolean) => {
     };
     const observer = new ResizeObserver(measure);
     observer.observe(outer);
-    observer.observe(words);
+    observer.observe(content);
     return () => observer.disconnect();
-  }, [long]);
-  return { popRef: pop, boxRef: box, viewRef: view, textRef: text, fit };
+  }, [on, unit]);
+  return { popRef: pop, boxRef: box, viewRef: view, bodyRef: body, fit };
 };
 
 /**
- * A popup of text over the whole post, shared by the DM and About popups: a
- * title, the text in pages of whole lines when it's long (the post mustn't
- * scroll), and the caller's buttons. A tap outside it or Escape closes it;
- * the button marked `data-autofocus` gets the focus.
+ * A popup over the whole post, shared by the DM, About and trophy popups: a
+ * title, the content in pages of whole lines or rows when it's long (the
+ * post mustn't scroll), and the caller's buttons. A tap outside it or
+ * Escape closes it; the button marked `data-autofocus` gets the focus.
  */
-const TextDialog = ({
+const PagedDialog = <T extends HTMLElement>({
   className,
   onClose,
   heading,
-  text,
-  textClassName = '',
   noun,
+  long,
+  unit,
+  content,
+  body,
   children,
 }: {
   className: string;
   onClose: () => void;
   /** What goes in the title, icon included. */
   heading: ReactNode;
-  text: string;
-  textClassName?: string;
   /** What the page arrows turn, for their labels: "message". */
   noun: string;
+  /** The content may need pages: the popup is roomier and keeps room for
+   * the arrows. */
+  long: boolean;
+  /** What the pages are made of: lines of text, or rows. */
+  unit: PageUnit<T>;
+  /** Changes when the content does, so new content starts on page one. */
+  content: string;
+  /** The content, given the ref it's measured by and its page's offset. */
+  body: (
+    ref: RefObject<T | null>,
+    style: CSSProperties | undefined
+  ) => ReactNode;
   /** The buttons along the bottom. */
   children: ReactNode;
 }) => {
   const title = useId();
-  const long = text.length > LONG_DM || text.includes('\n');
-  const { popRef, boxRef, viewRef, textRef, fit } = useLinePages(long);
+  const { popRef, boxRef, viewRef, bodyRef, fit } = usePages(long, unit);
   const prevRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -740,12 +766,12 @@ const TextDialog = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  // New text, as the owner types in the editor, starts on page one.
-  const [turn, setTurn] = useState({ text, page: 0 });
+  // New content, as the owner types in the editor, starts on page one.
+  const [turn, setTurn] = useState({ content, page: 0 });
   const paged = long && fit.pages > 1;
   const page =
-    paged && turn.text === text ? Math.min(turn.page, fit.pages - 1) : 0;
-  const go = (to: number) => setTurn({ text, page: to });
+    paged && turn.content === content ? Math.min(turn.page, fit.pages - 1) : 0;
+  const go = (to: number) => setTurn({ content, page: to });
   // On the first or last page one arrow turns off. If it had the focus, the
   // focus moves to the other arrow once the page has changed, so it stays in
   // the popup.
@@ -770,8 +796,8 @@ const TextDialog = ({
           <p className="dm-pop-title" id={title}>
             {heading}
           </p>
-          {/* Always there for long text, so the text's room is the same with
-              or without pages; hidden while it fits. */}
+          {/* Always there for long content, so its room is the same with or
+              without pages; hidden while it fits. */}
           {long && (
             <span
               className={`mini-pager dm-pop-pager${paged ? '' : ' is-idle'}`}
@@ -812,23 +838,54 @@ const TextDialog = ({
           ref={viewRef}
           style={paged ? { height: fit.lines * fit.line } : undefined}
         >
-          <p
-            className={`dm-pop-text ${textClassName}`}
-            ref={textRef}
-            style={
-              paged
-                ? { transform: `translateY(${-page * fit.lines * fit.line}px)` }
-                : undefined
-            }
-          >
-            {text}
-          </p>
+          {body(
+            bodyRef,
+            paged
+              ? { transform: `translateY(${-page * fit.lines * fit.line}px)` }
+              : undefined
+          )}
         </div>
         <div className="dm-pop-actions">{children}</div>
       </div>
     </div>
   );
 };
+
+/** A popup of text, in pages of whole lines when it's long. */
+const TextDialog = ({
+  className,
+  onClose,
+  heading,
+  text,
+  textClassName = '',
+  noun,
+  children,
+}: {
+  className: string;
+  onClose: () => void;
+  heading: ReactNode;
+  text: string;
+  textClassName?: string;
+  noun: string;
+  children: ReactNode;
+}) => (
+  <PagedDialog<HTMLParagraphElement>
+    className={className}
+    onClose={onClose}
+    heading={heading}
+    noun={noun}
+    long={text.length > LONG_DM || text.includes('\n')}
+    unit={lineHeight}
+    content={text}
+    body={(ref, style) => (
+      <p className={`dm-pop-text ${textClassName}`} ref={ref} style={style}>
+        {text}
+      </p>
+    )}
+  >
+    {children}
+  </PagedDialog>
+);
 
 const DmDialog = ({
   card,
@@ -1124,21 +1181,30 @@ export const CommunityIcon = ({
   );
 };
 
-/** A trophy's own picture, or a trophy drawing if it won't load. */
-const TrophyIcon = ({ trophy }: { trophy: Trophy }) => {
+/**
+ * A trophy's own picture, or a trophy drawing if it won't load. Its name is
+ * said by what it sits in, so the picture itself is silent.
+ */
+const TrophyIcon = ({
+  trophy,
+  className,
+}: {
+  trophy: Trophy;
+  className: string;
+}) => {
   const [broken, setBroken] = useState(false);
   return trophy.icon && !broken ? (
     <img
-      className="stats-trophy"
+      className={className}
       src={trophy.icon}
-      alt={trophy.name}
+      alt=""
       title={trophy.name}
       draggable={false}
       onError={() => setBroken(true)}
     />
   ) : (
-    <span className="stats-trophy is-drawn" title={trophy.name}>
-      <Icon d={PATHS.trophy} size={16} width={2} label={trophy.name} />
+    <span className={`${className} is-drawn`} title={trophy.name} aria-hidden>
+      <Icon d={PATHS.trophy} size={16} width={2} />
     </span>
   );
 };
@@ -1167,10 +1233,48 @@ export const CakeSlice = ({ size = 22 }: { size?: number }) => (
   </svg>
 );
 
+/** Each account badge's icon, word and what it means, for its title. */
+const BADGE_LOOK: Record<
+  RedditBadge,
+  { icon: string; label: string; title: string }
+> = {
+  admin: { icon: PATHS.admin, label: 'Admin', title: 'Works at Reddit' },
+  moderator: {
+    icon: PATHS.shield,
+    label: 'Mod',
+    title: 'Moderates a community',
+  },
+  premium: { icon: PATHS.gem, label: 'Premium', title: 'Has Reddit Premium' },
+  verified: {
+    icon: PATHS.verified,
+    label: 'Verified',
+    title: 'Verified email',
+  },
+};
+
 /**
- * The owner's Reddit account at a glance: when they joined, their karma and
- * their trophies, on the card's Reddit face. On their cake day it says so.
- * Nothing when Reddit's stats aren't known.
+ * What the cake pill by the joined date says: how far off the next cake day
+ * is ("in 42 days", "tomorrow"), or on the day, how many years it marks.
+ */
+const cakePill = (card: CardState): { text: string; title: string } | null => {
+  if (card.cakeDay) {
+    return card.accountAge
+      ? { text: `${card.accountAge} today`, title: 'Cake day' }
+      : null;
+  }
+  const days = card.daysToCakeDay;
+  if (days === null || days <= 0) return null;
+  const text = days === 1 ? 'tomorrow' : `in ${days} days`;
+  return { text, title: `Next cake day ${text}` };
+};
+
+/**
+ * The owner's Reddit account at a glance, on the card's Reddit face: when
+ * they joined and how long ago, the days to their next cake day (or, on the
+ * day, that it's today), Reddit's badges for the account and its karma
+ * club, their karma split into post and comment, and their trophies, which
+ * open the trophy case. Each piece Reddit doesn't send is left out; the
+ * whole panel is when there are no stats.
  */
 export const RedditStatsPanel = ({
   card,
@@ -1188,39 +1292,182 @@ export const RedditStatsPanel = ({
   if (!stats) return null;
   const trophies = stats.trophies.slice(0, maxTrophies);
   const more = stats.trophies.length - trophies.length;
+  const total = stats.postKarma + stats.commentKarma;
+  const club = karmaClub(total);
+  // The bar splits what's above zero: comment karma can dip below it. With
+  // none at all it's an empty track.
+  const post = Math.max(0, stats.postKarma);
+  const comment = Math.max(0, stats.commentKarma);
+  const shared = post + comment;
+  const pill = cakePill(card);
+  const count = stats.trophies.length;
   return (
     <section
       className={`stats ${className}${card.cakeDay ? ' is-cake-day' : ''}`}
       aria-label="On Reddit"
     >
-      <p className="stats-title">{title}</p>
+      {/* The heading, with the account's age at its far end, or on the
+          owner's cake day a label saying so; either way on one line. */}
+      <div className="stats-head">
+        <p className="stats-title">{title}</p>
+        {card.cakeDay ? (
+          <p className="stats-cake-day">
+            <Shape d={SHAPES.sparkle} size={11} color="currentColor" />
+            It’s my cake day!
+            <Shape d={SHAPES.sparkle} size={11} color="currentColor" />
+          </p>
+        ) : (
+          card.accountAge && (
+            <p className="stats-title stats-age" title="Account age">
+              {card.accountAge}
+            </p>
+          )
+        )}
+      </div>
       <p className="stats-since">
         <CakeSlice />
-        <span>{joinedLabel(stats.joined)}</span>
+        <span className="stats-date">{joinedLabel(stats.joined)}</span>
+        {pill && (
+          <span className="stats-countdown" title={pill.title}>
+            <Icon d={PATHS.cake} size={12} width={2.4} label="Cake day" />
+            {pill.text}
+          </span>
+        )}
       </p>
-      {card.cakeDay && (
-        <p className="stats-cake-day">
-          <Shape d={SHAPES.sparkle} size={11} color="currentColor" />
-          It’s my cake day!
-          <Shape d={SHAPES.sparkle} size={11} color="currentColor" />
-        </p>
+      {(club || stats.badges.length > 0) && (
+        // One line: a badge that doesn't fit wraps out of sight whole.
+        <ul className="stats-badges" aria-label="Account">
+          {club && (
+            <li
+              className="stats-badge is-club"
+              title={`${compactNumber(total)} karma`}
+            >
+              <Icon d={PATHS.upvote} size={11} width={2.4} />
+              {club}
+            </li>
+          )}
+          {stats.badges.map((badge) => (
+            <li
+              key={badge}
+              className={`stats-badge is-${badge}`}
+              title={BADGE_LOOK[badge].title}
+            >
+              <Icon d={BADGE_LOOK[badge].icon} size={11} width={2.4} />
+              {BADGE_LOOK[badge].label}
+            </li>
+          ))}
+        </ul>
       )}
       <div className="stats-karma">
-        <span className="stats-num">
-          <b>{compactNumber(stats.postKarma)}</b> post karma
-        </span>
-        <span className="stats-num">
-          <b>{compactNumber(stats.commentKarma)}</b> comment karma
+        <p className="stats-karma-head">
+          <span className="stats-total">
+            <b>{compactNumber(total)}</b> karma
+          </span>
+          <span className="stats-split">
+            <span className="is-post">
+              <b>{compactNumber(stats.postKarma)}</b> post
+            </span>
+            <span className="is-comment">
+              <b>{compactNumber(stats.commentKarma)}</b> comment
+            </span>
+          </span>
+        </p>
+        <span className="stats-bar" aria-hidden>
+          {shared > 0 && (
+            <>
+              <i className="is-post" style={{ flexGrow: post }} />
+              <i className="is-comment" style={{ flexGrow: comment }} />
+            </>
+          )}
         </span>
       </div>
-      {trophies.length > 0 && (
-        <div className="stats-trophies" aria-label="Trophies">
+      {count > 0 && (
+        <button
+          type="button"
+          className="stats-trophies"
+          aria-haspopup="dialog"
+          aria-label={`Trophy case, ${count} ${count === 1 ? 'trophy' : 'trophies'}`}
+          onClick={card.trophyCase.show}
+        >
           {trophies.map((trophy, index) => (
-            <TrophyIcon key={`${index}-${trophy.name}`} trophy={trophy} />
+            <TrophyIcon
+              key={`${index}-${trophy.name}`}
+              trophy={trophy}
+              className="stats-trophy"
+            />
           ))}
           {more > 0 && <span className="stats-more">+{more}</span>}
-        </div>
+          <Icon
+            d={PATHS.right}
+            size={16}
+            width={2.6}
+            className="stats-trophies-go"
+          />
+        </button>
       )}
     </section>
+  );
+};
+
+/**
+ * The trophy case the trophies on the Reddit face open: every trophy with
+ * its picture, name, Reddit's line about it and when it was given, in pages
+ * of whole rows. It takes the theme's DM popup look.
+ */
+export const TrophyCase = ({
+  card,
+  className,
+}: {
+  card: CardState;
+  className: string;
+}) => {
+  const trophies = card.stats?.trophies ?? [];
+  if (!card.trophyCase.showing || trophies.length === 0) return null;
+  return (
+    <PagedDialog<HTMLUListElement>
+      className={`is-trophies ${className}`}
+      onClose={card.trophyCase.hide}
+      heading={
+        <>
+          <Icon d={PATHS.trophy} size={15} width={2.2} />
+          Trophy case
+          <span className="trophy-count">{trophies.length}</span>
+        </>
+      }
+      noun="trophy case"
+      long
+      unit={rowHeight}
+      content={trophies.map((trophy) => trophy.name).join('\n')}
+      body={(ref, style) => (
+        <ul className="trophy-list" ref={ref} style={style}>
+          {trophies.map((trophy, index) => {
+            const note = [
+              trophy.description,
+              trophy.granted ? joinedLabel(trophy.granted) : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <li key={`${index}-${trophy.name}`} className="trophy-row">
+                <TrophyIcon trophy={trophy} className="trophy-row-icon" />
+                <span className="trophy-row-text">
+                  <b>{trophy.name}</b>
+                  {note && <span>{note}</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    >
+      <button
+        type="button"
+        className="dm-pop-btn is-main"
+        data-autofocus
+        onClick={card.trophyCase.hide}
+      >
+        Close
+      </button>
+    </PagedDialog>
   );
 };

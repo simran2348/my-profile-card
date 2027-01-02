@@ -28,6 +28,7 @@ import {
   RedditStatsPanel,
   Tags,
   Tiles,
+  TrophyCase,
 } from '../../card/parts';
 import { progressClass, progressStyle } from '../../card/style';
 import {
@@ -566,6 +567,7 @@ export const Nitro = ({ profile, mobile, control }: ThemeProps) => {
 
       <DmPopup card={card} className="nt-dm-pop" />
       <AboutPopup card={card} className="nt-dm-pop" />
+      <TrophyCase card={card} className="nt-dm-pop" />
     </div>
   );
 };

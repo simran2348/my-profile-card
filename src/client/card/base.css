@@ -31,13 +31,31 @@
 .stats p {
   margin: 0;
 }
+/* The heading row: the title, then the account's age or the cake day label. */
+.stats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .stats-title {
+  min-width: 0;
+  overflow: hidden;
   color: var(--stats-label, inherit);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 14px;
+  text-overflow: ellipsis;
   text-transform: var(--stats-case, uppercase);
+  white-space: nowrap;
+}
+/* How old the account is, in the title's lettering. */
+.stats-title.stats-age {
+  flex: none;
+  overflow: visible;
+  color: var(--stats-chip-text, inherit);
+  font-weight: 700;
 }
 .stats-since {
   display: flex;
@@ -52,46 +70,150 @@
   flex: none;
   color: var(--stats-accent, currentColor);
 }
-.stats-karma {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.stats-date {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.stats-num {
+/* Days to the next cake day, at the date's far end. */
+.stats-countdown {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
+  flex: none;
   gap: 4px;
-  padding: 4px 10px;
+  margin-left: auto;
+  padding: 3px 8px;
   border-radius: var(--stats-chip-radius, 999px);
   background: var(--stats-chip, rgba(255, 255, 255, 0.08));
   color: var(--stats-chip-text, inherit);
-  font-size: 12px;
-  line-height: 16px;
+  font-family: inherit;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 14px;
+  text-shadow: none;
   white-space: nowrap;
 }
-.stats-num b {
-  color: var(--stats-accent, inherit);
-  font-size: 14px;
+/* Reddit's badges for the account, on one line: one that doesn't fit wraps
+   to a second line, which is out of sight, so it's never cut in half. */
+.stats-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
 }
-/* On a phone-width card, smaller chips keep both karma counts on one line. */
+.stats-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px 0 6px;
+  border-radius: var(--stats-chip-radius, 999px);
+  background: var(--stats-chip, rgba(255, 255, 255, 0.08));
+  color: var(--stats-chip-text, inherit);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.stats-badge svg {
+  flex: none;
+  color: var(--stats-accent, currentColor);
+}
+.stats-badge.is-club {
+  background: var(--stats-club-bg, var(--stats-accent, #ffffff));
+  color: var(--stats-club-fg, #14151a);
+}
+.stats-badge.is-club svg {
+  color: inherit;
+}
+/* Total karma, its post and comment parts, and a bar split between them. */
+.stats-karma {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.stats-karma-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--stats-chip-text, inherit);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.stats-total b {
+  color: var(--stats-value, inherit);
+  font-size: 16px;
+}
+.stats-split {
+  display: inline-flex;
+  gap: 10px;
+  min-width: 0;
+}
+.stats-split > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.stats-split > span::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--stats-accent, currentColor);
+}
+.stats-split > .is-comment::before,
+.stats-bar > .is-comment {
+  background: var(
+    --stats-accent-2,
+    color-mix(in srgb, var(--stats-accent, currentColor) 45%, transparent)
+  );
+}
+.stats-split b {
+  color: var(--stats-value, inherit);
+  font-size: 12px;
+}
+.stats-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--stats-bar-radius, 999px);
+  background: var(--stats-chip, rgba(255, 255, 255, 0.08));
+}
+.stats-bar > i {
+  flex-basis: 0;
+  min-width: 0;
+  border-radius: inherit;
+  background: var(--stats-accent, currentColor);
+}
 .is-mobile .stats {
   padding: 14px 12px;
 }
-.is-mobile .stats-karma {
-  gap: 5px;
-}
-.is-mobile .stats-num {
-  padding: 4px 7px;
-  font-size: 11px;
-}
-.is-mobile .stats-num b {
-  font-size: 13px;
-}
+/* The trophies: a button that opens the trophy case. */
 .stats-trophies {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .stats-trophy {
   display: grid;
@@ -103,6 +225,7 @@
   border-radius: var(--stats-chip-radius, 8px);
   background: var(--stats-chip, rgba(255, 255, 255, 0.08));
   object-fit: contain;
+  transition: transform 0.18s ease;
 }
 .stats-trophy.is-drawn {
   color: var(--stats-accent, currentColor);
@@ -111,6 +234,81 @@
   color: var(--stats-label, inherit);
   font-size: 12px;
   font-weight: 800;
+}
+.stats-trophies-go {
+  flex: none;
+  margin-left: auto;
+  color: var(--stats-label, currentColor);
+  transition: transform 0.18s ease;
+}
+.stats-trophies:hover .stats-trophy {
+  transform: translateY(-2px);
+}
+.stats-trophies:hover .stats-trophies-go {
+  transform: translateX(3px);
+}
+
+/* The trophy case: a row per trophy, the pages' unit, so each is the same
+   height. */
+.trophy-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: transform 0.25s ease;
+}
+.trophy-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  box-sizing: border-box;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.trophy-row:last-child {
+  border-bottom-color: transparent;
+}
+.trophy-row-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 3px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  object-fit: contain;
+}
+.trophy-row-icon.is-drawn {
+  color: var(--dm-pop-accent, currentColor);
+}
+.trophy-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.trophy-row-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trophy-row-text b {
+  font-size: 13px;
+  line-height: 17px;
+}
+.trophy-row-text span {
+  font-size: 11px;
+  line-height: 15px;
+  opacity: 0.72;
+}
+.trophy-count {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  font-size: 10px;
+  letter-spacing: 0;
+  line-height: 16px;
+  text-align: center;
 }
 
 /* A new card's sample tags, links and community: dotted until filled in. */
@@ -484,10 +682,10 @@
   fill: #ffffff;
   opacity: 0.8;
 }
-/* On the owner's cake day, a label under the title. */
+/* On the owner's cake day, a label at the heading's far end. */
 .stats-cake-day {
-  align-self: flex-start;
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 5px;
   padding: 3px 10px;

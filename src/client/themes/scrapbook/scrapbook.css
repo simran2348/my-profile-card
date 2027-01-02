@@ -858,9 +858,15 @@
 }
 
 /* Hobbies as paper labels in the sticker colours. */
+/* The chips are tilted, so their corners reach past their boxes. The list
+   cuts off what's outside it (that's how a third row stays hidden), so it
+   gets 3px of room all round, which the negative margins give back: the
+   chips sit where they would without it. */
 .sb-hobbies {
-  margin-top: 12px;
   --hobby-h: 23px;
+  margin: 9px -3px -3px;
+  padding: 3px;
+  max-height: calc(2 * var(--hobby-h) + 6px + 6px);
 }
 .sb-hobbies .hobby {
   border: 1.5px solid #2b2a33;

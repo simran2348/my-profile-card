@@ -101,7 +101,8 @@
 }
 .nt-flip-btn.is-current {
   border-color: transparent;
-  background: linear-gradient(90deg, #8b7bff, #ff6fa3);
+  /* Under the transparent border too, so the gradient runs end to end. */
+  background: linear-gradient(90deg, #8b7bff, #ff6fa3) border-box;
   color: #ffffff;
 }
 /* Reddit's orange would vanish into the highlight, so its logo goes white. */
